@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { motion, AnimatePresence } from 'framer-motion'
 import API_URL from '../api/config';
@@ -37,6 +37,7 @@ const Profile = () => {
     confirmNewPassword: ''
   })
   const [loading, setLoading] = useState(false)
+  const [passwordLoading, setPasswordLoading] = useState(false)
   const [err, setErr] = useState('')
   const [communication, setCommunication] = useState('')
   const [imageURL, setImageURL] = useState('')
@@ -44,11 +45,20 @@ const Profile = () => {
   const { updateUser, user } = useAuth()
   const fileInputRef = useRef(null)
 
+  useEffect(() => {
+    if (!imageURL.startsWith('blob:')) {
+      return
+    }
+
+    return () => URL.revokeObjectURL(imageURL)
+  }, [imageURL])
+
   // Default Avatar Fallback SVG
   const defaultAvatar = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='%2394a3b8' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z'/%3E%3C/svg%3E";
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
+    e.target.value = '';
     if (file) {
       setSelectedFile(file);
       setImageURL(URL.createObjectURL(file));
@@ -80,14 +90,15 @@ const Profile = () => {
       const response = await res.json();
 
       if (!res.ok) {
+        setImageURL('');
         setErr(response.message || 'Failed to upload profile picture');
         return;
       }
 
-      setImageURL(URL.createObjectURL(file));
       updateUser({ url: response.imageData.secure_url, public_id: response.imageData.public_id });
       setCommunication(response.message || 'Profile picture updated successfully!');
     } catch (error) {
+      setImageURL('');
       setErr(`Unable to connect: ${error.message || error}`);
     } finally {
       setLoading(false);
@@ -127,14 +138,17 @@ const Profile = () => {
     try {
       setErr('');
       setCommunication('');
-
+      setPasswordLoading(true);
       const res = await fetch(`${API_URL}/api/user/change-password`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         credentials: 'include',
-        body: JSON.stringify(formData)
+        body: JSON.stringify({
+          oldpassword: formData.oldPassword,
+          newPassword: formData.newPassword
+        })
       });
 
       const response = await res.json();
@@ -148,6 +162,8 @@ const Profile = () => {
       setFormData({ oldPassword: '', newPassword: '', confirmNewPassword: '' });
     } catch (error) {
       setErr(`Unable to connect: ${error.message || error}`);
+    } finally {
+      setPasswordLoading(false);
     }
   };
 
@@ -204,8 +220,9 @@ const Profile = () => {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
+                disabled={loading}
                 title="Change Avatar"
-                className="absolute bottom-1 right-1 sm:bottom-2 sm:right-2 p-2.5 bg-teal-400 hover:bg-teal-500 text-slate-950 rounded-full shadow-lg border-2 border-white transition-all active:scale-95 cursor-pointer"
+                className="absolute bottom-1 right-1 sm:bottom-2 sm:right-2 p-2.5 bg-teal-400 hover:bg-teal-500 text-slate-950 rounded-full shadow-lg border-2 border-white transition-all active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <CameraIcon />
               </button>
@@ -216,6 +233,7 @@ const Profile = () => {
               type="file"
               ref={fileInputRef}
               accept="image/*"
+              disabled={loading}
               className="hidden"
               onChange={handleFileChange}
             />
@@ -225,7 +243,8 @@ const Profile = () => {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="px-4 py-2.5 bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-xs sm:text-sm rounded-xl transition-all shadow-md shadow-teal-400/20 active:scale-[0.98] flex items-center gap-2"
+                disabled={loading}
+                className="px-4 py-2.5 bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-xs sm:text-sm rounded-xl transition-all shadow-md shadow-teal-400/20 active:scale-[0.98] flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <UploadIcon />
                 Change Profile Picture
@@ -364,9 +383,10 @@ const Profile = () => {
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="px-6 py-3 bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-sm rounded-xl transition-all shadow-md shadow-teal-400/20 active:scale-[0.99]"
+                  disabled={passwordLoading}
+                  className="px-6 py-3 bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-sm rounded-xl transition-all shadow-md shadow-teal-400/20 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Save Changes
+                  {passwordLoading ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
             </form>

@@ -10,7 +10,7 @@ export function AuthProvider({children}) {
 
     const login = (userData) => setUser(userData)
     const logout = () => setUser(null)
-    const updaetUser = (userData) => setUser(prev => ({...prev, profilePicture: userData})) 
+    const updateUser = (profilePicture) => setUser(prev => prev ? ({...prev, profilePicture}) : prev)
     
     useEffect(() => {
     const checkAuth = async () => {
@@ -36,7 +36,7 @@ export function AuthProvider({children}) {
 
 
     return (
-        <AuthContext.Provider value = {{user , login , logout , updaetUser , err , loading }}>
+        <AuthContext.Provider value = {{user , login , logout , updateUser , err , loading }}>
             {children}
         </AuthContext.Provider>
     )
