@@ -146,7 +146,7 @@ const Profile = () => {
         },
         credentials: 'include',
         body: JSON.stringify({
-          oldpassword: formData.oldPassword,
+          oldPassword: formData.oldPassword,
           newPassword: formData.newPassword
         })
       });

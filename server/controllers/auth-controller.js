@@ -3,6 +3,14 @@ const jwt = require('jsonwebtoken')
 
 const HabitUser = require('../models/User')
 
+const getCookieOptions = () => {
+    const isProduction = process.env.NODE_ENV === 'production'
+    return {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: isProduction ? 'none' : 'lax'
+    }
+}
 
  const register = async  (req , res , next) => {
     try {
@@ -13,7 +21,7 @@ const HabitUser = require('../models/User')
         })
     }
 
-    const {username , email , password , role} = req.body
+    const {username , email , password} = req.body
 
     if(!(username && email && password)){
         return res.status(400).json({
@@ -39,7 +47,7 @@ const HabitUser = require('../models/User')
     const newUser = await HabitUser.create({
         username , email , 
         password : hashedPassword,
-        role : role || 'user'
+        role : 'user'
     })
 
 
@@ -105,9 +113,7 @@ const login = async (req , res, next) => {
     )
 
     res.cookie("token", accessToken, {
-      httpOnly: true,
-      secure: true,        // true in production
-      sameSite : 'none',
+      ...getCookieOptions(),
       maxAge: 1000 * 60 * 60 * 24
     });
 
@@ -115,10 +121,11 @@ const login = async (req , res, next) => {
         success : true, 
         message : "logged in successfully",
         userData : {
-            ID : user._id,
+            _id : user._id,
             username : user.username,
             email : user.email,
-            role : user.role
+            role : user.role,
+            profilePicture : user.profilePicture || { url: '', public_id: '' }
         }
     })
 
@@ -130,7 +137,7 @@ const login = async (req , res, next) => {
 
 const logout = (req, res, next) => {
   try {
-    res.clearCookie('token')
+    res.clearCookie('token', getCookieOptions())
     res.json({
       success: true,
       message: 'Logged out successfully'

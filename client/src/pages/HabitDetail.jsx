@@ -112,7 +112,12 @@ const HabitDetail = ({ habit, onClose }) => {
                 Streak
               </div>
               <span className="text-sm sm:text-base font-extrabold text-slate-900">
-                {habit.streak || 0} days
+                {habit.streak || 0}{' '}
+                {habit.frequency === 'weekly'
+                  ? (habit.streak === 1 ? 'week' : 'weeks')
+                  : habit.frequency === 'monthly'
+                  ? (habit.streak === 1 ? 'month' : 'months')
+                  : (habit.streak === 1 ? 'day' : 'days')}
               </span>
             </div>
 

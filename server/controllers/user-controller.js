@@ -1,121 +1,135 @@
 const cloudinary = require('../config/cloudinary')
-const fs = require('fs')
 const HabitUser = require('../models/User')
 const bcrypt = require('bcryptjs')
 
+const uploadBufferToCloudinary = (buffer) => {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      { folder: 'habit-tracker/profiles' },
+      (error, result) => {
+        if (error) return reject(error)
+        resolve(result)
+      }
+    )
+    stream.end(buffer)
+  })
+}
 
-const changePassword = async (req , res , next) => { 
-  try{ 
-
-    const user = await HabitUser.findById(req.userInfo.userId)
-    if(!user){
+const changePassword = async (req, res, next) => {
+  try {
+    const { oldPassword, newPassword } = req.body || {}
+    if (!oldPassword || !newPassword) {
       return res.status(400).json({
-        success : false ,
-        message : 'User not found'
+        success: false,
+        message: 'Current password and new password are required'
       })
     }
-      const { oldpassword , newPassword } = req.body
-      const isMatch = await bcrypt.compare(oldpassword , user.password)
-      
-      if(!isMatch){
-        return res.status(400).json({
-        success : false ,
-        message : 'Old password is not correct'
+
+    const user = await HabitUser.findById(req.userInfo.userId)
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
       })
-      }
+    }
 
-      const salt = await bcrypt.genSalt(10)
-      const newHashedPassword = await bcrypt.hash(newPassword , salt)
+    const isMatch = await bcrypt.compare(oldPassword, user.password)
 
-      user.password = newHashedPassword
-      await user.save()
-
-      res.json({
-        success : true ,
-        message : 'Password Changed succesfully'
+    if (!isMatch) {
+      return res.status(400).json({
+        success: false,
+        message: 'Old password is not correct'
       })
+    }
 
+    const salt = await bcrypt.genSalt(10)
+    const newHashedPassword = await bcrypt.hash(newPassword, salt)
 
-  }catch(err){
+    user.password = newHashedPassword
+    await user.save()
+
+    res.json({
+      success: true,
+      message: 'Password Changed succesfully'
+    })
+  } catch (err) {
     next(err)
   }
 }
 
-const deleteProfilePicture = async (req ,res ,next) => {
-  try{
-    const user = await HabitUser.findOne({_id : req.userInfo.userId})
+const deleteProfilePicture = async (req, res, next) => {
+  try {
+    const user = await HabitUser.findOne({ _id: req.userInfo.userId })
 
-    if(!user){
+    if (!user) {
       return res.status(404).json({
-        success : false,
-        message : ' User not found'
+        success: false,
+        message: 'User not found'
       })
     }
-    const profilePicture = user.profilePicture.public_id
-    if(!profilePicture){
+    const profilePicture = user.profilePicture?.public_id
+    if (!profilePicture) {
       return res.status(400).json({
-        success : false,
-        message : `User doesn't have profile pricture` 
+        success: false,
+        message: `User doesn't have profile pricture`
       })
     }
 
     await cloudinary.uploader.destroy(profilePicture)
 
-    user.profilePicture.public_id = ''
-    user.profilePicture.url = ''
+    user.profilePicture = {
+      public_id: '',
+      url: ''
+    }
 
     await user.save()
 
     res.json({
-      success: true ,
-      message : 'Profile picture deleted sucessfully'
+      success: true,
+      message: 'Profile picture deleted sucessfully'
     })
-    
-  }catch(err){
+  } catch (err) {
     next(err)
   }
 }
 
-const uploadProfilePicture = async (req , res , next) => {
-  try{
-    if(!req.file){
+const uploadProfilePicture = async (req, res, next) => {
+  try {
+    if (!req.file || !req.file.buffer) {
       return res.status(400).json({
-        success : false,
-        message : 'Choose a valid image from your file'
+        success: false,
+        message: 'Choose a valid image from your file'
       })
     }
     const user = await HabitUser.findById(req.userInfo.userId)
 
-    if(!user){
+    if (!user) {
       return res.status(404).json({
-        success : false,
-        message : ' User not found'
+        success: false,
+        message: 'User not found'
       })
     }
 
-    const oldProfilePicture = user.profilePicture.public_id
+    const oldProfilePicture = user.profilePicture?.public_id
+    const newProfilePicture = await uploadBufferToCloudinary(req.file.buffer)
 
-    if(oldProfilePicture){
-      await cloudinary.uploader.destroy(oldProfilePicture)
+    user.profilePicture = {
+      public_id: newProfilePicture.public_id,
+      url: newProfilePicture.secure_url
     }
-    
-    const newProfilePicture = await cloudinary.uploader.upload(req.file.path)
-    user.profilePicture.public_id = newProfilePicture.public_id
-    user.profilePicture.url = newProfilePicture.secure_url
 
     await user.save()
 
-    fs.unlinkSync(req.file.path)
+    if (oldProfilePicture) {
+      await cloudinary.uploader.destroy(oldProfilePicture)
+    }
 
     res.json({
-      success: true ,
-      message : 'Profile picture updated sucessfully',
-      imageData : newProfilePicture
+      success: true,
+      message: 'Profile picture updated sucessfully',
+      imageData: newProfilePicture
     })
-
-
-
-  }catch(err){
+  } catch (err) {
     next(err)
   }
 }

@@ -6,7 +6,6 @@ const { getHabits,postHabit,deleteHabit,changeHabit,modifyHabit
 const habitRouter = express.Router()
 
 habitRouter.get('/', authmiddleware, getHabits)
-// habitRouter.get('/:id', authmiddleware, getHabitById)
 habitRouter.post('/', authmiddleware, postHabit)
 habitRouter.delete('/:id', authmiddleware, deleteHabit)
 habitRouter.put('/:id', authmiddleware, changeHabit)
