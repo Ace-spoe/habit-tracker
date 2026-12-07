@@ -1,0 +1,32 @@
+const path = require('node:path')
+const dotenv = require('dotenv')
+const mongoose = require('mongoose')
+
+dotenv.config({ path: path.join(__dirname, '..', '.env.test') })
+
+async function connectTestDB() {
+  const uri = process.env.TEST_MONGO_URI
+  if (!uri) {
+    throw new Error(
+      'TEST_MONGO_URI is not set. Add it to server/.env.test (e.g., a dedicated habitflow_test database) or pass it via the environment.'
+    )
+  }
+  await mongoose.connect(uri)
+}
+
+async function clearTestDB() {
+  const collections = mongoose.connection.collections
+  for (const key of Object.keys(collections)) {
+    await collections[key].deleteMany({})
+  }
+}
+
+async function disconnectTestDB() {
+  await mongoose.connection.close()
+}
+
+module.exports = {
+  connectTestDB,
+  clearTestDB,
+  disconnectTestDB
+}

@@ -15,7 +15,7 @@ const authmiddlware = (req, res, next) => {
 
         try {
             decodedtokenInfo = jwt.verify(token, process.env.JWT_SECRET)
-        } catch (err) {
+        } catch {
             return res.status(401).json({
                 success: false,
                 message: 'Unauthorized user'
