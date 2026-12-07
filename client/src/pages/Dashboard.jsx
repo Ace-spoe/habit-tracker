@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import HabitDetail from './HabitDetail'
 import API_URL from '../api/config';
@@ -73,7 +73,7 @@ const Dashboard = () => {
   const [sortBy, setSortBy] = useState('createdAt')
   const [sortOrder, setSortOrder] = useState('asc')
   const [page, setPage] = useState(1)
-  const [limit, setLimit] = useState(10)
+  const [limit] = useState(10)
   const [pagination, setPagination] = useState({
     currentPage: 1,
     totalPages: 1,
@@ -127,7 +127,7 @@ const Dashboard = () => {
       setHabit(response.data || [])
       setPagination(response.pagination || { currentPage: 1, totalPages: 1, totalItems: 0 })
       setLoading(false)
-    } catch (err) {
+    } catch {
       setLoading(false)
       setErr('Unable to connect to the internet')
     }
@@ -163,7 +163,7 @@ const Dashboard = () => {
       getHabits()
       setFormData({ name: '', frequency: '' })
       setToggle(false)
-    } catch (err) {
+    } catch {
       setErr('Unable to connect to the internet')
     }
   }
@@ -185,7 +185,7 @@ const Dashboard = () => {
       }
 
       getHabits()
-    } catch (err) {
+    } catch {
       setErr('Unable to connect to the internet')
     }
   }
@@ -212,7 +212,7 @@ const Dashboard = () => {
 
       getHabits()
       setToggleForEdit('')
-    } catch (err) {
+    } catch {
       setErr('Unable to connect to the internet')
     }
   }
@@ -236,7 +236,7 @@ const Dashboard = () => {
       }
 
       getHabits()
-    } catch (err) {
+    } catch {
       setErr('Unable to connect to the internet')
     }
   }
