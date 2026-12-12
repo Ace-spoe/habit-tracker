@@ -35,5 +35,10 @@ Goal: production-grade, forgiving, web-first, installable, offline-capable.
 - UI: keyboard accessible, targets >= 24px (44px for primary actions), respect prefers-reduced-motion, never use color alone to carry meaning.
 - Out-of-scope ideas go in docs/BACKLOG.md, not into the diff.
 
+## Plans and reports
+- Every plan lists: files to change, tests first, risks, open questions, and what is explicitly out of scope.
+- Before asking for approval, check the plan against the domain rules and the task's acceptance criteria.
+- Every "done" report shows commands run, their output, and criteria-to-tests mapping.
+
 ## Gotchas (append here when you get something wrong twice)
 - (empty)
