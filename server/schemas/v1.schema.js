@@ -154,11 +154,7 @@ const getCompletionsRangeV1Schema = {
     })
 }
 
-const statsOverviewV1Schema = {
-  query: z.object({
-    range: z.coerce.number().int().min(1).max(365).default(30)
-  })
-}
+const { statsOverviewV1Schema } = require('./stats.schema')
 
 const emptyQueryV1Schema = {
   query: z.object({})

@@ -8,6 +8,7 @@ export const habitKeys = {
   list: (params) => ["habits", "list", params],
   completions: (habitId, range) =>
     range ? ["habits", "completions", habitId, range] : ["habits", "completions", habitId],
+  overview: (range) => ["stats", "overview", range],
 };
 
 export function scheduleFromFrequency(frequency) {
@@ -65,17 +66,30 @@ export function useHabitCompletions(habitId, options = {}) {
   });
 }
 
+export function useOverviewStats(range = 30) {
+  return useQuery({
+    queryKey: habitKeys.overview(range),
+    queryFn: () => apiClient.get(`/api/v1/stats/overview?range=${range}`),
+  });
+}
+
 export function useCreateHabit() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ name, frequency, schedule }) =>
-      apiClient.post("/api/v1/habits", {
+    mutationFn: ({ name, frequency, schedule, minVersion }) => {
+      const payload = {
         name,
         schedule: schedule || scheduleFromFrequency(frequency),
-      }),
+      };
+      if (typeof minVersion === "string" && minVersion.trim() !== "") {
+        payload.minVersion = minVersion.trim();
+      }
+      return apiClient.post("/api/v1/habits", payload);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: habitKeys.all });
+      queryClient.invalidateQueries({ queryKey: ["stats", "overview"] });
     },
     onError: (error) => {
       toast.error(error?.message || "Failed to create habit");
@@ -87,13 +101,19 @@ export function useUpdateHabit() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, name, frequency, schedule }) =>
-      apiClient.put(`/api/v1/habits/${id}`, {
+    mutationFn: ({ id, name, frequency, schedule, minVersion }) => {
+      const payload = {
         name,
         schedule: schedule || scheduleFromFrequency(frequency),
-      }),
+      };
+      if (minVersion !== undefined) {
+        payload.minVersion = minVersion === null || minVersion.trim() === "" ? null : minVersion.trim();
+      }
+      return apiClient.put(`/api/v1/habits/${id}`, payload);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: habitKeys.all });
+      queryClient.invalidateQueries({ queryKey: ["stats", "overview"] });
     },
     onError: (error) => {
       toast.error(error?.message || "Failed to update habit");
@@ -203,6 +223,7 @@ export function useCheckInHabit() {
     },
     onSettled: (_data, _error, variables) => {
       queryClient.invalidateQueries({ queryKey: habitKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: ["stats", "overview"] });
       if (variables?.habitId) {
         queryClient.invalidateQueries({ queryKey: habitKeys.completions(variables.habitId) });
       }

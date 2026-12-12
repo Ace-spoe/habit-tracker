@@ -13,6 +13,7 @@ function getInitialFormState(habit) {
   if (!habit) {
     return {
       name: "",
+      minVersion: "",
       scheduleType: "daily",
       days: [],
       weekTarget: "3",
@@ -22,6 +23,7 @@ function getInitialFormState(habit) {
   const schedule = getEffectiveSchedule(habit);
   return {
     name: habit.name || "",
+    minVersion: habit.minVersion || "",
     scheduleType: schedule.type || "daily",
     days: schedule.type === "weekdays" && Array.isArray(schedule.days) ? [...schedule.days] : [],
     weekTarget: schedule.type === "timesPerWeek" ? String(schedule.target ?? 3) : "3",
@@ -32,6 +34,7 @@ function getInitialFormState(habit) {
 function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError }) {
   const initial = getInitialFormState(habit);
   const [name, setName] = useState(initial.name);
+  const [minVersion, setMinVersion] = useState(initial.minVersion);
   const [scheduleType, setScheduleType] = useState(initial.scheduleType);
   const [days, setDays] = useState(initial.days);
   const [weekTarget, setWeekTarget] = useState(initial.weekTarget);
@@ -40,6 +43,8 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
 
   const nameId = useId();
   const nameErrorId = useId();
+  const minVersionId = useId();
+  const minVersionErrorId = useId();
   const daysErrorId = useId();
   const weekTargetId = useId();
   const weekTargetErrorId = useId();
@@ -64,6 +69,10 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
       nextErrors.name = "Habit name must be at least 2 characters";
     } else if (trimmedName.length > 100) {
       nextErrors.name = "Habit name must be 100 characters or less";
+    }
+
+    if (minVersion.trim().length > 120) {
+      nextErrors.minVersion = "Minimum version must be 120 characters or less";
     }
 
     if (scheduleType === "weekdays" && days.length === 0) {
@@ -104,9 +113,12 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
   async function handleSubmit(e) {
     e.preventDefault();
     if (!validate()) return;
+    const trimmedMin = minVersion.trim();
+    const hadMinVersion = Boolean(habit?.minVersion);
     await onSubmit({
       name: name.trim(),
       schedule: buildSchedule(),
+      minVersion: trimmedMin || (isEdit && hadMinVersion ? null : undefined),
     });
   }
 
@@ -141,6 +153,31 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
         {errors.name && (
           <p id={nameErrorId} role="alert" className="mt-1.5 text-xs font-medium text-rose-600">
             {errors.name}
+          </p>
+        )}
+      </div>
+
+      <div>
+        <label htmlFor={minVersionId} className="block text-xs font-semibold text-slate-700 mb-1.5">
+          Minimum version (optional)
+        </label>
+        <input
+          id={minVersionId}
+          type="text"
+          maxLength={120}
+          placeholder="e.g. Read 1 page or 2-minute version"
+          value={minVersion}
+          aria-invalid={Boolean(errors.minVersion)}
+          aria-describedby={errors.minVersion ? minVersionErrorId : undefined}
+          onChange={(e) => {
+            setMinVersion(e.target.value);
+            if (errors.minVersion) setErrors((prev) => ({ ...prev, minVersion: undefined }));
+          }}
+          className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors"
+        />
+        {errors.minVersion && (
+          <p id={minVersionErrorId} role="alert" className="mt-1.5 text-xs font-medium text-rose-600">
+            {errors.minVersion}
           </p>
         )}
       </div>

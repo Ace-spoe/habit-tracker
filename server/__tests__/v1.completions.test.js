@@ -251,7 +251,7 @@ describe('Completions & Stats API v1 (/api/v1/habits/:id/completions & /api/v1/s
     expect(badRange.body.error.code).toBe('VALIDATION_ERROR')
   })
 
-  test('GET /api/v1/stats/overview?range=30 returns 200 stub', async () => {
+  test('GET /api/v1/stats/overview?range=30 returns 200 overview payload', async () => {
     const unauth = await request(app).get('/api/v1/stats/overview?range=30')
     expect(unauth.status).toBe(401)
     expect(unauth.body.error.code).toBe('UNAUTHORIZED')
@@ -260,7 +260,7 @@ describe('Completions & Stats API v1 (/api/v1/habits/:id/completions & /api/v1/s
 
     const res = await agent.get('/api/v1/stats/overview?range=30')
     expect(res.status).toBe(200)
-    expect(res.body).toEqual({
+    expect(res.body).toMatchObject({
       range: 30,
       overallRate: 0,
       habits: []
@@ -268,7 +268,7 @@ describe('Completions & Stats API v1 (/api/v1/habits/:id/completions & /api/v1/s
 
     const defaultRes = await agent.get('/api/v1/stats/overview')
     expect(defaultRes.status).toBe(200)
-    expect(defaultRes.body).toEqual({
+    expect(defaultRes.body).toMatchObject({
       range: 30,
       overallRate: 0,
       habits: []
@@ -276,7 +276,7 @@ describe('Completions & Stats API v1 (/api/v1/habits/:id/completions & /api/v1/s
 
     const sevenDayRes = await agent.get('/api/v1/stats/overview?range=7')
     expect(sevenDayRes.status).toBe(200)
-    expect(sevenDayRes.body).toEqual({
+    expect(sevenDayRes.body).toMatchObject({
       range: 7,
       overallRate: 0,
       habits: []

@@ -97,6 +97,11 @@ function HabitCard({
           >
             {item.name}
           </button>
+          {item.minVersion && (
+            <p className="text-xs text-slate-500 line-clamp-1">
+              Min: {item.minVersion}
+            </p>
+          )}
         </div>
 
         <div className="flex items-center gap-1 shrink-0">

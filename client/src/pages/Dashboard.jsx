@@ -4,6 +4,7 @@ import HabitDetail from "./HabitDetail";
 import HabitFormDialog from "../features/habits/HabitFormDialog";
 import NoteDialog from "../features/habits/NoteDialog";
 import TodayView from "../features/habits/TodayView";
+import OnboardingFlow from "../features/onboarding/OnboardingFlow";
 import { canSkipHabit } from "../features/habits/scheduleUtils";
 import { useAuth } from "../context/AuthContext";
 import { getTodayDateKey } from "../lib/dateKey";
@@ -103,7 +104,7 @@ const Dashboard = () => {
     setDialogOpen(true);
   }
 
-  async function handleDialogSubmit({ name, schedule }) {
+  async function handleDialogSubmit({ name, schedule, minVersion }) {
     setDialogError("");
     try {
       if (editingHabit) {
@@ -111,14 +112,24 @@ const Dashboard = () => {
           id: editingHabit._id,
           name,
           schedule,
+          minVersion,
         });
       } else {
-        await createHabitMutation.mutateAsync({ name, schedule });
+        await createHabitMutation.mutateAsync({ name, schedule, minVersion });
       }
       setDialogOpen(false);
       setEditingHabit(null);
     } catch (error) {
       setDialogError(error?.message || "Something went wrong");
+    }
+  }
+
+  async function handleOnboardingCreate({ name, schedule, minVersion }) {
+    setErr("");
+    try {
+      await createHabitMutation.mutateAsync({ name, schedule, minVersion });
+    } catch (error) {
+      setErr(error?.message || "Something went wrong");
     }
   }
 
@@ -301,8 +312,16 @@ const Dashboard = () => {
           </div>
         )}
 
-        {/* Empty State */}
-        {!loading && habits.length === 0 && (
+        {/* Onboarding or Search Empty State */}
+        {!loading && habits.length === 0 && !debouncedSearch && (
+          <OnboardingFlow
+            onCreateHabit={handleOnboardingCreate}
+            onOpenCustomDialog={openCreateDialog}
+            isSubmitting={createHabitMutation.isPending}
+          />
+        )}
+
+        {!loading && habits.length === 0 && debouncedSearch && (
           <div className="bg-white rounded-3xl p-12 text-center border border-teal-100/60 shadow-sm max-w-lg mx-auto my-8">
             <div className="w-16 h-16 bg-teal-50 text-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-teal-100">
               <PlusIcon />

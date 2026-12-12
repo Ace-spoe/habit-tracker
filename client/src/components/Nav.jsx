@@ -67,6 +67,7 @@ const Nav = () => {
 
       <nav className="flex items-center space-x-8 text-sm font-medium text-slate-600">
         <Link to="/dashboard" className="hover:text-teal-600 transition-colors">Dashboard</Link>
+        <Link to="/overview" className="hover:text-teal-600 transition-colors">Overview</Link>
         <Link to="/profile" className="hover:text-teal-600 transition-colors">Profile</Link>
       </nav>
 

@@ -56,7 +56,8 @@ const habitSchema = new mongoose.Schema({
   },
   minVersion: {
     type: String,
-    trim: true
+    trim: true,
+    maxlength: 120
   },
   reminder: {
     type: reminderSchema,
