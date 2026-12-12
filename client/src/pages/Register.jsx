@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import API_URL from '../api/config';
@@ -44,7 +44,7 @@ const Register = () => {
 
       navigate('/login')
 
-    } catch (err) {
+    } catch {
       setErr('Unable to connect to the internet')
     }
   }

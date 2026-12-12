@@ -1,6 +1,5 @@
-import React from 'react'
 import { useAuth } from '../context/AuthContext'
-import { Link, useNavigate , useLocation} from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import API_URL from '../api/config';
 
 
@@ -14,7 +13,6 @@ const LogoIcon = () => (
 const Nav = () => {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
 
   const handleLogout = async () => {
     try {

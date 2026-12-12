@@ -25,7 +25,7 @@ export function AuthProvider({children}) {
     }
 
     setLoading(false)
-     } catch (err) {
+     } catch {
     setLoading(false)
     setErr('Unable to Connect to the Internet')
     console.log('Unable to Connect to the Internet')
@@ -45,6 +45,7 @@ export function AuthProvider({children}) {
 
 
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   return useContext(AuthContext)
 }
