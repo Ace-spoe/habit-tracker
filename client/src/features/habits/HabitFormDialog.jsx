@@ -1,6 +1,8 @@
 import { useId, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { WEEKDAYS, getEffectiveSchedule } from "./scheduleUtils";
+import CategoryIcon from "./CategoryIcon";
+import { HABIT_CATEGORIES, HABIT_COLORS } from "./categoryConstants";
 
 const SCHEDULE_OPTIONS = [
   { type: "daily", label: "Daily", description: "Every day" },
@@ -14,6 +16,8 @@ function getInitialFormState(habit) {
     return {
       name: "",
       minVersion: "",
+      category: "",
+      color: "",
       scheduleType: "daily",
       days: [],
       weekTarget: "3",
@@ -24,6 +28,8 @@ function getInitialFormState(habit) {
   return {
     name: habit.name || "",
     minVersion: habit.minVersion || "",
+    category: habit.category || "",
+    color: habit.color || "",
     scheduleType: schedule.type || "daily",
     days: schedule.type === "weekdays" && Array.isArray(schedule.days) ? [...schedule.days] : [],
     weekTarget: schedule.type === "timesPerWeek" ? String(schedule.target ?? 3) : "3",
@@ -35,6 +41,8 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
   const initial = getInitialFormState(habit);
   const [name, setName] = useState(initial.name);
   const [minVersion, setMinVersion] = useState(initial.minVersion);
+  const [category, setCategory] = useState(initial.category);
+  const [color, setColor] = useState(initial.color);
   const [scheduleType, setScheduleType] = useState(initial.scheduleType);
   const [days, setDays] = useState(initial.days);
   const [weekTarget, setWeekTarget] = useState(initial.weekTarget);
@@ -115,10 +123,14 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
     if (!validate()) return;
     const trimmedMin = minVersion.trim();
     const hadMinVersion = Boolean(habit?.minVersion);
+    const hadCategory = Boolean(habit?.category);
+    const hadColor = Boolean(habit?.color);
     await onSubmit({
       name: name.trim(),
       schedule: buildSchedule(),
       minVersion: trimmedMin || (isEdit && hadMinVersion ? null : undefined),
+      category: category || (isEdit && hadCategory ? null : undefined),
+      color: color || (isEdit && hadColor ? null : undefined),
     });
   }
 
@@ -330,6 +342,104 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
           )}
         </div>
       )}
+
+      <fieldset className="space-y-2">
+        <legend className="text-xs font-semibold text-slate-700">Category (optional)</legend>
+        <div className="flex flex-wrap gap-2">
+          <label
+            className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+              category === ""
+                ? "bg-teal-50 border-teal-500 text-teal-900"
+                : "bg-slate-50/70 border-slate-200 text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            <input
+              type="radio"
+              name="habitCategory"
+              value=""
+              checked={category === ""}
+              onChange={() => setCategory("")}
+              className="sr-only"
+            />
+            <span>None</span>
+          </label>
+          {HABIT_CATEGORIES.map((cat) => {
+            const selected = category === cat.value;
+            return (
+              <label
+                key={cat.value}
+                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                  selected
+                    ? "bg-teal-50 border-teal-500 text-teal-900"
+                    : "bg-slate-50/70 border-slate-200 text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="habitCategory"
+                  value={cat.value}
+                  checked={selected}
+                  onChange={() => setCategory(cat.value)}
+                  className="sr-only"
+                />
+                <CategoryIcon category={cat.value} className="w-3.5 h-3.5 shrink-0" />
+                <span>{cat.label}</span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <fieldset className="space-y-2">
+        <legend className="text-xs font-semibold text-slate-700">Color (optional)</legend>
+        <div className="flex flex-wrap gap-2">
+          <label
+            className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+              color === ""
+                ? "bg-teal-50 border-teal-500 text-teal-900"
+                : "bg-slate-50/70 border-slate-200 text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            <input
+              type="radio"
+              name="habitColor"
+              value=""
+              checked={color === ""}
+              onChange={() => setColor("")}
+              className="sr-only"
+            />
+            <span>Default</span>
+          </label>
+          {HABIT_COLORS.map((col) => {
+            const selected = color === col.value;
+            return (
+              <label
+                key={col.value}
+                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                  selected
+                    ? "bg-slate-900 border-slate-900 text-white"
+                    : "bg-slate-50/70 border-slate-200 text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="habitColor"
+                  value={col.value}
+                  checked={selected}
+                  onChange={() => setColor(col.value)}
+                  className="sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  className="w-3 h-3 rounded-full shrink-0 border border-black/15"
+                  style={{ backgroundColor: col.value }}
+                />
+                <span>{col.label}</span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
 
       <div className="pt-2 flex gap-3">
         <button

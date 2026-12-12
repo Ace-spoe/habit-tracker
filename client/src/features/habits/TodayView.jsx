@@ -1,4 +1,6 @@
 import { useId, useState } from "react";
+import CategoryIcon from "./CategoryIcon";
+import { getColorLabel } from "./categoryConstants";
 import {
   canSkipHabit,
   formatPeriodProgressText,
@@ -49,11 +51,18 @@ const FlameIcon = () => (
   </svg>
 );
 
+const ArchiveIcon = () => (
+  <svg className="w-4 h-4" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+  </svg>
+);
+
 function HabitCard({
   item,
   sectionKey,
   onSelect,
   onEdit,
+  onArchive,
   onDelete,
   onToggleComplete,
   onSkip,
@@ -65,18 +74,35 @@ function HabitCard({
   const scheduleLabel = formatScheduleLabel(item.schedule);
   const streakText = formatStreakText(item);
   const progressText = formatPeriodProgressText(item);
+  const colorLabel = getColorLabel(item.color);
 
   const targetMet =
     item.periodProgress && item.periodProgress.completed >= item.periodProgress.target;
 
   return (
-    <article className="bg-white rounded-2xl p-5 shadow-lg shadow-teal-900/5 border border-slate-100/80 hover:border-teal-200 transition-colors flex flex-col justify-between gap-4">
+    <article
+      style={item.color ? { borderTopColor: item.color, borderTopWidth: "3px" } : undefined}
+      className="bg-white rounded-2xl p-5 shadow-lg shadow-teal-900/5 border border-slate-100/80 hover:border-teal-200 transition-colors flex flex-col justify-between gap-4"
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1.5 flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide text-teal-800 bg-teal-50 border border-teal-200/80">
               {scheduleLabel}
             </span>
+            {(item.category || colorLabel) && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-slate-700 bg-slate-50 border border-slate-200">
+                {item.color && (
+                  <span
+                    aria-hidden="true"
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: item.color }}
+                  />
+                )}
+                <CategoryIcon category={item.category || "Other"} className="w-3 h-3 shrink-0" />
+                <span>{item.category || colorLabel}</span>
+              </span>
+            )}
             {isSkippedToday && (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200">
                 <SkipIcon />
@@ -114,6 +140,17 @@ function HabitCard({
           >
             <PencilIcon />
           </button>
+          {onArchive && (
+            <button
+              type="button"
+              onClick={() => onArchive(item)}
+              aria-label={`Archive ${item.name}`}
+              title={`Archive ${item.name}`}
+              className="min-w-[36px] min-h-[36px] p-2 flex items-center justify-center text-slate-500 hover:text-amber-700 hover:bg-amber-50 rounded-lg transition-colors"
+            >
+              <ArchiveIcon />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onDelete(item._id)}
@@ -200,6 +237,7 @@ export default function TodayView({
   isQuickAdding = false,
   onSelectHabit,
   onEditHabit,
+  onArchiveHabit,
   onDeleteHabit,
   onToggleComplete,
   onSkipHabit,
@@ -327,6 +365,7 @@ export default function TodayView({
                   sectionKey={section.key}
                   onSelect={onSelectHabit}
                   onEdit={onEditHabit}
+                  onArchive={onArchiveHabit}
                   onDelete={onDeleteHabit}
                   onToggleComplete={onToggleComplete}
                   onSkip={onSkipHabit}

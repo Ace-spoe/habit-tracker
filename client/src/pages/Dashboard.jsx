@@ -1,11 +1,14 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 import HabitDetail from "./HabitDetail";
 import HabitFormDialog from "../features/habits/HabitFormDialog";
 import NoteDialog from "../features/habits/NoteDialog";
 import TodayView from "../features/habits/TodayView";
 import OnboardingFlow from "../features/onboarding/OnboardingFlow";
-import { canSkipHabit } from "../features/habits/scheduleUtils";
+import CategoryIcon from "../features/habits/CategoryIcon";
+import { HABIT_CATEGORIES, getColorLabel } from "../features/habits/categoryConstants";
+import { canSkipHabit, formatScheduleLabel, formatStreakText } from "../features/habits/scheduleUtils";
 import { useAuth } from "../context/AuthContext";
 import { getTodayDateKey } from "../lib/dateKey";
 import {
@@ -52,6 +55,8 @@ const Dashboard = () => {
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [category, setCategory] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
   const [sortBy, setSortBy] = useState("createdAt");
   const [sortOrder, setSortOrder] = useState("asc");
   const [page, setPage] = useState(1);
@@ -70,6 +75,8 @@ const Dashboard = () => {
     error: queryError,
   } = useHabits({
     search: debouncedSearch,
+    category: category || undefined,
+    archived: showArchived ? "true" : "false",
     sortBy,
     sortOrder,
     page,
@@ -104,7 +111,7 @@ const Dashboard = () => {
     setDialogOpen(true);
   }
 
-  async function handleDialogSubmit({ name, schedule, minVersion }) {
+  async function handleDialogSubmit({ name, schedule, minVersion, category: nextCategory, color: nextColor }) {
     setDialogError("");
     try {
       if (editingHabit) {
@@ -113,9 +120,17 @@ const Dashboard = () => {
           name,
           schedule,
           minVersion,
+          category: nextCategory,
+          color: nextColor,
         });
       } else {
-        await createHabitMutation.mutateAsync({ name, schedule, minVersion });
+        await createHabitMutation.mutateAsync({
+          name,
+          schedule,
+          minVersion,
+          category: nextCategory,
+          color: nextColor,
+        });
       }
       setDialogOpen(false);
       setEditingHabit(null);
@@ -139,6 +154,32 @@ const Dashboard = () => {
       name,
       schedule: { type: "daily" },
     });
+  }
+
+  async function handleArchiveHabit(habit) {
+    setErr("");
+    try {
+      await updateHabitMutation.mutateAsync({
+        id: habit._id,
+        archived: true,
+      });
+      toast.success(`Archived "${habit.name}"`);
+    } catch (error) {
+      setErr(error?.message || "Failed to archive habit");
+    }
+  }
+
+  async function handleRestoreHabit(habit) {
+    setErr("");
+    try {
+      await updateHabitMutation.mutateAsync({
+        id: habit._id,
+        archived: false,
+      });
+      toast.success(`Restored "${habit.name}"`);
+    } catch (error) {
+      setErr(error?.message || "Failed to restore habit");
+    }
   }
 
   async function handleDelete(id) {
@@ -237,8 +278,8 @@ const Dashboard = () => {
             </button>
           </div>
 
-          {/* Controls Bar: Search, Sort */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+          {/* Controls Bar: Search, Category, Sort, Archived Toggle */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-slate-100">
             <div className="relative flex items-center">
               <div className="absolute left-3.5 pointer-events-none">
                 <SearchIcon />
@@ -254,6 +295,25 @@ const Dashboard = () => {
                 }}
                 className="w-full min-h-[40px] pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors"
               />
+            </div>
+
+            <div>
+              <select
+                aria-label="Filter by category"
+                value={category}
+                onChange={(e) => {
+                  setCategory(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-slate-700"
+              >
+                <option value="">All Categories</option>
+                {HABIT_CATEGORIES.map((cat) => (
+                  <option key={cat.value} value={cat.value}>
+                    {cat.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
@@ -286,6 +346,39 @@ const Dashboard = () => {
                 <option value="desc">Descending Order</option>
               </select>
             </div>
+
+            <div className="flex rounded-xl border border-slate-200 bg-slate-50/70 p-1 gap-1">
+              <button
+                type="button"
+                aria-pressed={!showArchived}
+                onClick={() => {
+                  setShowArchived(false);
+                  setPage(1);
+                }}
+                className={`flex-1 min-h-[32px] px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  !showArchived
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Active
+              </button>
+              <button
+                type="button"
+                aria-pressed={showArchived}
+                onClick={() => {
+                  setShowArchived(true);
+                  setPage(1);
+                }}
+                className={`flex-1 min-h-[32px] px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  showArchived
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Archived
+              </button>
+            </div>
           </div>
         </div>
 
@@ -312,8 +405,8 @@ const Dashboard = () => {
           </div>
         )}
 
-        {/* Onboarding or Search Empty State */}
-        {!loading && habits.length === 0 && !debouncedSearch && (
+        {/* Onboarding or Filter/Archived Empty State */}
+        {!loading && habits.length === 0 && !debouncedSearch && !category && !showArchived && (
           <OnboardingFlow
             onCreateHabit={handleOnboardingCreate}
             onOpenCustomDialog={openCreateDialog}
@@ -321,7 +414,23 @@ const Dashboard = () => {
           />
         )}
 
-        {!loading && habits.length === 0 && debouncedSearch && (
+        {!loading && habits.length === 0 && showArchived && (
+          <div className="bg-white rounded-3xl p-12 text-center border border-teal-100/60 shadow-sm max-w-lg mx-auto my-8">
+            <h2 className="text-lg font-bold text-slate-900 mb-1">No archived habits</h2>
+            <p className="text-xs text-slate-500 mb-6">
+              Habits you archive will appear here with their full streak and completion history.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowArchived(false)}
+              className="min-h-[44px] px-5 py-3 bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-xs rounded-xl transition-colors shadow-md shadow-teal-400/20 cursor-pointer"
+            >
+              Back to Active Habits
+            </button>
+          </div>
+        )}
+
+        {!loading && habits.length === 0 && !showArchived && (debouncedSearch || category) && (
           <div className="bg-white rounded-3xl p-12 text-center border border-teal-100/60 shadow-sm max-w-lg mx-auto my-8">
             <div className="w-16 h-16 bg-teal-50 text-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-teal-100">
               <PlusIcon />
@@ -340,8 +449,8 @@ const Dashboard = () => {
           </div>
         )}
 
-        {/* Today View */}
-        {!loading && habits.length > 0 && (
+        {/* Today View (Active) or Archived View */}
+        {!loading && habits.length > 0 && !showArchived && (
           <TodayView
             habits={habits}
             todayDateKey={todayDateKey}
@@ -351,11 +460,85 @@ const Dashboard = () => {
               setSelectedHabitId(selectedHabitId === id ? null : id)
             }
             onEditHabit={openEditDialog}
+            onArchiveHabit={handleArchiveHabit}
             onDeleteHabit={handleDelete}
             onToggleComplete={handleToggleComplete}
             onSkipHabit={handleSkipHabit}
             onOpenNote={handleOpenNote}
           />
+        )}
+
+        {!loading && habits.length > 0 && showArchived && (
+          <section aria-labelledby="archived-habits-heading" className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2
+                id="archived-habits-heading"
+                className="text-sm font-extrabold uppercase tracking-wider text-slate-700"
+              >
+                Archived habits
+              </h2>
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200">
+                {habits.length}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {habits.map((item) => {
+                const colorLabel = getColorLabel(item.color);
+                return (
+                  <article
+                    key={item._id}
+                    style={item.color ? { borderTopColor: item.color, borderTopWidth: "3px" } : undefined}
+                    className="bg-white rounded-2xl p-5 shadow-lg shadow-teal-900/5 border border-slate-200/80 flex flex-col justify-between gap-4"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide text-slate-700 bg-slate-100 border border-slate-200">
+                          {formatScheduleLabel(item.schedule)}
+                        </span>
+                        {(item.category || colorLabel) && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-slate-700 bg-slate-50 border border-slate-200">
+                            {item.color && (
+                              <span
+                                aria-hidden="true"
+                                className="w-2 h-2 rounded-full shrink-0"
+                                style={{ backgroundColor: item.color }}
+                              />
+                            )}
+                            <CategoryIcon category={item.category || "Other"} className="w-3 h-3 shrink-0" />
+                            <span>{item.category || colorLabel}</span>
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-base font-bold text-slate-900 line-clamp-1">
+                        {item.name}
+                      </h3>
+                      <p className="text-xs font-semibold text-slate-600">
+                        {formatStreakText(item)} (Best: {item.bestStreak ?? 0})
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleRestoreHabit(item)}
+                        aria-label={`Restore ${item.name}`}
+                        className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-xs transition-colors cursor-pointer"
+                      >
+                        Restore
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(item._id)}
+                        aria-label={`Delete ${item.name}`}
+                        className="min-h-[44px] py-2.5 px-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-700 font-semibold text-xs transition-colors cursor-pointer"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
         )}
 
         {/* Pagination Bar */}

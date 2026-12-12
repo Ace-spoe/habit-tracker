@@ -342,4 +342,61 @@ describe('Habits API v1 (/api/v1/habits)', () => {
     expect(await Habit.findById(habitId)).toBeNull()
     expect(await Completion.countDocuments({ habitId })).toBe(0)
   })
+
+  test('T-11: Habit model defines (userId, archivedAt) index and archiving preserves completions and streaks across archive/unarchive', async () => {
+    const indexes = Habit.schema.indexes()
+    const hasArchivedIndex = indexes.some(
+      ([fields]) => fields.userId === 1 && fields.archivedAt === 1
+    )
+    expect(hasArchivedIndex).toBe(true)
+
+    const { agent, userId } = await registerAndLogin('archuser', 'arch@example.com', 'UTC')
+    const created = await agent.post('/api/v1/habits').send({
+      name: 'Morning Run',
+      schedule: { type: 'daily' },
+      category: 'Fitness',
+      color: '#0D9488'
+    })
+    expect(created.status).toBe(201)
+    const habitId = created.body.data._id
+
+    const today = toDateKey(new Date(), 'UTC')
+    const yesterday = addDaysToDateKey(today, -1)
+    await Completion.insertMany([
+      { userId, habitId, dateKey: yesterday, status: 'done' },
+      { userId, habitId, dateKey: today, status: 'done' }
+    ])
+
+    // Archive habit
+    const archiveRes = await agent.put(`/api/v1/habits/${habitId}`).send({ archived: true })
+    expect(archiveRes.status).toBe(200)
+    expect(archiveRes.body.data.archivedAt).toBeTruthy()
+    expect(archiveRes.body.data.currentStreak).toBe(2)
+    expect(archiveRes.body.data.bestStreak).toBe(2)
+
+    // Excluded from default GET (archived=false)
+    const activeRes = await agent.get('/api/v1/habits')
+    expect(activeRes.status).toBe(200)
+    expect(activeRes.body.data).toHaveLength(0)
+
+    // Included in archived=true with preserved completions & streaks
+    const archivedRes = await agent.get('/api/v1/habits?archived=true&category=Fitness&search=Morning')
+    expect(archivedRes.status).toBe(200)
+    expect(archivedRes.body.data).toHaveLength(1)
+    expect(archivedRes.body.data[0]._id).toBe(habitId)
+    expect(archivedRes.body.data[0].currentStreak).toBe(2)
+    expect(archivedRes.body.data[0].bestStreak).toBe(2)
+    expect(await Completion.countDocuments({ habitId })).toBe(2)
+
+    // Unarchive habit and confirm it returns to default list with streak intact
+    const unarchiveRes = await agent.put(`/api/v1/habits/${habitId}`).send({ archived: false })
+    expect(unarchiveRes.status).toBe(200)
+    expect(unarchiveRes.body.data.archivedAt).toBeNull()
+
+    const restoredRes = await agent.get('/api/v1/habits')
+    expect(restoredRes.status).toBe(200)
+    expect(restoredRes.body.data).toHaveLength(1)
+    expect(restoredRes.body.data[0]._id).toBe(habitId)
+    expect(restoredRes.body.data[0].currentStreak).toBe(2)
+  })
 })

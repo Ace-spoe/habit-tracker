@@ -77,13 +77,19 @@ export function useCreateHabit() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ name, frequency, schedule, minVersion }) => {
+    mutationFn: ({ name, frequency, schedule, minVersion, category, color }) => {
       const payload = {
         name,
         schedule: schedule || scheduleFromFrequency(frequency),
       };
       if (typeof minVersion === "string" && minVersion.trim() !== "") {
         payload.minVersion = minVersion.trim();
+      }
+      if (typeof category === "string" && category.trim() !== "") {
+        payload.category = category.trim();
+      }
+      if (typeof color === "string" && color.trim() !== "") {
+        payload.color = color.trim();
       }
       return apiClient.post("/api/v1/habits", payload);
     },
@@ -101,14 +107,25 @@ export function useUpdateHabit() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, name, frequency, schedule, minVersion }) => {
-      const payload = {
-        name,
-        schedule: schedule || scheduleFromFrequency(frequency),
-      };
+    mutationFn: ({ id, name, frequency, schedule, minVersion, category, color, archived, archivedAt }) => {
+      const payload = {};
+      if (name !== undefined) payload.name = name;
+      if (schedule !== undefined) {
+        payload.schedule = schedule;
+      } else if (frequency !== undefined) {
+        payload.schedule = scheduleFromFrequency(frequency);
+      }
       if (minVersion !== undefined) {
         payload.minVersion = minVersion === null || minVersion.trim() === "" ? null : minVersion.trim();
       }
+      if (category !== undefined) {
+        payload.category = category === null || category.trim() === "" ? null : category.trim();
+      }
+      if (color !== undefined) {
+        payload.color = color === null || color.trim() === "" ? null : color.trim();
+      }
+      if (archived !== undefined) payload.archived = archived;
+      if (archivedAt !== undefined) payload.archivedAt = archivedAt;
       return apiClient.put(`/api/v1/habits/${id}`, payload);
     },
     onSuccess: () => {
