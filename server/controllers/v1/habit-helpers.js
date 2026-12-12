@@ -1,4 +1,6 @@
 const HabitUser = require('../../models/User')
+const { toDateKey } = require('../../domain/dates')
+const { isScheduledOnDate } = require('../../domain/schedule')
 
 const SCHEDULE_FREQUENCY_MAP = {
   daily: 'daily',
@@ -35,9 +37,26 @@ function getEffectiveSchedule(habit) {
 }
 
 /**
+ * Compute today's status flags (`skippedToday`, `dueToday`) for a habit in the user's timeZone.
+ */
+function computeTodayFlags({ schedule, completions, periodProgress, now, timeZone }) {
+  const todayKey = toDateKey(now, timeZone)
+  let skippedToday = false
+  for (const c of completions || []) {
+    if (c && c.dateKey === todayKey && c.status === 'skipped') {
+      skippedToday = true
+      break
+    }
+  }
+  const targetMet = periodProgress ? periodProgress.completed >= periodProgress.target : false
+  const dueToday = isScheduledOnDate(schedule, todayKey) && !targetMet
+  return { skippedToday, dueToday }
+}
+
+/**
  * Format a Habit document with computed streak fields while stripping legacy stored streak fields.
  */
-function formatHabitDto(habit, computed) {
+function formatHabitDto(habit, computed, todayFlags = null) {
   const dto = { ...habit }
   delete dto.streak
   delete dto.completedDates
@@ -46,6 +65,10 @@ function formatHabitDto(habit, computed) {
   dto.bestStreak = computed.bestStreak
   dto.doneToday = computed.doneToday
   dto.periodProgress = computed.periodProgress
+  if (todayFlags) {
+    dto.skippedToday = todayFlags.skippedToday
+    dto.dueToday = todayFlags.dueToday
+  }
   return dto
 }
 
@@ -53,5 +76,6 @@ module.exports = {
   SCHEDULE_FREQUENCY_MAP,
   getUserTimeZone,
   getEffectiveSchedule,
+  computeTodayFlags,
   formatHabitDto
 }

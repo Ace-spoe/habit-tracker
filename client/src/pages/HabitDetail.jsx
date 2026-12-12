@@ -1,231 +1,364 @@
-import { motion, AnimatePresence } from 'framer-motion'
+import { useMemo, useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { useAuth } from "../context/AuthContext";
+import {
+  addDaysToDateKey,
+  getHeatmapRange,
+  getIsoWeekdayFromDateKey,
+  getMonthRange,
+  getTodayDateKey,
+  isWithinBackdateWindow,
+  parseDateKeyParts,
+} from "../lib/dateKey";
+import {
+  useCheckInHabit,
+  useHabitCompletions,
+} from "../hooks/useHabits";
+import {
+  canSkipHabit,
+  formatScheduleLabel,
+  getEffectiveSchedule,
+} from "../features/habits/scheduleUtils";
+import Heatmap from "../features/habits/Heatmap";
+import MonthCalendar from "../features/habits/MonthCalendar";
+import NoteDialog from "../features/habits/NoteDialog";
 
-// SVG Icons
-const CloseIcon = () => (
-  <svg className="w-5 h-5 text-slate-400 hover:text-slate-600 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-  </svg>
-);
+function formatStreakUnit(schedule, count) {
+  if (schedule.type === "timesPerWeek") {
+    return count === 1 ? "week" : "weeks";
+  }
+  if (schedule.type === "timesPerMonth") {
+    return count === 1 ? "month" : "months";
+  }
+  return count === 1 ? "day" : "days";
+}
 
-const FlameIcon = () => (
-  <svg className="w-4 h-4 text-orange-500 fill-orange-500" viewBox="0 0 24 24">
-    <path d="M12 23c-4.97 0-9-3.58-9-8 0-4.19 3.02-7.58 6.16-10.97C9.7 3.46 10.3 2.82 11 2c.38 1.13 1.05 2.21 2.02 3.18C14.75 6.91 17 8.84 17 12c0 .34-.03.67-.08 1-.39-1.25-1.34-2.25-2.58-2.71-1.32-.49-2.71.07-3.32 1.25-.42.82-.32 1.83.25 2.54.43.53 1.07.82 1.73.82.34 0 .68-.08 1-.24.78-.39 1.22-1.25 1.05-2.11C16.82 13.91 18 15.34 18 17c0 3.31-2.69 6-6 6z"/>
-  </svg>
-);
+function computeCompletionRate(habit, completionsByDate, fromKey, todayKey) {
+  if (!completionsByDate || completionsByDate.size === 0) {
+    return 0;
+  }
 
-const HabitDetail = ({ habit, onClose }) => {
+  const schedule = getEffectiveSchedule(habit);
+  let doneCount = 0;
+  let eligibleCount = 0;
+
+  let cursor = fromKey;
+  let guard = 0;
+  while (cursor <= todayKey && guard < 100) {
+    guard += 1;
+    const completion = completionsByDate.get(cursor);
+    const status = completion?.status;
+
+    if (schedule.type === "weekdays") {
+      const weekday = getIsoWeekdayFromDateKey(cursor);
+      const isScheduled =
+        Array.isArray(schedule.days) && schedule.days.includes(weekday);
+      if (isScheduled && status !== "skipped") {
+        eligibleCount += 1;
+        if (status === "done") doneCount += 1;
+      }
+    } else if (schedule.type === "daily") {
+      if (status !== "skipped") {
+        eligibleCount += 1;
+        if (status === "done") doneCount += 1;
+      }
+    } else {
+      if (status === "done") doneCount += 1;
+    }
+
+    cursor = addDaysToDateKey(cursor, 1);
+  }
+
+  if (schedule.type === "timesPerWeek") {
+    const target = (schedule.target || 1) * 12;
+    return target > 0 ? Math.min(100, Math.round((doneCount / target) * 100)) : 0;
+  }
+
+  if (schedule.type === "timesPerMonth") {
+    const target = (schedule.target || 1) * 3;
+    return target > 0 ? Math.min(100, Math.round((doneCount / target) * 100)) : 0;
+  }
+
+  if (eligibleCount === 0) return 0;
+  return Math.round((doneCount / eligibleCount) * 100);
+}
+
+export default function HabitDetail({ habit, onClose }) {
+  const { user } = useAuth();
+  const timeZone = user?.timezone || "UTC";
+  const todayDateKey = getTodayDateKey(timeZone);
+  const todayParts = parseDateKeyParts(todayDateKey) || {
+    year: new Date().getUTCFullYear(),
+    month: new Date().getUTCMonth() + 1,
+  };
+
+  const [viewedMonth, setViewedMonth] = useState({
+    year: todayParts.year,
+    month: todayParts.month,
+  });
+  const [noteState, setNoteState] = useState(null);
+  const [noteError, setNoteError] = useState("");
+
+  const heatmapRange = useMemo(
+    () => getHeatmapRange(todayDateKey, 12),
+    [todayDateKey]
+  );
+
+  const monthRange = useMemo(
+    () => getMonthRange(viewedMonth.year, viewedMonth.month),
+    [viewedMonth.year, viewedMonth.month]
+  );
+
+  const fetchFrom =
+    monthRange.from < heatmapRange.from ? monthRange.from : heatmapRange.from;
+  const fetchTo =
+    monthRange.to > todayDateKey ? monthRange.to : todayDateKey;
+
+  const { data: completionsResponse, isLoading } = useHabitCompletions(
+    habit?._id,
+    {
+      from: fetchFrom,
+      to: fetchTo,
+      enabled: Boolean(habit),
+    }
+  );
+
+  const checkInMutation = useCheckInHabit();
+
+  const completions = useMemo(
+    () => completionsResponse?.data || [],
+    [completionsResponse]
+  );
+
+  const completionsByDate = useMemo(() => {
+    const map = new Map();
+    for (const item of completions) {
+      if (item?.dateKey) {
+        map.set(item.dateKey, item);
+      }
+    }
+    return map;
+  }, [completions]);
+
   if (!habit) return null;
 
-  const totalCompletions = habit.completedDates?.length || 0;
-  const daysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const schedule = getEffectiveSchedule(habit);
+  const currentStreak = habit.currentStreak ?? habit.streak ?? 0;
+  const bestStreak = habit.bestStreak ?? currentStreak;
+  const completionRate = computeCompletionRate(
+    habit,
+    completionsByDate,
+    heatmapRange.from,
+    todayDateKey
+  );
 
-  // Generate 35 days (5 full weeks) aligned Mon-Sun ending on current week's Sunday
-  const generateHeatmapDays = () => {
-    const days = [];
-    const today = new Date();
-    const currentDayOfWeek = (today.getDay() + 6) % 7; // Convert Sunday=0 to Monday=0
-    const daysUntilSunday = 6 - currentDayOfWeek;
-    const totalDays = 35; // 5 weeks
+  async function handleSetStatus({ dateKey, status, note }) {
+    await checkInMutation.mutateAsync({
+      habitId: habit._id,
+      dateKey,
+      completed: true,
+      status,
+      note,
+    });
+  }
 
-    for (let i = totalDays - 1 - daysUntilSunday; i >= -daysUntilSunday; i--) {
-      const d = new Date();
-      d.setDate(today.getDate() - i);
-      days.push(d);
+  async function handleClear(dateKey) {
+    await checkInMutation.mutateAsync({
+      habitId: habit._id,
+      dateKey,
+      completed: false,
+    });
+  }
+
+  async function handleNoteSubmit({ status, note }) {
+    if (!noteState?.dateKey) return;
+    setNoteError("");
+    try {
+      await checkInMutation.mutateAsync({
+        habitId: habit._id,
+        dateKey: noteState.dateKey,
+        completed: true,
+        status,
+        note,
+      });
+      setNoteState(null);
+    } catch (error) {
+      setNoteError(error?.message || "Failed to save note");
     }
-    return days;
-  };
+  }
 
-  const heatmapDays = generateHeatmapDays();
-  const todayStr = new Date().toDateString();
-
-  // Animation Variants
-  const backdropVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1 }
-  };
-
-  const modalVariants = {
-    hidden: { opacity: 0, scale: 0.9, y: 15 },
-    visible: { 
-      opacity: 1, 
-      scale: 1, 
-      y: 0,
-      transition: { duration: 0.3, ease: 'easeOut' }
-    }
-  };
-
-  const gridVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.015, delayChildren: 0.1 }
-    }
-  };
-
-  const dayVariants = {
-    hidden: { opacity: 0, scale: 0.6 },
-    visible: { opacity: 1, scale: 1 }
-  };
+  function openNoteForDate({ dateKey, status, note }) {
+    setNoteError("");
+    setNoteState({ dateKey, status, note });
+  }
 
   return (
-    <AnimatePresence>
-      <motion.div
-        variants={backdropVariants}
-        initial="hidden"
-        animate="visible"
-        exit="hidden"
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-sm"
-        onClick={onClose}
+    <>
+      <Dialog.Root
+        open={Boolean(habit)}
+        onOpenChange={(open) => {
+          if (!open) onClose();
+        }}
       >
-        <motion.div
-          variants={modalVariants}
-          initial="hidden"
-          animate="visible"
-          exit="hidden"
-          onClick={(e) => e.stopPropagation()}
-          className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-teal-100/80 relative overflow-hidden"
-        >
-          {/* Header */}
-          <div className="flex justify-between items-start mb-6">
-            <div>
-              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-teal-700 bg-teal-50 border border-teal-200/60 mb-1.5">
-                Habit Analytics
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                {habit.name}
-              </h2>
-            </div>
-            <button
-              onClick={onClose}
-              className="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors border border-slate-100"
-            >
-              <CloseIcon />
-            </button>
-          </div>
-
-          {/* Stats Row Badges */}
-          <div className="grid grid-cols-3 gap-2.5 mb-6">
-            <div className="bg-slate-50/80 border border-slate-100 rounded-2xl p-3 text-center flex flex-col items-center justify-center">
-              <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 mb-0.5">
-                <FlameIcon />
-                Streak
-              </div>
-              <span className="text-sm sm:text-base font-extrabold text-slate-900">
-                {habit.streak || 0}{' '}
-                {habit.frequency === 'weekly'
-                  ? (habit.streak === 1 ? 'week' : 'weeks')
-                  : habit.frequency === 'monthly'
-                  ? (habit.streak === 1 ? 'month' : 'months')
-                  : (habit.streak === 1 ? 'day' : 'days')}
-              </span>
-            </div>
-
-            <div className="bg-slate-50/80 border border-slate-100 rounded-2xl p-3 text-center flex flex-col items-center justify-center">
-              <span className="text-[11px] font-semibold text-slate-500 mb-0.5">
-                📅 Frequency
-              </span>
-              <span className="text-sm sm:text-base font-extrabold text-slate-900 capitalize">
-                {habit.frequency || 'Daily'}
-              </span>
-            </div>
-
-            <div className="bg-slate-50/80 border border-slate-100 rounded-2xl p-3 text-center flex flex-col items-center justify-center">
-              <span className="text-[11px] font-semibold text-slate-500 mb-0.5">
-                ✅ Total
-              </span>
-              <span className="text-sm sm:text-base font-extrabold text-slate-900">
-                {totalCompletions} times
-              </span>
-            </div>
-          </div>
-
-          {/* GitHub Progress Heatmap Section */}
-          <div className="bg-slate-50/60 border border-slate-100/80 rounded-2xl p-4 sm:p-5">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-sm font-bold text-slate-900">
-                Progress Heatmap
-              </h3>
-              <span className="text-[11px] text-slate-400 font-medium">
-                Last 5 Weeks
-              </span>
-            </div>
-
-            {/* Day Header Row */}
-            <div className="grid grid-cols-7 gap-1.5 sm:gap-2 mb-2 text-center">
-              {daysOfWeek.map((day) => (
-                <span key={day} className="text-[10px] font-bold text-slate-400">
-                  {day}
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-1.5rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 bg-white rounded-3xl p-5 sm:p-8 shadow-2xl border border-teal-100/80 max-h-[92vh] overflow-y-auto focus:outline-none space-y-6">
+            {/* Header */}
+            <div className="flex justify-between items-start gap-4">
+              <div>
+                <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-teal-800 bg-teal-50 border border-teal-200/80 mb-1.5">
+                  {formatScheduleLabel(schedule)}
                 </span>
-              ))}
-            </div>
+                <Dialog.Title className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                  {habit.name}
+                </Dialog.Title>
+                <Dialog.Description className="text-xs text-slate-500 mt-0.5">
+                  12-week history, streaks, and 7-day check-in editor
+                </Dialog.Description>
+              </div>
 
-            {/* Staggered Heatmap Grid */}
-            <motion.div
-              variants={gridVariants}
-              initial="hidden"
-              animate="visible"
-              className="grid grid-cols-7 gap-1.5 sm:gap-2 justify-items-center"
-            >
-              {heatmapDays.map((dateObj, idx) => {
-                const dateStr = dateObj.toDateString();
-                const isToday = dateStr === todayStr;
-                const isCompleted = habit.completedDates?.some(
-                  (d) => new Date(d).toDateString() === dateStr
-                );
-
-                // Conditional Heatmap Coloring
-                let bgColor = 'bg-slate-200/80';
-                if (isCompleted && isToday) {
-                  bgColor = 'bg-[#FF6B6B] shadow-sm shadow-rose-200';
-                } else if (isCompleted) {
-                  bgColor = 'bg-teal-400 shadow-sm shadow-teal-200';
-                }
-
-                return (
-                  <motion.div
-                    key={idx}
-                    variants={dayVariants}
-                    title={`${dateObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}: ${isCompleted ? 'Completed' : 'Not Completed'}`}
-                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg ${bgColor} transition-all duration-200 flex items-center justify-center cursor-pointer hover:scale-110 relative group`}
+              <Dialog.Close asChild>
+                <button
+                  type="button"
+                  aria-label="Close habit details"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition-colors border border-slate-200/70 cursor-pointer"
+                >
+                  <svg
+                    className="w-5 h-5"
+                    aria-hidden="true"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
                   >
-                    {isToday && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-white absolute top-1 right-1"></span>
-                    )}
-                  </motion.div>
-                );
-              })}
-            </motion.div>
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </Dialog.Close>
+            </div>
 
-            {/* Heatmap Legend */}
-            <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium mt-4 pt-3 border-t border-slate-200/50">
-              <div className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-md bg-slate-200/80"></span>
-                <span>Missed</span>
+            {/* Stats Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5 text-center">
+                <p className="text-[11px] font-semibold text-slate-500 mb-0.5">
+                  Current Streak
+                </p>
+                <p className="text-lg font-extrabold text-slate-900">
+                  {currentStreak} {formatStreakUnit(schedule, currentStreak)}
+                </p>
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-md bg-teal-400"></span>
-                <span>Completed</span>
+
+              <div className="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5 text-center">
+                <p className="text-[11px] font-semibold text-slate-500 mb-0.5">
+                  Best Streak
+                </p>
+                <p className="text-lg font-extrabold text-slate-900">
+                  {bestStreak} {formatStreakUnit(schedule, bestStreak)}
+                </p>
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-md bg-[#FF6B6B]"></span>
-                <span>Today</span>
+
+              <div className="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5 text-center">
+                <p className="text-[11px] font-semibold text-slate-500 mb-0.5">
+                  Completion Rate
+                </p>
+                <p className="text-lg font-extrabold text-teal-800">
+                  {completionRate}%
+                </p>
               </div>
             </div>
-          </div>
 
-          {/* Footer Close Button */}
-          <div className="mt-6">
-            <button
-              onClick={onClose}
-              className="w-full py-3 bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-xs sm:text-sm rounded-xl transition-all shadow-md shadow-teal-400/20 active:scale-[0.98]"
-            >
-              Close
-            </button>
-          </div>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+            {/* Empty State for New Habits */}
+            {!isLoading && completions.length === 0 && (
+              <div className="bg-teal-50/70 border border-teal-200/80 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <p className="text-sm font-bold text-slate-900">
+                    No check-ins recorded yet
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    Complete your first check-in today or pick any day in the last 7 days below to start building your streak.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={checkInMutation.isPending}
+                  onClick={() =>
+                    handleSetStatus({
+                      dateKey: todayDateKey,
+                      status: "done",
+                      note: "",
+                    })
+                  }
+                  className="min-h-[44px] px-4 py-2.5 rounded-xl bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-xs transition-colors shrink-0 cursor-pointer"
+                >
+                  Check in today
+                </button>
+              </div>
+            )}
+
+            {/* 12-Week Heatmap */}
+            <Heatmap
+              todayDateKey={todayDateKey}
+              completionsByDate={completionsByDate}
+              onSelectDate={(dateKey) => {
+                if (isWithinBackdateWindow(dateKey, todayDateKey, 7)) {
+                  const existing = completionsByDate.get(dateKey);
+                  openNoteForDate({
+                    dateKey,
+                    status: existing?.status || "done",
+                    note: existing?.note || "",
+                  });
+                }
+              }}
+            />
+
+            {/* Editable Month Calendar (7-day window) */}
+            <MonthCalendar
+              habit={habit}
+              todayDateKey={todayDateKey}
+              completionsByDate={completionsByDate}
+              onSetStatus={handleSetStatus}
+              onClear={handleClear}
+              onOpenNote={openNoteForDate}
+              isPending={checkInMutation.isPending}
+              onMonthChange={(year, month) => setViewedMonth({ year, month })}
+            />
+
+            {/* Footer */}
+            <div className="pt-1 flex justify-end">
+              <Dialog.Close asChild>
+                <button
+                  type="button"
+                  className="min-h-[44px] px-6 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                >
+                  Close
+                </button>
+              </Dialog.Close>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      <NoteDialog
+        open={Boolean(noteState)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setNoteState(null);
+            setNoteError("");
+          }
+        }}
+        habitName={habit.name}
+        dateKey={noteState?.dateKey || todayDateKey}
+        initialStatus={noteState?.status || "done"}
+        initialNote={noteState?.note || ""}
+        canSkip={canSkipHabit(habit)}
+        onSubmit={handleNoteSubmit}
+        isSubmitting={checkInMutation.isPending}
+        serverError={noteError}
+      />
+    </>
   );
-};
-
-export default HabitDetail;
+}

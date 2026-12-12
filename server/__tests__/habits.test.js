@@ -93,24 +93,15 @@ describe('Habits API characterization (/api/habits)', () => {
     expect(updated.body.data.frequency).toBe('weekly')
   })
 
-  test('PATCH /api/habits/:id/complete toggles today completion on and off', async () => {
+  test('PATCH /api/habits/:id/complete is removed and returns 404', async () => {
     const agent = await registerAndLogin('u4', 'u4@example.com')
     const created = await agent
       .post('/api/habits')
       .send({ name: 'Stretch', frequency: 'daily' })
     const id = created.body.data._id
 
-    const firstToggle = await agent.patch(`/api/habits/${id}/complete`)
-    expect(firstToggle.status).toBe(200)
-    expect(firstToggle.body.completed).toBe(true)
-    expect(firstToggle.body.data.streak).toBe(1)
-    expect(firstToggle.body.data.completedDates).toHaveLength(1)
-
-    const secondToggle = await agent.patch(`/api/habits/${id}/complete`)
-    expect(secondToggle.status).toBe(200)
-    expect(secondToggle.body.completed).toBe(false)
-    expect(secondToggle.body.data.streak).toBe(0)
-    expect(secondToggle.body.data.completedDates).toHaveLength(0)
+    const legacyToggle = await agent.patch(`/api/habits/${id}/complete`)
+    expect(legacyToggle.status).toBe(404)
   })
 
   test('DELETE /api/habits/:id returns 204 and removes habit', async () => {

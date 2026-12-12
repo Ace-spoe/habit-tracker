@@ -154,14 +154,16 @@ const getCompletionsRangeV1Schema = {
     })
 }
 
-const statsOverviewV1Schema = {
-  query: z.object({
-    range: z.coerce.number().int().min(1).max(365).default(30)
-  })
-}
+const { statsOverviewV1Schema } = require('./stats.schema')
 
 const emptyQueryV1Schema = {
   query: z.object({})
+}
+
+const exportMeV1Schema = {
+  query: z.object({
+    format: z.enum(['json', 'csv']).default('json')
+  })
 }
 
 module.exports = {
@@ -176,5 +178,6 @@ module.exports = {
   deleteCompletionV1Schema,
   getCompletionsRangeV1Schema,
   statsOverviewV1Schema,
-  emptyQueryV1Schema
+  emptyQueryV1Schema,
+  exportMeV1Schema
 }

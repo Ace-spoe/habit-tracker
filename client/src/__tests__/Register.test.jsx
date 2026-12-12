@@ -21,7 +21,7 @@ describe("Register page", () => {
   test("sends browser-detected timezone on registration", async () => {
     let capturedBody = null;
     server.use(
-      http.post("*/api/auth/register", async ({ request }) => {
+      http.post("*/api/v1/auth/register", async ({ request }) => {
         capturedBody = await request.json();
         return HttpResponse.json(
           { success: true, message: "Registered Successfully!", userId: "user-1" },
@@ -65,7 +65,7 @@ describe("Register page", () => {
 
   test("displays error.message when registration fails", async () => {
     server.use(
-      http.post("*/api/auth/register", () => {
+      http.post("*/api/v1/auth/register", () => {
         return HttpResponse.json(
           { error: { code: "USER_EXISTS", message: "User with such data exists" } },
           { status: 400 }

@@ -22,13 +22,13 @@ const ArrowRightIcon = () => (
 
 const Home = () => {
   const chartData = [
-    { day: "M", height: "55%" },
-    { day: "T", height: "38%" },
-    { day: "W", height: "78%", highlighted: true },
-    { day: "T", height: "62%" },
-    { day: "F", height: "82%" },
-    { day: "S", height: "54%" },
-    { day: "S", height: "35%" },
+    { day: "M", fullDay: "Monday", height: "55%" },
+    { day: "T", fullDay: "Tuesday", height: "38%" },
+    { day: "W", fullDay: "Wednesday", height: "78%", highlighted: true },
+    { day: "T", fullDay: "Thursday", height: "62%" },
+    { day: "F", fullDay: "Friday", height: "82%" },
+    { day: "S", fullDay: "Saturday", height: "54%" },
+    { day: "S", fullDay: "Sunday", height: "35%" },
   ];
 
   // Hero Text Sequential Stagger
@@ -171,21 +171,30 @@ const Home = () => {
             <div className="w-full bg-white/80 backdrop-blur-md rounded-2xl p-6 sm:p-8 shadow-lg border border-white/90 relative z-10">
               <div className="flex justify-between items-center mb-6">
                 <div>
-                  <h3 className="font-extrabold text-slate-900 text-base sm:text-lg">
-                    Weekly Habit Performance
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Active habit consistency</p>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-extrabold text-slate-900 text-base sm:text-lg">
+                      Weekly Habit Performance
+                    </h3>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-teal-800 bg-teal-50 border border-teal-200">
+                      Sample preview
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">Illustrative consistency preview</p>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-                  <span className="w-2.5 h-2.5 rounded-full bg-teal-400 animate-pulse"></span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-teal-400 animate-pulse" aria-hidden="true"></span>
                   Today
                 </div>
               </div>
 
               {/* Bar Chart Container */}
-              <div className="relative h-52 w-full flex flex-col justify-between pt-2">
+              <div
+                role="img"
+                aria-label="Sample weekly habit consistency chart showing illustrative daily completion percentages"
+                className="relative h-52 w-full flex flex-col justify-between pt-2"
+              >
                 {[100, 80, 60, 40, 20, 0].map((val) => (
-                  <div key={val} className="w-full flex items-center gap-3">
+                  <div key={val} aria-hidden="true" className="w-full flex items-center gap-3">
                     <span className="text-[10px] font-medium text-slate-400 w-5 text-right">
                       {val}
                     </span>
@@ -201,7 +210,11 @@ const Home = () => {
                   className="absolute inset-0 pl-8 flex items-end justify-between pr-3 pb-4"
                 >
                   {chartData.map((bar, idx) => (
-                    <div key={idx} className="relative flex flex-col items-center h-full justify-end">
+                    <div
+                      key={idx}
+                      aria-label={`${bar.fullDay}: ${bar.height}`}
+                      className="relative flex flex-col items-center h-full justify-end"
+                    >
                       {bar.highlighted && (
                         <div className="absolute -top-3 w-3.5 h-3.5 rounded-full bg-teal-400 border-2 border-white shadow-sm flex items-center justify-center">
                           <div className="w-1 h-1 rounded-full bg-white"></div>

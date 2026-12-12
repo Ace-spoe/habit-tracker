@@ -6,6 +6,7 @@ const {
   SCHEDULE_FREQUENCY_MAP,
   getUserTimeZone,
   getEffectiveSchedule,
+  computeTodayFlags,
   formatHabitDto
 } = require('./habit-helpers')
 
@@ -104,7 +105,14 @@ const getHabits = async (req, res, next) => {
         now,
         timeZone
       })
-      return formatHabitDto(habit, computed)
+      const todayFlags = computeTodayFlags({
+        schedule,
+        completions: habitCompletions,
+        periodProgress: computed.periodProgress,
+        now,
+        timeZone
+      })
+      return formatHabitDto(habit, computed, todayFlags)
     })
 
     enriched.sort((a, b) => compareHabits(a, b, field, order))
@@ -153,10 +161,17 @@ const createHabit = async (req, res, next) => {
       now,
       timeZone
     })
+    const todayFlags = computeTodayFlags({
+      schedule,
+      completions: [],
+      periodProgress: computed.periodProgress,
+      now,
+      timeZone
+    })
 
     res.status(201).json({
       message: 'Created new habit successfully',
-      data: formatHabitDto(created.toObject(), computed)
+      data: formatHabitDto(created.toObject(), computed, todayFlags)
     })
   } catch (error) {
     next(error)
@@ -205,16 +220,25 @@ const updateHabit = async (req, res, next) => {
     ])
 
     const updatedObj = updated.toObject()
+    const effectiveSchedule = getEffectiveSchedule(updatedObj)
+    const now = new Date()
     const computed = computeStreaks({
-      schedule: getEffectiveSchedule(updatedObj),
+      schedule: effectiveSchedule,
       completions,
-      now: new Date(),
+      now,
+      timeZone
+    })
+    const todayFlags = computeTodayFlags({
+      schedule: effectiveSchedule,
+      completions,
+      periodProgress: computed.periodProgress,
+      now,
       timeZone
     })
 
     res.json({
       message: 'Habit updated successfully',
-      data: formatHabitDto(updatedObj, computed)
+      data: formatHabitDto(updatedObj, computed, todayFlags)
     })
   } catch (error) {
     next(error)

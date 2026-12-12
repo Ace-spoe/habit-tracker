@@ -21,12 +21,12 @@ function renderLogin() {
 }
 
 describe("Login page", () => {
-  test("calls relative /api/auth/login and navigates to /dashboard when /api/auth/me succeeds", async () => {
+  test("calls relative /api/v1/auth/login and navigates to /dashboard when /api/v1/auth/me succeeds", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     let meAuthed = false;
 
     server.use(
-      http.post("*/api/auth/login", async () => {
+      http.post("*/api/v1/auth/login", async () => {
         meAuthed = true;
         return HttpResponse.json({
           success: true,
@@ -41,7 +41,7 @@ describe("Login page", () => {
           },
         });
       }),
-      http.get("*/api/auth/me", () => {
+      http.get("*/api/v1/auth/me", () => {
         if (!meAuthed) {
           return HttpResponse.json(
             { error: { code: "UNAUTHORIZED", message: "Unauthorized user" } },
@@ -78,13 +78,13 @@ describe("Login page", () => {
     });
 
     expect(fetchSpy).toHaveBeenCalledWith(
-      "/api/auth/login",
+      "/api/v1/auth/login",
       expect.objectContaining({ method: "POST", credentials: "include" })
     );
     fetchSpy.mockRestore();
   });
 
-  test("shows blocked-cookie warning when /api/auth/login succeeds but /api/auth/me returns 401", async () => {
+  test("shows blocked-cookie warning when /api/v1/auth/login succeeds but /api/v1/auth/me returns 401", async () => {
     const user = userEvent.setup();
     renderLogin();
 

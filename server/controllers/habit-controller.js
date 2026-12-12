@@ -1,6 +1,6 @@
 
 const Habit = require('../models/Habit')
-const { getDayIndex, calculateStreak } = require('../domain/legacyStreak')
+const { calculateStreak } = require('../domain/legacyStreak')
 
 const ALLOWED_SORT_FIELDS = ['createdAt', 'name', 'streak']
 const ALLOWED_FREQUENCIES = ['daily', 'weekly', 'monthly']
@@ -141,57 +141,9 @@ const changeHabit = async(req,res,next) => {
   }
 }
 
-const modifyHabit = async (req, res, next) => {
-  try {
-    const habitById = await Habit.findOne({
-      _id: req.params.id,
-      userId: req.userInfo.userId
-    })
-
-    if (!habitById) {
-      return res.status(404).json({
-        error: {
-          code: 'NOT_FOUND',
-          message: 'Habit not found!'
-        }
-      })
-    }
-
-    const now = new Date()
-    const todayKey = getDayIndex(now)
-    const alreadyCompletedToday = habitById.completedDates.some(
-      (date) => getDayIndex(date) === todayKey
-    )
-
-    if (alreadyCompletedToday) {
-      habitById.completedDates = habitById.completedDates.filter(
-        (date) => getDayIndex(date) !== todayKey
-      )
-    } else {
-      habitById.completedDates.push(now)
-    }
-
-    habitById.streak = calculateStreak(
-      habitById.completedDates,
-      habitById.frequency,
-      now
-    )
-    const updatedHabit = await habitById.save()
-
-    res.json({
-      message: alreadyCompletedToday ? 'Completion undone' : 'Updated successfully!',
-      completed: !alreadyCompletedToday,
-      data: updatedHabit
-    })
-  } catch (error) {
-    next(error)
-  }
-}
-
 module.exports = {
     getHabits,
     postHabit,
     deleteHabit,
-    changeHabit,
-    modifyHabit
+    changeHabit
 }

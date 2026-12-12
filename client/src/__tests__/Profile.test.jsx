@@ -18,11 +18,11 @@ function renderProfile() {
 }
 
 describe("Profile page", () => {
-  test("displays user timezone and updates it via PATCH /api/user/profile", async () => {
+  test("displays user timezone and updates it via PATCH /api/v1/user/profile", async () => {
     let patchedBody = null;
 
     server.use(
-      http.get("*/api/auth/me", () => {
+      http.get("*/api/v1/auth/me", () => {
         return HttpResponse.json({
           success: true,
           userData: {
@@ -35,7 +35,7 @@ describe("Profile page", () => {
           },
         });
       }),
-      http.patch("*/api/user/profile", async ({ request }) => {
+      http.patch("*/api/v1/user/profile", async ({ request }) => {
         patchedBody = await request.json();
         return HttpResponse.json({
           success: true,
