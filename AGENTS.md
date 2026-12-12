@@ -31,7 +31,9 @@ Goal: production-grade, forgiving, web-first, installable, offline-capable.
 - Ask before adding a dependency, and read its current docs first.
 - Never read or print .env files. Update .env.example whenever you add a variable.
 - Only use the dev database. Never run a migration against production; dry-run flag and a backup first.
-- Keep terminal approval on. Never use auto-run modes.
+- Keep terminal approval on and never use auto-run modes unless explicitly specified by the user (e.g., `/goal` or explicit autonomous permission).
+  - When the user explicitly grants autonomous/selective permission: reading/searching files, `git status`/`diff`/`log`/`branch`, running existing `test`/`lint`/`build`/`dev` scripts and non-destructive project tools, and normal in-repo code edits are allowed without extra prompts.
+  - Always require explicit user approval for: `git add`/`commit`/`push`, installing/uninstalling/updating dependencies, deleting files, destructive or irreversible commands, database migrations or destructive DB operations, modifying secrets/`.env`/sensitive configs, accessing or modifying files outside the project, and deployments/operations (unless explicitly pre-approved in that prompt).
 - UI: keyboard accessible, targets >= 24px (44px for primary actions), respect prefers-reduced-motion, never use color alone to carry meaning.
 - Out-of-scope ideas go in docs/BACKLOG.md, not into the diff.
 
