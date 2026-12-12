@@ -17,7 +17,14 @@ const FREQUENCY_SCHEDULE_MAP = {
  */
 async function runMigration({ dryRun = false, logger = console } = {}) {
   const habits = await Habit.find({}).lean()
-  const userIds = [...new Set(habits.map((h) => String(h.userId)))]
+  const userIds = [
+    ...new Set(
+      habits
+        .map((h) => h.userId)
+        .filter((id) => id && mongoose.Types.ObjectId.isValid(id))
+        .map((id) => String(id))
+    )
+  ]
   const users = userIds.length > 0
     ? await HabitUser.find({ _id: { $in: userIds } }).select('timezone').lean()
     : []
@@ -38,6 +45,13 @@ async function runMigration({ dryRun = false, logger = console } = {}) {
   let completionsPlanned = 0
 
   for (const habit of habits) {
+    if (!habit.userId || !mongoose.Types.ObjectId.isValid(habit.userId)) {
+      ambiguousDays.push({
+        habitId: habit._id,
+        reason: 'missing_or_invalid_user_id'
+      })
+      continue
+    }
     const userKey = String(habit.userId)
     let timeZone = timezoneByUserId.get(userKey)
     if (!timeZone) {
@@ -152,6 +166,10 @@ async function runMigration({ dryRun = false, logger = console } = {}) {
 
 async function main() {
   require('dotenv').config({ path: path.join(__dirname, '..', '.env') })
+  if (process.env.USE_CUSTOM_DNS === 'true') {
+    const dns = require('node:dns')
+    dns.setServers(['1.1.1.1', '8.8.8.8'])
+  }
   const dryRun = process.argv.includes('--dry-run')
 
   if (!process.env.MONGO_URI) {
