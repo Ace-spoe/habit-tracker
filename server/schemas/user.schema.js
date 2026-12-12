@@ -22,14 +22,33 @@ const changePasswordSchema = {
   })
 }
 
+const hhmmSchema = z
+  .string()
+  .trim()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Time must be in HH:mm format')
+
+const reminderSettingsSchema = z.object({
+  pausedAll: z.boolean().optional(),
+  quietHours: z.object({
+    enabled: z.boolean().optional(),
+    start: hhmmSchema.optional(),
+    end: hhmmSchema.optional()
+  }).optional()
+})
+
 const updateProfileSchema = {
   body: z.object({
-    timezone: timezoneSchema
-  })
+    timezone: timezoneSchema.optional(),
+    reminderSettings: reminderSettingsSchema.optional()
+  }).refine(
+    (data) => data.timezone !== undefined || data.reminderSettings !== undefined,
+    { message: 'At least one field (timezone or reminderSettings) must be provided' }
+  )
 }
 
 module.exports = {
   changePasswordSchema,
   updateProfileSchema,
-  timezoneSchema
+  timezoneSchema,
+  reminderSettingsSchema
 }

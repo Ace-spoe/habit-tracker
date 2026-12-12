@@ -1,6 +1,7 @@
 import { useAuth } from '../context/AuthContext'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiClient } from '../lib/apiClient';
+import SyncStatusChip from './SyncStatusChip';
 
 
 // Custom SVG Logo Icon
@@ -71,12 +72,15 @@ const Nav = () => {
         <Link to="/profile" className="hover:text-teal-600 transition-colors">Profile</Link>
       </nav>
 
-      <button 
-        onClick={handleLogout}
-        className="bg-slate-950 text-white text-xs md:text-sm font-medium px-4 py-2.5 rounded-full hover:bg-slate-800 transition-all shadow-sm"
-      >
-        Logout
-      </button>
+      <div className="flex items-center gap-3">
+        <SyncStatusChip />
+        <button 
+          onClick={handleLogout}
+          className="bg-slate-950 text-white text-xs md:text-sm font-medium px-4 py-2.5 rounded-full hover:bg-slate-800 transition-all shadow-sm"
+        >
+          Logout
+        </button>
+      </div>
     </header>
   )
 }

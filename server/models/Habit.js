@@ -28,6 +28,13 @@ const reminderSchema = new mongoose.Schema({
   weekdays: {
     type: [Number],
     default: undefined
+  },
+  lastSentAt: {
+    type: Date
+  },
+  lastSentDateKey: {
+    type: String,
+    trim: true
   }
 }, { _id: false })
 

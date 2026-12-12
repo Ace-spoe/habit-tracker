@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiClient } from "../lib/apiClient";
+import { HABIT_MUTATION_KEYS, checkInHabitMutationFn } from "../lib/queryClient";
 
 export const habitKeys = {
   all: ["habits"],
@@ -77,7 +78,7 @@ export function useCreateHabit() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ name, frequency, schedule, minVersion, category, color }) => {
+    mutationFn: ({ name, frequency, schedule, minVersion, category, color, reminder }) => {
       const payload = {
         name,
         schedule: schedule || scheduleFromFrequency(frequency),
@@ -90,6 +91,9 @@ export function useCreateHabit() {
       }
       if (typeof color === "string" && color.trim() !== "") {
         payload.color = color.trim();
+      }
+      if (reminder !== undefined) {
+        payload.reminder = reminder;
       }
       return apiClient.post("/api/v1/habits", payload);
     },
@@ -107,7 +111,7 @@ export function useUpdateHabit() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, name, frequency, schedule, minVersion, category, color, archived, archivedAt }) => {
+    mutationFn: ({ id, name, frequency, schedule, minVersion, category, color, archived, archivedAt, reminder }) => {
       const payload = {};
       if (name !== undefined) payload.name = name;
       if (schedule !== undefined) {
@@ -126,6 +130,7 @@ export function useUpdateHabit() {
       }
       if (archived !== undefined) payload.archived = archived;
       if (archivedAt !== undefined) payload.archivedAt = archivedAt;
+      if (reminder !== undefined) payload.reminder = reminder;
       return apiClient.put(`/api/v1/habits/${id}`, payload);
     },
     onSuccess: () => {
@@ -156,13 +161,8 @@ export function useCheckInHabit() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ habitId, dateKey, completed, status = "done", note }) => {
-      if (completed) {
-        const body = note ? { status, note } : { status };
-        return apiClient.put(`/api/v1/habits/${habitId}/completions/${dateKey}`, body);
-      }
-      return apiClient.delete(`/api/v1/habits/${habitId}/completions/${dateKey}`);
-    },
+    mutationKey: HABIT_MUTATION_KEYS.checkIn,
+    mutationFn: checkInHabitMutationFn,
     onMutate: async ({ habitId, completed, status = "done" }) => {
       await queryClient.cancelQueries({ queryKey: habitKeys.lists() });
 

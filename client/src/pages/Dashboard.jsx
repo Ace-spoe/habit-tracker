@@ -6,6 +6,7 @@ import HabitFormDialog from "../features/habits/HabitFormDialog";
 import NoteDialog from "../features/habits/NoteDialog";
 import TodayView from "../features/habits/TodayView";
 import OnboardingFlow from "../features/onboarding/OnboardingFlow";
+import PushPermissionPrompt from "../features/reminders/PushPermissionPrompt";
 import CategoryIcon from "../features/habits/CategoryIcon";
 import { HABIT_CATEGORIES, getColorLabel } from "../features/habits/categoryConstants";
 import { canSkipHabit, formatScheduleLabel, formatStreakText } from "../features/habits/scheduleUtils";
@@ -52,6 +53,8 @@ const Dashboard = () => {
   const [dialogError, setDialogError] = useState("");
   const [noteHabit, setNoteHabit] = useState(null);
   const [noteError, setNoteError] = useState("");
+  const [showPushPrompt, setShowPushPrompt] = useState(false);
+  const [pushPromptDismissed, setPushPromptDismissed] = useState(false);
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -111,7 +114,14 @@ const Dashboard = () => {
     setDialogOpen(true);
   }
 
-  async function handleDialogSubmit({ name, schedule, minVersion, category: nextCategory, color: nextColor }) {
+  async function handleDialogSubmit({
+    name,
+    schedule,
+    minVersion,
+    category: nextCategory,
+    color: nextColor,
+    reminder,
+  }) {
     setDialogError("");
     try {
       if (editingHabit) {
@@ -122,6 +132,7 @@ const Dashboard = () => {
           minVersion,
           category: nextCategory,
           color: nextColor,
+          reminder,
         });
       } else {
         await createHabitMutation.mutateAsync({
@@ -130,7 +141,11 @@ const Dashboard = () => {
           minVersion,
           category: nextCategory,
           color: nextColor,
+          reminder,
         });
+        if (!pushPromptDismissed) {
+          setShowPushPrompt(true);
+        }
       }
       setDialogOpen(false);
       setEditingHabit(null);
@@ -143,6 +158,9 @@ const Dashboard = () => {
     setErr("");
     try {
       await createHabitMutation.mutateAsync({ name, schedule, minVersion });
+      if (!pushPromptDismissed) {
+        setShowPushPrompt(true);
+      }
     } catch (error) {
       setErr(error?.message || "Something went wrong");
     }
@@ -154,6 +172,9 @@ const Dashboard = () => {
       name,
       schedule: { type: "daily" },
     });
+    if (!pushPromptDismissed) {
+      setShowPushPrompt(true);
+    }
   }
 
   async function handleArchiveHabit(habit) {
@@ -448,6 +469,19 @@ const Dashboard = () => {
             </button>
           </div>
         )}
+
+        {/* Contextual Push Permission Prompt (only after creating a habit) */}
+        <PushPermissionPrompt
+          open={showPushPrompt}
+          onDismiss={() => {
+            setShowPushPrompt(false);
+            setPushPromptDismissed(true);
+          }}
+          onSubscribed={() => {
+            setShowPushPrompt(false);
+            setPushPromptDismissed(true);
+          }}
+        />
 
         {/* Today View (Active) or Archived View */}
         {!loading && habits.length > 0 && !showArchived && (

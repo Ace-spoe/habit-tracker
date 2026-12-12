@@ -20,6 +20,7 @@ const authRouter = require('./routes/auth-router')
 const userRouter = require('./routes/user-router')
 const habitRouter = require('./routes/habit-router')
 const v1Router = require('./routes/v1')
+const internalRouter = require('./routes/internal')
 
 const errorHandler = require('./middleware/error-handler')
 
@@ -69,6 +70,7 @@ app.use('/api/auth', authRouter)
 app.use('/api/user', userRouter)
 app.use('/api/habits', habitRouter)
 app.use('/api/v1', v1Router)
+app.use('/api/internal', internalRouter)
 
 app.use(errorHandler)
 
