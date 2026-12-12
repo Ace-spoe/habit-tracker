@@ -1,33 +1,36 @@
 const jwt = require('jsonwebtoken')
 
-const authmiddlware = (req, res, next) => {
-    try {
-        const token = req.cookies.token
+const authmiddleware = (req, res, next) => {
+  try {
+    const token = req.cookies.token
 
-        if (!token) {
-            return res.status(401).json({
-                success: false,
-                message: 'Unauthorized user'
-            })
+    if (!token) {
+      return res.status(401).json({
+        error: {
+          code: 'UNAUTHORIZED',
+          message: 'Unauthorized user'
         }
-
-        let decodedtokenInfo
-
-        try {
-            decodedtokenInfo = jwt.verify(token, process.env.JWT_SECRET)
-        } catch {
-            return res.status(401).json({
-                success: false,
-                message: 'Unauthorized user'
-            })
-        }
-
-        req.userInfo = decodedtokenInfo
-        next()
-
-    } catch (err) {
-        next(err)
+      })
     }
+
+    let decodedTokenInfo
+
+    try {
+      decodedTokenInfo = jwt.verify(token, process.env.JWT_SECRET)
+    } catch {
+      return res.status(401).json({
+        error: {
+          code: 'UNAUTHORIZED',
+          message: 'Unauthorized user'
+        }
+      })
+    }
+
+    req.userInfo = decodedTokenInfo
+    next()
+  } catch (err) {
+    next(err)
+  }
 }
 
-module.exports = authmiddlware
+module.exports = authmiddleware

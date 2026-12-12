@@ -1,16 +1,14 @@
 import { http, HttpResponse } from "msw";
 
-const BASE_URL = "http://localhost:3000";
-
 export const handlers = [
-  http.get(`${BASE_URL}/api/auth/me`, () => {
+  http.get("*/api/auth/me", () => {
     return HttpResponse.json(
-      { success: false, message: "Unauthorized user" },
+      { error: { code: "UNAUTHORIZED", message: "Unauthorized user" } },
       { status: 401 }
     );
   }),
 
-  http.post(`${BASE_URL}/api/auth/login`, async ({ request }) => {
+  http.post("*/api/auth/login", async ({ request }) => {
     const body = await request.json();
     if (body.email === "alice@example.com" && body.password === "Password123!") {
       return HttpResponse.json({
@@ -21,13 +19,41 @@ export const handlers = [
           username: "alice",
           email: "alice@example.com",
           role: "user",
+          timezone: "UTC",
           profilePicture: { url: "", public_id: "" },
         },
       });
     }
     return HttpResponse.json(
-      { success: false, message: "Invalid Email or password" },
+      { error: { code: "INVALID_CREDENTIALS", message: "Invalid Email or password" } },
       { status: 401 }
     );
+  }),
+
+  http.post("*/api/auth/register", async () => {
+    return HttpResponse.json(
+      {
+        success: true,
+        message: "Registered Successfully!",
+        userId: "user-1",
+      },
+      { status: 201 }
+    );
+  }),
+
+  http.patch("*/api/user/profile", async ({ request }) => {
+    const body = await request.json();
+    return HttpResponse.json({
+      success: true,
+      message: "Profile updated successfully",
+      userData: {
+        _id: "user-1",
+        username: "alice",
+        email: "alice@example.com",
+        role: "user",
+        timezone: body.timezone || "UTC",
+        profilePicture: { url: "", public_id: "" },
+      },
+    });
   }),
 ];

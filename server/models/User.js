@@ -23,6 +23,11 @@ const userSchema = new mongoose.Schema({
         enum : ['user' , 'admin'],
         default : 'user'
     },
+    timezone : {
+        type : String,
+        default : 'UTC',
+        trim : true
+    },
     profilePicture : {
       url : { type : String },
       public_id : { type : String }

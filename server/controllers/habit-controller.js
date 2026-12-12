@@ -91,9 +91,12 @@ const deleteHabit = async (req,res,next) => {
     })
   // findByIdAndDelete only accepts an ID as its first argument, so it can't check ownership at the same time. Use findOneAndDelete instead, which accepts a full filter object.
 
-    if(!deletedHabit){
+    if (!deletedHabit) {
       return res.status(404).json({
-        message : 'Habit not found!'
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Habit not found!'
+        }
       })
     }
 
@@ -114,9 +117,12 @@ const changeHabit = async(req,res,next) => {
       userId : req.userInfo.userId
     })
 
-    if(!habit){
+    if (!habit) {
       return res.status(404).json({
-        message : 'Habit not Found'
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Habit not Found'
+        }
       })
     }
 
@@ -144,7 +150,10 @@ const modifyHabit = async (req, res, next) => {
 
     if (!habitById) {
       return res.status(404).json({
-        message: 'Habit not found!'
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Habit not found!'
+        }
       })
     }
 

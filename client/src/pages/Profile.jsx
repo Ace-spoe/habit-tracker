@@ -29,6 +29,32 @@ const UploadIcon = () => (
   </svg>
 );
 
+const getTimeZoneOptions = (currentTz) => {
+  let zones = []
+  if (typeof Intl.supportedValuesOf === 'function') {
+    try {
+      zones = Intl.supportedValuesOf('timeZone')
+    } catch {
+      zones = []
+    }
+  }
+  if (zones.length === 0) {
+    zones = [
+      'UTC',
+      'America/New_York',
+      'America/Chicago',
+      'America/Denver',
+      'America/Los_Angeles',
+      'Europe/London',
+      'Europe/Berlin',
+      'Asia/Tokyo'
+    ]
+  }
+  const set = new Set(['UTC', ...zones])
+  if (currentTz) set.add(currentTz)
+  return Array.from(set)
+}
+
 const Profile = () => {
   const [selectedFile, setSelectedFile] = useState(null)
   const [formData, setFormData] = useState({
@@ -38,12 +64,17 @@ const Profile = () => {
   })
   const [loading, setLoading] = useState(false)
   const [passwordLoading, setPasswordLoading] = useState(false)
+  const [timezoneLoading, setTimezoneLoading] = useState(false)
   const [err, setErr] = useState('')
   const [communication, setCommunication] = useState('')
   const [imageURL, setImageURL] = useState('')
 
   const { updateUser, user } = useAuth()
+  const [selectedTimezone, setSelectedTimezone] = useState(null)
   const fileInputRef = useRef(null)
+
+  const timezone =
+    selectedTimezone ?? user?.timezone ?? (Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
 
   useEffect(() => {
     if (!imageURL.startsWith('blob:')) {
@@ -91,7 +122,7 @@ const Profile = () => {
 
       if (!res.ok) {
         setImageURL('');
-        setErr(response.message || 'Failed to upload profile picture');
+        setErr(response.error?.message || response.message || 'Failed to upload profile picture');
         return;
       }
 
@@ -119,7 +150,7 @@ const Profile = () => {
       const response = await res.json();
 
       if (!res.ok) {
-        setErr(response.message || 'Failed to delete profile picture');
+        setErr(response.error?.message || response.message || 'Failed to delete profile picture');
         return;
       }
 
@@ -154,7 +185,7 @@ const Profile = () => {
       const response = await res.json();
 
       if (!res.ok) {
-        setErr(response.message || 'Failed to change password');
+        setErr(response.error?.message || response.message || 'Failed to change password');
         return;
       }
 
@@ -167,6 +198,41 @@ const Profile = () => {
     }
   };
 
+  const handleUpdateTimezone = async (e) => {
+    e.preventDefault();
+    try {
+      setErr('');
+      setCommunication('');
+      setTimezoneLoading(true);
+
+      const res = await fetch(`${API_URL}/api/user/profile`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ timezone }),
+      });
+
+      const response = await res.json();
+
+      if (!res.ok) {
+        setErr(response.error?.message || response.message || 'Failed to update time zone');
+        return;
+      }
+
+      const updatedTz = response.userData?.timezone || timezone;
+      updateUser({ timezone: updatedTz });
+      setSelectedTimezone(null);
+      setCommunication(response.message || 'Time zone updated successfully!');
+    } catch (error) {
+      setErr(`Unable to connect: ${error.message || error}`);
+    } finally {
+      setTimezoneLoading(false);
+    }
+  };
+
+  const timezoneOptions = getTimeZoneOptions(timezone);
   const currentAvatarSrc = imageURL || user?.profilePicture?.url || user?.avatar || defaultAvatar;
 
   return (
@@ -298,6 +364,48 @@ const Profile = () => {
               </motion.div>
             )}
           </AnimatePresence>
+        </div>
+
+        {/* Preferences / Time Zone Section Card */}
+        <div className="px-6 sm:px-10 pt-6">
+          <div className="bg-slate-50/70 rounded-2xl p-6 sm:p-8 border border-slate-100 shadow-sm">
+            <div className="mb-6">
+              <h2 className="text-lg font-bold text-slate-900">Preferences</h2>
+              <p className="text-xs text-slate-500">
+                Set your time zone so daily streaks and check-ins align with your local day
+              </p>
+            </div>
+
+            <form onSubmit={handleUpdateTimezone} className="space-y-4 max-w-xl">
+              <div>
+                <label htmlFor="timezone-select" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Time Zone
+                </label>
+                <select
+                  id="timezone-select"
+                  value={timezone}
+                  onChange={(e) => setSelectedTimezone(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all"
+                >
+                  {timezoneOptions.map((tz) => (
+                    <option key={tz} value={tz}>
+                      {tz}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={timezoneLoading}
+                  className="px-6 py-3 bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-sm rounded-xl transition-all shadow-md shadow-teal-400/20 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {timezoneLoading ? 'Saving...' : 'Save Time Zone'}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
 
         {/* Security / Password Section Card */}

@@ -8,48 +8,76 @@ if (process.env.NODE_ENV !== 'test') {
 }
 
 const express = require('express')
+const mongoose = require('mongoose')
 const cookieParser = require('cookie-parser')
-const connectDB = require('./database/db')
 const cors = require('cors')
-
+const helmet = require('helmet')
+const connectDB = require('./database/db')
+const { logger, httpLogger } = require('./config/logger')
+const { apiLimiter } = require('./middleware/rate-limit')
 
 const authRouter = require('./routes/auth-router')
 const userRouter = require('./routes/user-router')
 const habitRouter = require('./routes/habit-router')
+const v1Router = require('./routes/v1')
 
 const errorHandler = require('./middleware/error-handler')
 
 const app = express()
 
-// 2. CORS — must come before routes, and needs credentials:true for cookies to work cross-origin
+app.set('trust proxy', 1)
+app.use(helmet())
+
+const allowedOrigins = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean)
+
 app.use(cors({
-  origin: process.env.CLIENT_URL,
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true)
+    }
+    const err = new Error('Not allowed by CORS')
+    err.statusCode = 403
+    err.code = 'CORS_NOT_ALLOWED'
+    return callback(err)
+  },
   credentials: true
 }))
 
 app.use(express.json())
 app.use(cookieParser())
+app.use(httpLogger)
 
-app.get('/', (req,res) => {
+app.get('/', (req, res) => {
   res.send('Welcome to the Habit tracker ')
 })
 
+app.get('/healthz', (req, res) => {
+  const dbStates = ['disconnected', 'connected', 'connecting', 'disconnecting']
+  const db = dbStates[mongoose.connection.readyState] || 'unknown'
+  res.status(200).json({
+    status: 'ok',
+    uptime: process.uptime(),
+    db
+  })
+})
+
+app.use('/api', apiLimiter)
 app.use('/api/auth', authRouter)
 app.use('/api/user', userRouter)
 app.use('/api/habits', habitRouter)
-
-
+app.use('/api/v1', v1Router)
 
 app.use(errorHandler)
-
 
 if (require.main === module) {
   connectDB()
   const PORT = process.env.PORT
   app.listen(PORT, () => {
-    console.log(`✅ Server running on port ${PORT}`)
+    logger.info({ port: PORT }, 'Server running')
   })
 }
 
 module.exports = app
-
