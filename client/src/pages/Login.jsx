@@ -60,11 +60,21 @@ const Login = () => {
       const response = await res.json();
 
       if (!res.ok) {
-        setErr(response.message);
+        setErr(response.error?.message || response.message || "Login failed");
         return;
       }
 
-      login(response.userData);
+      const meRes = await fetch(`${API_URL}/api/auth/me`, {
+        credentials: "include",
+      });
+
+      if (!meRes.ok) {
+        setErr("Your browser is blocking cookies for this site.");
+        return;
+      }
+
+      const meData = await meRes.json();
+      login(meData.userData || response.userData);
       navigate("/dashboard");
     } catch (err) {
       console.error(err);

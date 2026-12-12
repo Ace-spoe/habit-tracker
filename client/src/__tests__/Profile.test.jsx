@@ -1,0 +1,72 @@
+import { describe, expect, test } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { MemoryRouter } from "react-router-dom";
+import { AuthProvider } from "../context/AuthContext";
+import { server } from "../test/mocks/server";
+import Profile from "../pages/Profile";
+
+function renderProfile() {
+  return render(
+    <MemoryRouter>
+      <AuthProvider>
+        <Profile />
+      </AuthProvider>
+    </MemoryRouter>
+  );
+}
+
+describe("Profile page", () => {
+  test("displays user timezone and updates it via PATCH /api/user/profile", async () => {
+    let patchedBody = null;
+
+    server.use(
+      http.get("*/api/auth/me", () => {
+        return HttpResponse.json({
+          success: true,
+          userData: {
+            _id: "user-1",
+            username: "alice",
+            email: "alice@example.com",
+            role: "user",
+            timezone: "UTC",
+            profilePicture: { url: "", public_id: "" },
+          },
+        });
+      }),
+      http.patch("*/api/user/profile", async ({ request }) => {
+        patchedBody = await request.json();
+        return HttpResponse.json({
+          success: true,
+          message: "Profile updated successfully",
+          userData: {
+            _id: "user-1",
+            username: "alice",
+            email: "alice@example.com",
+            role: "user",
+            timezone: patchedBody.timezone,
+            profilePicture: { url: "", public_id: "" },
+          },
+        });
+      })
+    );
+
+    const user = userEvent.setup();
+    renderProfile();
+
+    const tzSelect = await screen.findByLabelText(/time\s*zone/i);
+    await waitFor(() => {
+      expect(tzSelect.value).toBe("UTC");
+    });
+
+    await user.selectOptions(tzSelect, "America/New_York");
+    await user.click(screen.getByRole("button", { name: /save time\s*zone/i }));
+
+    await waitFor(() => {
+      expect(patchedBody).toEqual({ timezone: "America/New_York" });
+      expect(screen.getByText(/profile updated/i)).toBeInTheDocument();
+    });
+    expect(tzSelect.value).toBe("America/New_York");
+  });
+});

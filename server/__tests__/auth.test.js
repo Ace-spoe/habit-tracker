@@ -73,10 +73,50 @@ describe('Auth API characterization (/api/auth)', () => {
     expect(res.status).toBe(200)
     expect(res.body.success).toBe(true)
     expect(res.body.userData.email).toBe('bob@example.com')
+    expect(res.body.userData.timezone).toBe('UTC')
     const cookies = res.headers['set-cookie']
     expect(cookies).toBeDefined()
     expect(cookies[0]).toMatch(/token=/)
     expect(cookies[0]).toMatch(/HttpOnly/i)
+    expect(cookies[0]).toMatch(/SameSite=Lax/i)
+  })
+
+  test('POST /api/auth/register stores valid IANA timezone, defaults to UTC, and rejects invalid timezone', async () => {
+    const invalidRes = await request(app)
+      .post('/api/auth/register')
+      .send({
+        username: 'tzbad',
+        email: 'tzbad@example.com',
+        password: 'Password123!',
+        timezone: 'Mars/Olympus_Mons'
+      })
+
+    expect(invalidRes.status).toBe(400)
+    expect(invalidRes.body.error).toBeDefined()
+    expect(invalidRes.body.error.code).toBe('VALIDATION_ERROR')
+
+    const agent = request.agent(app)
+    const validRes = await agent
+      .post('/api/auth/register')
+      .send({
+        username: 'tzgood',
+        email: 'tzgood@example.com',
+        password: 'Password123!',
+        timezone: 'America/New_York'
+      })
+
+    expect(validRes.status).toBe(201)
+
+    const loginRes = await agent.post('/api/auth/login').send({
+      email: 'tzgood@example.com',
+      password: 'Password123!'
+    })
+    expect(loginRes.status).toBe(200)
+    expect(loginRes.body.userData.timezone).toBe('America/New_York')
+
+    const meRes = await agent.get('/api/auth/me')
+    expect(meRes.status).toBe(200)
+    expect(meRes.body.userData.timezone).toBe('America/New_York')
   })
 
   test('POST /api/auth/login returns 401 for wrong password or unknown email', async () => {
@@ -121,6 +161,7 @@ describe('Auth API characterization (/api/auth)', () => {
     expect(me.status).toBe(200)
     expect(me.body.success).toBe(true)
     expect(me.body.userData.email).toBe('carol@example.com')
+    expect(me.body.userData.timezone).toBe('UTC')
     expect(me.body.userData.password).toBeUndefined()
   })
 

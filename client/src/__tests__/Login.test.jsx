@@ -1,8 +1,10 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "../context/AuthContext";
+import { server } from "../test/mocks/server";
 import Login from "../pages/Login";
 
 function renderLogin() {
@@ -19,7 +21,47 @@ function renderLogin() {
 }
 
 describe("Login page", () => {
-  test("navigates to /dashboard on valid login", async () => {
+  test("calls relative /api/auth/login and navigates to /dashboard when /api/auth/me succeeds", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    let meAuthed = false;
+
+    server.use(
+      http.post("*/api/auth/login", async () => {
+        meAuthed = true;
+        return HttpResponse.json({
+          success: true,
+          message: "logged in successfully",
+          userData: {
+            _id: "user-1",
+            username: "alice",
+            email: "alice@example.com",
+            role: "user",
+            timezone: "UTC",
+            profilePicture: { url: "", public_id: "" },
+          },
+        });
+      }),
+      http.get("*/api/auth/me", () => {
+        if (!meAuthed) {
+          return HttpResponse.json(
+            { error: { code: "UNAUTHORIZED", message: "Unauthorized user" } },
+            { status: 401 }
+          );
+        }
+        return HttpResponse.json({
+          success: true,
+          userData: {
+            _id: "user-1",
+            username: "alice",
+            email: "alice@example.com",
+            role: "user",
+            timezone: "UTC",
+            profilePicture: { url: "", public_id: "" },
+          },
+        });
+      })
+    );
+
     const user = userEvent.setup();
     renderLogin();
 
@@ -34,6 +76,32 @@ describe("Login page", () => {
     await waitFor(() => {
       expect(screen.getByText("Dashboard Page")).toBeInTheDocument();
     });
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/api/auth/login",
+      expect.objectContaining({ method: "POST", credentials: "include" })
+    );
+    fetchSpy.mockRestore();
+  });
+
+  test("shows blocked-cookie warning when /api/auth/login succeeds but /api/auth/me returns 401", async () => {
+    const user = userEvent.setup();
+    renderLogin();
+
+    fireEvent.change(screen.getByPlaceholderText("name@example.com"), {
+      target: { value: "alice@example.com" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("••••••••"), {
+      target: { value: "Password123!" },
+    });
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Your browser is blocking cookies for this site.")
+      ).toBeInTheDocument();
+    });
+    expect(screen.queryByText("Dashboard Page")).not.toBeInTheDocument();
   });
 
   test("displays error message on 401 response", async () => {

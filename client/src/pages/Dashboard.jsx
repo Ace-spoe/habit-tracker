@@ -120,7 +120,7 @@ const Dashboard = () => {
 
       if (!res.ok) {
         setLoading(false)
-        setErr(response.message || 'Something went wrong')
+        setErr(response.error?.message || response.message || 'Something went wrong')
         return
       }
 
@@ -156,7 +156,7 @@ const Dashboard = () => {
       const response = await res.json()
 
       if (!res.ok) {
-        setErr(response.message || 'Something went wrong')
+        setErr(response.error?.message || response.message || 'Something went wrong')
         return
       }
 
@@ -180,7 +180,8 @@ const Dashboard = () => {
       })
 
       if (!res.ok) {
-        setErr('Something went wrong')
+        const response = await res.json().catch(() => ({}))
+        setErr(response.error?.message || response.message || 'Something went wrong')
         return
       }
 
@@ -206,7 +207,7 @@ const Dashboard = () => {
       const response = await res.json()
 
       if (!res.ok) {
-        setErr(response.message || 'Something went wrong')
+        setErr(response.error?.message || response.message || 'Something went wrong')
         return
       }
 
@@ -231,7 +232,7 @@ const Dashboard = () => {
       const response = await res.json()
 
       if (!res.ok) {
-        setErr(response.message || 'Failed to complete habit')
+        setErr(response.error?.message || response.message || 'Failed to complete habit')
         return
       }
 

@@ -141,9 +141,38 @@ const uploadProfilePicture = async (req, res, next) => {
 }
 
 
+const updateProfile = async (req, res, next) => {
+  try {
+    const { timezone } = req.body
+    const user = await HabitUser.findByIdAndUpdate(
+      req.userInfo.userId,
+      { timezone },
+      { new: true, runValidators: true }
+    ).select('-password')
+
+    if (!user) {
+      return res.status(404).json({
+        error: {
+          code: 'NOT_FOUND',
+          message: 'User not found'
+        }
+      })
+    }
+
+    res.json({
+      success: true,
+      message: 'Profile updated successfully',
+      userData: user
+    })
+  } catch (err) {
+    next(err)
+  }
+}
+
 module.exports = {
     uploadProfilePicture ,
     deleteProfilePicture ,
-    changePassword
+    changePassword,
+    updateProfile
 }
 

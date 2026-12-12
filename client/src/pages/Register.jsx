@@ -26,20 +26,21 @@ const Register = () => {
     e.preventDefault()
 
     try {
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
       const res = await fetch(`${API_URL}/api/auth/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
         credentials: 'include',
-        body: JSON.stringify(formData)
+        body: JSON.stringify({ ...formData, timezone })
       })
 
       const response = await res.json()
 
       if (!res.ok) {
-        setErr(response.message);
-        return console.log('Some thing went wrong')
+        setErr(response.error?.message || response.message || 'Registration failed');
+        return
       }
 
       navigate('/login')

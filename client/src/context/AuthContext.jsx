@@ -10,7 +10,14 @@ export function AuthProvider({children}) {
 
     const login = (userData) => setUser(userData)
     const logout = () => setUser(null)
-    const updateUser = (profilePicture) => setUser(prev => prev ? ({...prev, profilePicture}) : prev)
+    const updateUser = (updates) =>
+      setUser((prev) => {
+        if (!prev) return prev
+        if (updates && ("url" in updates || "public_id" in updates)) {
+          return { ...prev, profilePicture: updates }
+        }
+        return { ...prev, ...updates }
+      })
     
     useEffect(() => {
     const checkAuth = async () => {

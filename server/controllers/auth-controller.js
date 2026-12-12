@@ -8,7 +8,7 @@ const getCookieOptions = () => {
     return {
         httpOnly: true,
         secure: isProduction,
-        sameSite: isProduction ? 'none' : 'lax'
+        sameSite: 'lax'
     }
 }
 
@@ -21,7 +21,7 @@ const getCookieOptions = () => {
         })
     }
 
-    const {username , email , password} = req.body
+    const { username, email, password, timezone } = req.body
 
     if(!(username && email && password)){
         return res.status(400).json({
@@ -49,7 +49,8 @@ const getCookieOptions = () => {
     const newUser = await HabitUser.create({
         username , email , 
         password : hashedPassword,
-        role : 'user'
+        role : 'user',
+        timezone : timezone || 'UTC'
     })
 
 
@@ -131,6 +132,7 @@ const login = async (req , res, next) => {
             username : user.username,
             email : user.email,
             role : user.role,
+            timezone : user.timezone || 'UTC',
             profilePicture : user.profilePicture || { url: '', public_id: '' }
         }
     })
