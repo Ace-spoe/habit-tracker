@@ -36,6 +36,7 @@ describe('Habits API characterization (/api/habits)', () => {
   test('GET /api/habits returns 401 when unauthenticated', async () => {
     const res = await request(app).get('/api/habits')
     expect(res.status).toBe(401)
+    expect(res.body.error.code).toBe('UNAUTHORIZED')
   })
 
   test('POST /api/habits creates a habit and rejects missing fields', async () => {
@@ -43,6 +44,7 @@ describe('Habits API characterization (/api/habits)', () => {
 
     const bad = await agent.post('/api/habits').send({ name: 'Read' })
     expect(bad.status).toBe(400)
+    expect(bad.body.error.code).toBe('VALIDATION_ERROR')
 
     const created = await agent
       .post('/api/habits')

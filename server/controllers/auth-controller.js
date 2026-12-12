@@ -34,14 +34,16 @@ const getCookieOptions = () => {
         $or : [{username} ,{email}]
     })
 
-    if(checkUserExisits){
-        return res.status(400).json({
-            success : false ,
-            message : "User with such data exists"
-        })
-    }
+  if (checkUserExisits) {
+    return res.status(400).json({
+      error: {
+        code: 'USER_EXISTS',
+        message: 'User with such data exists'
+      }
+    })
+  }
 
-    const salt = await bcrypt.genSalt(10)
+  const salt = await bcrypt.genSalt(12)
     const hashedPassword = await bcrypt.hash(password,salt)
 
     const newUser = await HabitUser.create({
@@ -84,21 +86,25 @@ const login = async (req , res, next) => {
 
     const user = await HabitUser.findOne({email})
 
-    if(!user){
-        return res.status(401).json({
-            success : false ,
-            message : "Invalid Email or password"
-        })
-    }
+  if (!user) {
+    return res.status(401).json({
+      error: {
+        code: 'INVALID_CREDENTIALS',
+        message: 'Invalid Email or password'
+      }
+    })
+  }
 
-    const isMatch = await bcrypt.compare(password , user.password)
+  const isMatch = await bcrypt.compare(password, user.password)
 
-    if(!isMatch){
-        return res.status(401).json({
-            success : false ,
-            message : "Invalid Email or password"
-        })
-    }
+  if (!isMatch) {
+    return res.status(401).json({
+      error: {
+        code: 'INVALID_CREDENTIALS',
+        message: 'Invalid Email or password'
+      }
+    })
+  }
 
     const accessToken = jwt.sign(
         {
@@ -151,7 +157,12 @@ const getMe = async (req, res, next) => {
   try {
     const user = await HabitUser.findById(req.userInfo.userId).select('-password')
     if (!user) {
-      return res.status(404).json({ success: false, message: 'User not found' })
+      return res.status(404).json({
+        error: {
+          code: 'NOT_FOUND',
+          message: 'User not found'
+        }
+      })
     }
     res.json({ success: true, userData: user })
   } catch (err) {

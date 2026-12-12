@@ -38,7 +38,9 @@ describe('Auth API characterization (/api/auth)', () => {
       .post('/api/auth/register')
       .send({ email: 'alice@example.com' })
     expect(missing.status).toBe(400)
-    expect(missing.body.success).toBe(false)
+    expect(missing.body.error).toBeDefined()
+    expect(missing.body.error.code).toBe('VALIDATION_ERROR')
+    expect(Array.isArray(missing.body.error.details)).toBe(true)
 
     await request(app).post('/api/auth/register').send({
       username: 'alice',
@@ -52,7 +54,8 @@ describe('Auth API characterization (/api/auth)', () => {
       password: 'Password123!'
     })
     expect(dup.status).toBe(400)
-    expect(dup.body.success).toBe(false)
+    expect(dup.body.error).toBeDefined()
+    expect(dup.body.error.code).toBe('USER_EXISTS')
   })
 
   test('POST /api/auth/login sets httpOnly token cookie on valid credentials', async () => {
@@ -88,17 +91,20 @@ describe('Auth API characterization (/api/auth)', () => {
       password: 'WrongPassword!'
     })
     expect(wrongPw.status).toBe(401)
+    expect(wrongPw.body.error.code).toBe('INVALID_CREDENTIALS')
 
     const unknown = await request(app).post('/api/auth/login').send({
       email: 'nobody@example.com',
       password: 'Password123!'
     })
     expect(unknown.status).toBe(401)
+    expect(unknown.body.error.code).toBe('INVALID_CREDENTIALS')
   })
 
   test('GET /api/auth/me returns 401 without cookie and 200 with cookie', async () => {
     const unauth = await request(app).get('/api/auth/me')
     expect(unauth.status).toBe(401)
+    expect(unauth.body.error.code).toBe('UNAUTHORIZED')
 
     const agent = request.agent(app)
     await agent.post('/api/auth/register').send({

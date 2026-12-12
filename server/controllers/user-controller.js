@@ -17,19 +17,15 @@ const uploadBufferToCloudinary = (buffer) => {
 
 const changePassword = async (req, res, next) => {
   try {
-    const { oldPassword, newPassword } = req.body || {}
-    if (!oldPassword || !newPassword) {
-      return res.status(400).json({
-        success: false,
-        message: 'Current password and new password are required'
-      })
-    }
+    const { oldPassword, newPassword } = req.body
 
     const user = await HabitUser.findById(req.userInfo.userId)
     if (!user) {
       return res.status(404).json({
-        success: false,
-        message: 'User not found'
+        error: {
+          code: 'NOT_FOUND',
+          message: 'User not found'
+        }
       })
     }
 
@@ -37,12 +33,14 @@ const changePassword = async (req, res, next) => {
 
     if (!isMatch) {
       return res.status(400).json({
-        success: false,
-        message: 'Old password is not correct'
+        error: {
+          code: 'INVALID_PASSWORD',
+          message: 'Old password is not correct'
+        }
       })
     }
 
-    const salt = await bcrypt.genSalt(10)
+    const salt = await bcrypt.genSalt(12)
     const newHashedPassword = await bcrypt.hash(newPassword, salt)
 
     user.password = newHashedPassword
@@ -63,15 +61,19 @@ const deleteProfilePicture = async (req, res, next) => {
 
     if (!user) {
       return res.status(404).json({
-        success: false,
-        message: 'User not found'
+        error: {
+          code: 'NOT_FOUND',
+          message: 'User not found'
+        }
       })
     }
     const profilePicture = user.profilePicture?.public_id
     if (!profilePicture) {
       return res.status(400).json({
-        success: false,
-        message: `User doesn't have profile pricture`
+        error: {
+          code: 'BAD_REQUEST',
+          message: "User doesn't have profile pricture"
+        }
       })
     }
 
@@ -97,16 +99,20 @@ const uploadProfilePicture = async (req, res, next) => {
   try {
     if (!req.file || !req.file.buffer) {
       return res.status(400).json({
-        success: false,
-        message: 'Choose a valid image from your file'
+        error: {
+          code: 'BAD_REQUEST',
+          message: 'Choose a valid image from your file'
+        }
       })
     }
     const user = await HabitUser.findById(req.userInfo.userId)
 
     if (!user) {
       return res.status(404).json({
-        success: false,
-        message: 'User not found'
+        error: {
+          code: 'NOT_FOUND',
+          message: 'User not found'
+        }
       })
     }
 
