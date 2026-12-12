@@ -148,7 +148,9 @@ describe("Account lifecycle UI (T-12)", () => {
       </MemoryRouter>
     );
 
-    expect(await screen.findByTestId("auth-state")).toHaveTextContent("alice@example.com");
+    await waitFor(() => {
+      expect(screen.getByTestId("auth-state")).toHaveTextContent("alice@example.com");
+    });
 
     await user.click(screen.getByRole("button", { name: /export json/i }));
     await user.click(screen.getByRole("button", { name: /export csv/i }));
