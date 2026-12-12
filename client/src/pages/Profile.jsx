@@ -4,6 +4,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { useAuth } from '../context/AuthContext'
 import { motion, AnimatePresence } from 'framer-motion'
 import { apiClient } from '../lib/apiClient';
+import ReminderSettingsCard from '../features/reminders/ReminderSettingsCard';
 
 // SVG Icons
 const CameraIcon = () => (
@@ -412,6 +413,11 @@ const Profile = () => {
               </div>
             </form>
           </div>
+        </div>
+
+        {/* Reminders Section Card */}
+        <div className="px-6 sm:px-10 pt-6">
+          <ReminderSettingsCard />
         </div>
 
         {/* Security / Password Section Card */}

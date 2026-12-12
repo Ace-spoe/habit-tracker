@@ -143,10 +143,27 @@ const uploadProfilePicture = async (req, res, next) => {
 
 const updateProfile = async (req, res, next) => {
   try {
-    const { timezone } = req.body
+    const { timezone, reminderSettings } = req.body
+    const setFields = {}
+
+    if (timezone !== undefined) {
+      setFields.timezone = timezone
+    }
+    if (reminderSettings !== undefined) {
+      if (reminderSettings.pausedAll !== undefined) {
+        setFields['reminderSettings.pausedAll'] = reminderSettings.pausedAll
+      }
+      if (reminderSettings.quietHours !== undefined) {
+        const { enabled, start, end } = reminderSettings.quietHours
+        if (enabled !== undefined) setFields['reminderSettings.quietHours.enabled'] = enabled
+        if (start !== undefined) setFields['reminderSettings.quietHours.start'] = start
+        if (end !== undefined) setFields['reminderSettings.quietHours.end'] = end
+      }
+    }
+
     const user = await HabitUser.findByIdAndUpdate(
       req.userInfo.userId,
-      { timezone },
+      { $set: setFields },
       { new: true, runValidators: true }
     ).select('-password')
 

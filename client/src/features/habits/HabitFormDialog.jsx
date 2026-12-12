@@ -11,6 +11,8 @@ const SCHEDULE_OPTIONS = [
   { type: "timesPerMonth", label: "Times per month", description: "Flexible monthly target" },
 ];
 
+const DEFAULT_REMINDER_WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
+
 function getInitialFormState(habit) {
   if (!habit) {
     return {
@@ -22,6 +24,9 @@ function getInitialFormState(habit) {
       days: [],
       weekTarget: "3",
       monthTarget: "10",
+      reminderEnabled: false,
+      reminderTime: "09:00",
+      reminderWeekdays: [...DEFAULT_REMINDER_WEEKDAYS],
     };
   }
   const schedule = getEffectiveSchedule(habit);
@@ -34,6 +39,12 @@ function getInitialFormState(habit) {
     days: schedule.type === "weekdays" && Array.isArray(schedule.days) ? [...schedule.days] : [],
     weekTarget: schedule.type === "timesPerWeek" ? String(schedule.target ?? 3) : "3",
     monthTarget: schedule.type === "timesPerMonth" ? String(schedule.target ?? 10) : "10",
+    reminderEnabled: Boolean(habit.reminder?.enabled),
+    reminderTime: habit.reminder?.time || "09:00",
+    reminderWeekdays:
+      Array.isArray(habit.reminder?.weekdays) && habit.reminder.weekdays.length > 0
+        ? [...habit.reminder.weekdays]
+        : [...DEFAULT_REMINDER_WEEKDAYS],
   };
 }
 
@@ -47,6 +58,9 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
   const [days, setDays] = useState(initial.days);
   const [weekTarget, setWeekTarget] = useState(initial.weekTarget);
   const [monthTarget, setMonthTarget] = useState(initial.monthTarget);
+  const [reminderEnabled, setReminderEnabled] = useState(initial.reminderEnabled);
+  const [reminderTime, setReminderTime] = useState(initial.reminderTime);
+  const [reminderWeekdays, setReminderWeekdays] = useState(initial.reminderWeekdays);
   const [errors, setErrors] = useState({});
 
   const nameId = useId();
@@ -58,6 +72,10 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
   const weekTargetErrorId = useId();
   const monthTargetId = useId();
   const monthTargetErrorId = useId();
+  const reminderToggleId = useId();
+  const reminderTimeId = useId();
+  const reminderTimeErrorId = useId();
+  const reminderDaysErrorId = useId();
 
   const isEdit = Boolean(habit);
 
@@ -68,6 +86,15 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
         : [...prev, dayValue].sort((a, b) => a - b)
     );
     setErrors((prev) => ({ ...prev, days: undefined }));
+  }
+
+  function toggleReminderDay(dayValue) {
+    setReminderWeekdays((prev) =>
+      prev.includes(dayValue)
+        ? prev.filter((d) => d !== dayValue)
+        : [...prev, dayValue].sort((a, b) => a - b)
+    );
+    setErrors((prev) => ({ ...prev, reminderWeekdays: undefined }));
   }
 
   function validate() {
@@ -101,6 +128,15 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
       }
     }
 
+    if (reminderEnabled) {
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(reminderTime)) {
+        nextErrors.reminderTime = "Enter a valid reminder time (HH:mm)";
+      }
+      if (reminderWeekdays.length === 0) {
+        nextErrors.reminderWeekdays = "Select at least one reminder day";
+      }
+    }
+
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   }
@@ -125,12 +161,24 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
     const hadMinVersion = Boolean(habit?.minVersion);
     const hadCategory = Boolean(habit?.category);
     const hadColor = Boolean(habit?.color);
+    const hadReminder = Boolean(habit?.reminder?.enabled);
+    const reminderPayload = reminderEnabled
+      ? {
+          enabled: true,
+          time: reminderTime,
+          weekdays: [...reminderWeekdays].sort((a, b) => a - b),
+        }
+      : isEdit && hadReminder
+      ? { enabled: false }
+      : undefined;
+
     await onSubmit({
       name: name.trim(),
       schedule: buildSchedule(),
       minVersion: trimmedMin || (isEdit && hadMinVersion ? null : undefined),
       category: category || (isEdit && hadCategory ? null : undefined),
       color: color || (isEdit && hadColor ? null : undefined),
+      ...(reminderPayload !== undefined ? { reminder: reminderPayload } : {}),
     });
   }
 
@@ -440,6 +488,111 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
           })}
         </div>
       </fieldset>
+
+      <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-3">
+        <label
+          htmlFor={reminderToggleId}
+          className="flex items-center justify-between gap-3 min-h-[44px] cursor-pointer"
+        >
+          <span>
+            <span className="block text-xs font-semibold text-slate-800">
+              Enable reminder
+            </span>
+            <span className="block text-[11px] text-slate-500">
+              Receive a gentle nudge at your chosen time
+            </span>
+          </span>
+          <input
+            id={reminderToggleId}
+            type="checkbox"
+            checked={reminderEnabled}
+            onChange={(e) => {
+              setReminderEnabled(e.target.checked);
+              if (!e.target.checked) {
+                setErrors((prev) => ({
+                  ...prev,
+                  reminderTime: undefined,
+                  reminderWeekdays: undefined,
+                }));
+              }
+            }}
+            className="w-5 h-5 accent-teal-600 cursor-pointer"
+          />
+        </label>
+
+        {reminderEnabled && (
+          <div className="space-y-3 pt-1">
+            <div>
+              <label
+                htmlFor={reminderTimeId}
+                className="block text-xs font-semibold text-slate-700 mb-1.5"
+              >
+                Reminder time
+              </label>
+              <input
+                id={reminderTimeId}
+                type="time"
+                value={reminderTime}
+                aria-invalid={Boolean(errors.reminderTime)}
+                aria-describedby={errors.reminderTime ? reminderTimeErrorId : undefined}
+                onChange={(e) => {
+                  setReminderTime(e.target.value);
+                  if (errors.reminderTime) {
+                    setErrors((prev) => ({ ...prev, reminderTime: undefined }));
+                  }
+                }}
+                className="w-full min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+              {errors.reminderTime && (
+                <p
+                  id={reminderTimeErrorId}
+                  role="alert"
+                  className="mt-1.5 text-xs font-medium text-rose-600"
+                >
+                  {errors.reminderTime}
+                </p>
+              )}
+            </div>
+
+            <fieldset className="space-y-2">
+              <legend className="text-xs font-semibold text-slate-700">Reminder days</legend>
+              <div className="flex flex-wrap gap-2">
+                {WEEKDAYS.map((day) => {
+                  const selected = reminderWeekdays.includes(day.value);
+                  return (
+                    <label
+                      key={day.value}
+                      className={`inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-3 rounded-xl border text-xs font-bold cursor-pointer transition-colors motion-reduce:transition-none ${
+                        selected
+                          ? "bg-teal-600 border-teal-700 text-white"
+                          : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        aria-label={`Reminder ${day.label}`}
+                        checked={selected}
+                        onChange={() => toggleReminderDay(day.value)}
+                        className="sr-only"
+                      />
+                      <span>{day.short}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              {errors.reminderWeekdays && (
+                <p
+                  id={reminderDaysErrorId}
+                  role="alert"
+                  className="text-xs font-medium text-rose-600"
+                >
+                  {errors.reminderWeekdays}
+                </p>
+              )}
+            </fieldset>
+          </div>
+        )}
+      </div>
 
       <div className="pt-2 flex gap-3">
         <button

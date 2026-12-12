@@ -1,14 +1,23 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useCallback, useEffect } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { MotionConfig } from "framer-motion";
-import { Toaster } from "sonner";
+import { Toaster, toast } from "sonner";
 import { AuthProvider } from "./context/AuthContext";
-import { queryClient } from "./lib/queryClient";
+import {
+  QUERY_CACHE_MAX_AGE_MS,
+  queryClient,
+  resumePausedMutationsSafely,
+  setReplayUnauthorizedHandler,
+} from "./lib/queryClient";
+import { createIDBPersister } from "./lib/queryPersister";
 import ProtectedRoute from "./components/ProtectedRoute";
 import PublicRoute from "./components/PublicRoute";
 import Nav from "./components/Nav";
 import ErrorBoundary from "./components/ErrorBoundary";
+import SwUpdatePrompt from "./components/pwa/SwUpdatePrompt";
+import InstallPrompt from "./components/pwa/InstallPrompt";
+import IosInstallGuide from "./components/pwa/IosInstallGuide";
 
 const Home = lazy(() => import("./pages/Home"));
 const Login = lazy(() => import("./pages/Login"));
@@ -20,17 +29,63 @@ const Overview = lazy(() => import("./pages/Overview"));
 const Profile = lazy(() => import("./pages/Profile"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
+const persister = createIDBPersister();
+
 const RouteFallback = () => (
   <div className="min-h-[60vh] flex items-center justify-center">
     <div className="w-8 h-8 border-3 border-teal-400 border-t-transparent rounded-full animate-spin" />
   </div>
 );
 
+function OfflineReplayManager({ onUnauthorized }) {
+  useEffect(() => {
+    setReplayUnauthorizedHandler(queryClient, onUnauthorized);
+    const triggerReplay = () => {
+      resumePausedMutationsSafely(queryClient, { onUnauthorized });
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        triggerReplay();
+      }
+    };
+
+    window.addEventListener("online", triggerReplay);
+    window.addEventListener("focus", triggerReplay);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener("online", triggerReplay);
+      window.removeEventListener("focus", triggerReplay);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [onUnauthorized]);
+
+  return null;
+}
+
 const App = () => {
+  const handleReplayUnauthorized = useCallback(() => {
+    toast.error("Session expired. Please sign in again to sync pending changes.");
+  }, []);
+
   return (
     <MotionConfig reducedMotion="user">
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={{
+          persister,
+          maxAge: QUERY_CACHE_MAX_AGE_MS,
+          buster: "v1",
+        }}
+        onSuccess={() => {
+          resumePausedMutationsSafely(queryClient, {
+            onUnauthorized: handleReplayUnauthorized,
+          });
+        }}
+      >
       <AuthProvider>
+        <OfflineReplayManager onUnauthorized={handleReplayUnauthorized} />
         <BrowserRouter>
           <Nav />
           <ErrorBoundary>
@@ -98,9 +153,12 @@ const App = () => {
             </Suspense>
           </ErrorBoundary>
           <Toaster richColors position="bottom-right" />
+          <SwUpdatePrompt />
+          <InstallPrompt />
+          <IosInstallGuide />
         </BrowserRouter>
       </AuthProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
     </MotionConfig>
   );
 };

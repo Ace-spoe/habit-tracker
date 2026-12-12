@@ -28,6 +28,28 @@ const userSchema = new mongoose.Schema({
         default : 'UTC',
         trim : true
     },
+    reminderSettings : {
+      pausedAll : {
+        type : Boolean,
+        default : false
+      },
+      quietHours : {
+        enabled : {
+          type : Boolean,
+          default : false
+        },
+        start : {
+          type : String,
+          default : '22:00',
+          trim : true
+        },
+        end : {
+          type : String,
+          default : '07:00',
+          trim : true
+        }
+      }
+    },
     profilePicture : {
       url : { type : String },
       public_id : { type : String }
