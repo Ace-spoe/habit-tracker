@@ -1,8 +1,13 @@
 const path = require('node:path')
+const dns = require('node:dns')
 const dotenv = require('dotenv')
 const mongoose = require('mongoose')
 
 dotenv.config({ path: path.join(__dirname, '..', '.env.test') })
+
+if (process.env.USE_CUSTOM_DNS === 'true') {
+  dns.setServers(['1.1.1.1', '8.8.8.8'])
+}
 
 async function connectTestDB() {
   const uri = process.env.TEST_MONGO_URI
