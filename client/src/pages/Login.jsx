@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import API_URL from "../api/config";
+import { apiClient } from "../lib/apiClient";
 
 const Login = () => {
   const [formData, setFormData] = useState({
@@ -48,37 +48,27 @@ const Login = () => {
     e.preventDefault();
 
     try {
-      const res = await fetch(`${API_URL}/api/auth/login`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify(formData),
-      });
+      const response = await apiClient.post("/api/v1/auth/login", formData);
 
-      const response = await res.json();
-
-      if (!res.ok) {
-        setErr(response.error?.message || response.message || "Login failed");
-        return;
+      let meData;
+      try {
+        meData = await apiClient.get("/api/v1/auth/me");
+      } catch (meErr) {
+        if (meErr?.status === 401) {
+          setErr("Your browser is blocking cookies for this site.");
+          return;
+        }
+        throw meErr;
       }
 
-      const meRes = await fetch(`${API_URL}/api/auth/me`, {
-        credentials: "include",
-      });
-
-      if (!meRes.ok) {
-        setErr("Your browser is blocking cookies for this site.");
-        return;
-      }
-
-      const meData = await meRes.json();
       login(meData.userData || response.userData);
       navigate("/dashboard");
     } catch (err) {
-      console.error(err);
-      setErr("Unable to connect. Please check your internet connection.");
+      if (err?.code === "NETWORK_ERROR") {
+        setErr("Unable to connect. Please check your internet connection.");
+      } else {
+        setErr(err?.message || "Login failed");
+      }
     }
   };
 

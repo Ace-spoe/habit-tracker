@@ -1,7 +1,16 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import HabitDetail from './HabitDetail'
-import API_URL from '../api/config';
+import { useAuth } from '../context/AuthContext'
+import { getTodayDateKey } from '../lib/dateKey'
+import {
+  frequencyFromHabit,
+  useCheckInHabit,
+  useCreateHabit,
+  useDeleteHabit,
+  useHabits,
+  useUpdateHabit
+} from '../hooks/useHabits'
 
 // SVG Icons
 const SearchIcon = () => (
@@ -59,26 +68,52 @@ const FlameIcon = () => (
 );
 
 const Dashboard = () => {
-  const [habit, setHabit] = useState([])
+  const { user } = useAuth()
   const [selectedHabitId, setSelectedHabitId] = useState(null)
   const [err, setErr] = useState('')
-  const [loading, setLoading] = useState(true)
   const [toggle, setToggle] = useState(false)
   const [formData, setFormData] = useState({ name: '', frequency: '' })
   const [toggleForEdit, setToggleForEdit] = useState('')
   const [editFormData, setEditFormData] = useState({ name: '', frequency: '' })
 
   const [search, setSearch] = useState('')
-  const [frequency, setFrequency] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [sortBy, setSortBy] = useState('createdAt')
   const [sortOrder, setSortOrder] = useState('asc')
   const [page, setPage] = useState(1)
   const [limit] = useState(10)
-  const [pagination, setPagination] = useState({
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search)
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [search])
+
+  const {
+    data: habitsResponse,
+    isLoading: loading,
+    error: queryError
+  } = useHabits({
+    search: debouncedSearch,
+    sortBy,
+    sortOrder,
+    page,
+    limit
+  })
+
+  const createHabitMutation = useCreateHabit()
+  const updateHabitMutation = useUpdateHabit()
+  const deleteHabitMutation = useDeleteHabit()
+  const checkInMutation = useCheckInHabit()
+
+  const habit = habitsResponse?.data || []
+  const pagination = habitsResponse?.pagination || {
     currentPage: 1,
     totalPages: 1,
     totalItems: 0
-  })
+  }
+  const displayErr = err || queryError?.message || ''
 
   function handleToggleForEdit(id) {
     setToggleForEdit(prev => (prev === id ? '' : id))
@@ -96,150 +131,46 @@ const Dashboard = () => {
     }
   }
 
-  const getHabits = async () => {
-    try {
-      setLoading(true)
-      setErr('')
-      const params = new URLSearchParams()
-      if (search) params.append('search', search)
-      if (frequency) params.append('frequency', frequency)
-      params.append('sortBy', sortBy)
-      params.append('sortOrder', sortOrder)
-      params.append('page', page)
-      params.append('limit', limit)
-
-      const res = await fetch(`${API_URL}/api/habits?${params.toString()}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        credentials: 'include'
-      })
-
-      const response = await res.json()
-
-      if (!res.ok) {
-        setLoading(false)
-        setErr(response.error?.message || response.message || 'Something went wrong')
-        return
-      }
-
-      setHabit(response.data || [])
-      setPagination(response.pagination || { currentPage: 1, totalPages: 1, totalItems: 0 })
-      setLoading(false)
-    } catch {
-      setLoading(false)
-      setErr('Unable to connect to the internet')
-    }
-  }
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      getHabits()
-    }, 500)
-    return () => clearTimeout(timer)
-  }, [search, frequency, sortBy, sortOrder, page, limit])
-
   const handleCreate = async (e) => {
     e.preventDefault()
+    setErr('')
     try {
-      setErr('')
-      const res = await fetch(`${API_URL}/api/habits`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        credentials: 'include',
-        body: JSON.stringify(formData)
-      })
-
-      const response = await res.json()
-
-      if (!res.ok) {
-        setErr(response.error?.message || response.message || 'Something went wrong')
-        return
-      }
-
-      getHabits()
+      await createHabitMutation.mutateAsync(formData)
       setFormData({ name: '', frequency: '' })
       setToggle(false)
-    } catch {
-      setErr('Unable to connect to the internet')
+    } catch (error) {
+      setErr(error?.message || 'Something went wrong')
     }
   }
 
   const handleDelete = async (id) => {
+    setErr('')
     try {
-      setErr('')
-      const res = await fetch(`${API_URL}/api/habits/${id}`, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        credentials: 'include'
-      })
-
-      if (!res.ok) {
-        const response = await res.json().catch(() => ({}))
-        setErr(response.error?.message || response.message || 'Something went wrong')
-        return
-      }
-
-      getHabits()
-    } catch {
-      setErr('Unable to connect to the internet')
+      await deleteHabitMutation.mutateAsync(id)
+    } catch (error) {
+      setErr(error?.message || 'Something went wrong')
     }
   }
 
   const handleEdit = async (e, id) => {
     e.preventDefault()
+    setErr('')
     try {
-      setErr('')
-      const res = await fetch(`${API_URL}/api/habits/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        credentials: 'include',
-        body: JSON.stringify(editFormData)
-      })
-
-      const response = await res.json()
-
-      if (!res.ok) {
-        setErr(response.error?.message || response.message || 'Something went wrong')
-        return
-      }
-
-      getHabits()
+      await updateHabitMutation.mutateAsync({ id, ...editFormData })
       setToggleForEdit('')
-    } catch {
-      setErr('Unable to connect to the internet')
+    } catch (error) {
+      setErr(error?.message || 'Something went wrong')
     }
   }
 
-  const handleComplete = async (id) => {
-    try {
-      setErr('')
-      const res = await fetch(`${API_URL}/api/habits/${id}/complete`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        credentials: 'include'
-      })
-
-      const response = await res.json()
-
-      if (!res.ok) {
-        setErr(response.error?.message || response.message || 'Failed to complete habit')
-        return
-      }
-
-      getHabits()
-    } catch {
-      setErr('Unable to connect to the internet')
-    }
+  const handleComplete = (item) => {
+    setErr('')
+    const dateKey = getTodayDateKey(user?.timezone)
+    checkInMutation.mutate({
+      habitId: item._id,
+      dateKey,
+      completed: !item.doneToday
+    })
   }
 
   const selectedHabit = habit.find(h => h._id === selectedHabitId)
@@ -294,8 +225,8 @@ const Dashboard = () => {
             </button>
           </div>
 
-          {/* Controls Bar: Search, Filter, Sort */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+          {/* Controls Bar: Search, Sort */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
             {/* Search Bar */}
             <div className="relative flex items-center">
               <div className="absolute left-3.5 pointer-events-none">
@@ -308,20 +239,6 @@ const Dashboard = () => {
                 onChange={e => { setSearch(e.target.value); setPage(1); }}
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all"
               />
-            </div>
-
-            {/* Frequency Filter */}
-            <div>
-              <select
-                value={frequency}
-                onChange={e => { setFrequency(e.target.value); setPage(1); }}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all text-slate-700"
-              >
-                <option value="">All Frequencies</option>
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-              </select>
             </div>
 
             {/* Sort By */}
@@ -353,14 +270,14 @@ const Dashboard = () => {
 
         {/* Global Error Alert */}
         <AnimatePresence>
-          {err && (
+          {displayErr && (
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-medium text-center shadow-sm"
             >
-              {err}
+              {displayErr}
             </motion.div>
           )}
         </AnimatePresence>
@@ -404,9 +321,9 @@ const Dashboard = () => {
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
           >
             {habit.map((item) => {
-              const isCompletedToday = item.completedDates?.some(
-                date => new Date(date).toDateString() === new Date().toDateString()
-              )
+              const isCompletedToday = Boolean(item.doneToday)
+              const streakCount = item.currentStreak ?? item.streak ?? 0
+              const freqLabel = frequencyFromHabit(item)
 
               return (
                 <motion.div
@@ -418,7 +335,7 @@ const Dashboard = () => {
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1 cursor-pointer flex-1" onClick={() => setSelectedHabitId(selectedHabitId === item._id ? null : item._id)}>
                       <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-teal-700 bg-teal-50 border border-teal-200/60">
-                        {item.frequency || 'Daily'}
+                        {freqLabel}
                       </span>
                       <h3 className="text-base font-bold text-slate-900 group-hover:text-teal-600 transition-colors line-clamp-1">
                         {item.name}
@@ -430,7 +347,7 @@ const Dashboard = () => {
                       <button
                         onClick={() => {
                           handleToggleForEdit(item._id)
-                          setEditFormData({ name: item.name, frequency: item.frequency || 'daily' })
+                          setEditFormData({ name: item.name, frequency: freqLabel })
                         }}
                         title="Edit Habit"
                         className="p-2 text-slate-400 hover:text-teal-600 hover:bg-slate-50 rounded-lg transition-all active:scale-95"
@@ -451,18 +368,18 @@ const Dashboard = () => {
                   <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
                     <FlameIcon />
                     <span>
-                      Streak: {item.streak || 0}{' '}
-                      {item.frequency === 'weekly'
-                        ? (item.streak === 1 ? 'week' : 'weeks')
-                        : item.frequency === 'monthly'
-                        ? (item.streak === 1 ? 'month' : 'months')
-                        : (item.streak === 1 ? 'day' : 'days')}
+                      Streak: {streakCount}{' '}
+                      {freqLabel === 'weekly'
+                        ? (streakCount === 1 ? 'week' : 'weeks')
+                        : freqLabel === 'monthly'
+                        ? (streakCount === 1 ? 'month' : 'months')
+                        : (streakCount === 1 ? 'day' : 'days')}
                     </span>
                   </div>
 
                   {/* Card Footer: Complete / Undo Button */}
                   <button
-                    onClick={() => handleComplete(item._id)}
+                    onClick={() => handleComplete(item)}
                     className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer ${
                       isCompletedToday
                         ? 'bg-teal-50 text-teal-700 border border-teal-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200'

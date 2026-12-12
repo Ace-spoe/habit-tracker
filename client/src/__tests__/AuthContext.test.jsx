@@ -12,9 +12,9 @@ function AuthProbe() {
 }
 
 describe("AuthContext", () => {
-  test("sets user when /api/auth/me returns 200", async () => {
+  test("sets user when /api/v1/auth/me returns 200", async () => {
     server.use(
-      http.get("*/api/auth/me", () => {
+      http.get("*/api/v1/auth/me", () => {
         return HttpResponse.json({
           success: true,
           userData: { _id: "1", username: "alice", email: "alice@example.com" },
@@ -33,7 +33,7 @@ describe("AuthContext", () => {
     });
   });
 
-  test("sets anonymous when /api/auth/me returns 401", async () => {
+  test("sets anonymous when /api/v1/auth/me returns 401", async () => {
     render(
       <AuthProvider>
         <AuthProbe />

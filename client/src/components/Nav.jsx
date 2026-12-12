@@ -1,6 +1,6 @@
 import { useAuth } from '../context/AuthContext'
 import { Link, useNavigate } from 'react-router-dom'
-import API_URL from '../api/config';
+import { apiClient } from '../lib/apiClient';
 
 
 // Custom SVG Logo Icon
@@ -16,10 +16,7 @@ const Nav = () => {
 
   const handleLogout = async () => {
     try {
-      await fetch(`${API_URL}/api/auth/logout`, {
-        method: 'POST',
-        credentials: 'include'
-      })
+      await apiClient.post('/api/v1/auth/logout')
     } catch (err) {
       console.log('Logout request failed:', err)
     }

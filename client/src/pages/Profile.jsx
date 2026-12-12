@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { motion, AnimatePresence } from 'framer-motion'
-import API_URL from '../api/config';
+import { apiClient } from '../lib/apiClient';
 
 // SVG Icons
 const CameraIcon = () => (
@@ -112,25 +112,13 @@ const Profile = () => {
       const data = new FormData();
       data.append('profilePicture', file);
 
-      const res = await fetch(`${API_URL}/api/user/profile-picture`, {
-        method: 'PATCH',
-        credentials: 'include',
-        body: data
-      });
-
-      const response = await res.json();
-
-      if (!res.ok) {
-        setImageURL('');
-        setErr(response.error?.message || response.message || 'Failed to upload profile picture');
-        return;
-      }
+      const response = await apiClient.patch('/api/v1/user/profile-picture', data);
 
       updateUser({ url: response.imageData.secure_url, public_id: response.imageData.public_id });
       setCommunication(response.message || 'Profile picture updated successfully!');
     } catch (error) {
       setImageURL('');
-      setErr(`Unable to connect: ${error.message || error}`);
+      setErr(error?.message || 'Failed to upload profile picture');
     } finally {
       setLoading(false);
     }
@@ -142,24 +130,14 @@ const Profile = () => {
       setCommunication('');
       setLoading(true);
 
-      const res = await fetch(`${API_URL}/api/user/profile-picture`, {
-        method: 'DELETE',
-        credentials: 'include'
-      });
-
-      const response = await res.json();
-
-      if (!res.ok) {
-        setErr(response.error?.message || response.message || 'Failed to delete profile picture');
-        return;
-      }
+      const response = await apiClient.delete('/api/v1/user/profile-picture');
 
       setImageURL('');
       setSelectedFile(null);
       updateUser({ url: '', public_id: '' });
-      setCommunication(response.message || 'Profile picture removed successfully');
+      setCommunication(response?.message || 'Profile picture removed successfully');
     } catch (error) {
-      setErr(`Unable to connect: ${error.message || error}`);
+      setErr(error?.message || 'Failed to delete profile picture');
     } finally {
       setLoading(false);
     }
@@ -170,29 +148,15 @@ const Profile = () => {
       setErr('');
       setCommunication('');
       setPasswordLoading(true);
-      const res = await fetch(`${API_URL}/api/user/change-password`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          oldPassword: formData.oldPassword,
-          newPassword: formData.newPassword
-        })
+      const response = await apiClient.post('/api/v1/user/change-password', {
+        oldPassword: formData.oldPassword,
+        newPassword: formData.newPassword
       });
-
-      const response = await res.json();
-
-      if (!res.ok) {
-        setErr(response.error?.message || response.message || 'Failed to change password');
-        return;
-      }
 
       setCommunication(response.message || 'Password changed successfully!');
       setFormData({ oldPassword: '', newPassword: '', confirmNewPassword: '' });
     } catch (error) {
-      setErr(`Unable to connect: ${error.message || error}`);
+      setErr(error?.message || 'Failed to change password');
     } finally {
       setPasswordLoading(false);
     }
@@ -205,28 +169,14 @@ const Profile = () => {
       setCommunication('');
       setTimezoneLoading(true);
 
-      const res = await fetch(`${API_URL}/api/user/profile`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({ timezone }),
-      });
-
-      const response = await res.json();
-
-      if (!res.ok) {
-        setErr(response.error?.message || response.message || 'Failed to update time zone');
-        return;
-      }
+      const response = await apiClient.patch('/api/v1/user/profile', { timezone });
 
       const updatedTz = response.userData?.timezone || timezone;
       updateUser({ timezone: updatedTz });
       setSelectedTimezone(null);
       setCommunication(response.message || 'Time zone updated successfully!');
     } catch (error) {
-      setErr(`Unable to connect: ${error.message || error}`);
+      setErr(error?.message || 'Failed to update time zone');
     } finally {
       setTimezoneLoading(false);
     }

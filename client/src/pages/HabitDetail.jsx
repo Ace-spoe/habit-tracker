@@ -1,4 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion'
+import { useAuth } from '../context/AuthContext'
+import { getTodayDateKey } from '../lib/dateKey'
+import { frequencyFromHabit, useHabitCompletions } from '../hooks/useHabits'
 
 // SVG Icons
 const CloseIcon = () => (
@@ -14,9 +17,19 @@ const FlameIcon = () => (
 );
 
 const HabitDetail = ({ habit, onClose }) => {
+  const { user } = useAuth();
+  const { data: completionsResponse } = useHabitCompletions(habit?._id, Boolean(habit));
+
   if (!habit) return null;
 
-  const totalCompletions = habit.completedDates?.length || 0;
+  const completions = completionsResponse?.data || [];
+  const completedKeys = new Set(
+    completions.filter((c) => c.status === 'done').map((c) => c.dateKey)
+  );
+  const totalCompletions = completedKeys.size;
+  const streakCount = habit.currentStreak ?? habit.streak ?? 0;
+  const freqLabel = frequencyFromHabit(habit);
+  const timeZone = user?.timezone || 'UTC';
   const daysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   // Generate 35 days (5 full weeks) aligned Mon-Sun ending on current week's Sunday
@@ -111,12 +124,12 @@ const HabitDetail = ({ habit, onClose }) => {
                 Streak
               </div>
               <span className="text-sm sm:text-base font-extrabold text-slate-900">
-                {habit.streak || 0}{' '}
-                {habit.frequency === 'weekly'
-                  ? (habit.streak === 1 ? 'week' : 'weeks')
-                  : habit.frequency === 'monthly'
-                  ? (habit.streak === 1 ? 'month' : 'months')
-                  : (habit.streak === 1 ? 'day' : 'days')}
+                {streakCount}{' '}
+                {freqLabel === 'weekly'
+                  ? (streakCount === 1 ? 'week' : 'weeks')
+                  : freqLabel === 'monthly'
+                  ? (streakCount === 1 ? 'month' : 'months')
+                  : (streakCount === 1 ? 'day' : 'days')}
               </span>
             </div>
 
@@ -125,7 +138,7 @@ const HabitDetail = ({ habit, onClose }) => {
                 📅 Frequency
               </span>
               <span className="text-sm sm:text-base font-extrabold text-slate-900 capitalize">
-                {habit.frequency || 'Daily'}
+                {freqLabel}
               </span>
             </div>
 
@@ -169,9 +182,8 @@ const HabitDetail = ({ habit, onClose }) => {
               {heatmapDays.map((dateObj, idx) => {
                 const dateStr = dateObj.toDateString();
                 const isToday = dateStr === todayStr;
-                const isCompleted = habit.completedDates?.some(
-                  (d) => new Date(d).toDateString() === dateStr
-                );
+                const dateKey = getTodayDateKey(timeZone, dateObj);
+                const isCompleted = completedKeys.has(dateKey);
 
                 // Conditional Heatmap Coloring
                 let bgColor = 'bg-slate-200/80';

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import API_URL from '../api/config';
+import { apiClient } from '../lib/apiClient';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -27,26 +27,10 @@ const Register = () => {
 
     try {
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-      const res = await fetch(`${API_URL}/api/auth/register`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        credentials: 'include',
-        body: JSON.stringify({ ...formData, timezone })
-      })
-
-      const response = await res.json()
-
-      if (!res.ok) {
-        setErr(response.error?.message || response.message || 'Registration failed');
-        return
-      }
-
+      await apiClient.post('/api/v1/auth/register', { ...formData, timezone })
       navigate('/login')
-
-    } catch {
-      setErr('Unable to connect to the internet')
+    } catch (error) {
+      setErr(error?.message || 'Registration failed')
     }
   }
 
