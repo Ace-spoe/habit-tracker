@@ -19,7 +19,22 @@ const loginSchema = {
   })
 }
 
+const forgotPasswordSchema = {
+  body: z.object({
+    email: emailSchema
+  })
+}
+
+const resetPasswordSchema = {
+  body: z.object({
+    token: z.string().trim().min(1, 'Reset token is required').max(256),
+    password: z.string().min(8, 'Password must be at least 8 characters').max(128)
+  })
+}
+
 module.exports = {
   registerSchema,
-  loginSchema
+  loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema
 }

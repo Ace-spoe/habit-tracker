@@ -160,6 +160,12 @@ const emptyQueryV1Schema = {
   query: z.object({})
 }
 
+const exportMeV1Schema = {
+  query: z.object({
+    format: z.enum(['json', 'csv']).default('json')
+  })
+}
+
 module.exports = {
   dateKeySchema,
   scheduleSchema,
@@ -172,5 +178,6 @@ module.exports = {
   deleteCompletionV1Schema,
   getCompletionsRangeV1Schema,
   statsOverviewV1Schema,
-  emptyQueryV1Schema
+  emptyQueryV1Schema,
+  exportMeV1Schema
 }
