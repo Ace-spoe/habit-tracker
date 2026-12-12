@@ -11,8 +11,7 @@ const {
   getHabits,
   postHabit,
   deleteHabit,
-  changeHabit,
-  modifyHabit
+  changeHabit
 } = require('../controllers/habit-controller')
 
 const habitRouter = express.Router()
@@ -21,6 +20,5 @@ habitRouter.get('/', authmiddleware, validate(getHabitsSchema), getHabits)
 habitRouter.post('/', authmiddleware, validate(createHabitSchema), postHabit)
 habitRouter.delete('/:id', authmiddleware, validate(habitIdParamSchema), deleteHabit)
 habitRouter.put('/:id', authmiddleware, validate(updateHabitSchema), changeHabit)
-habitRouter.patch('/:id/complete', authmiddleware, validate(habitIdParamSchema), modifyHabit)
 
 module.exports = habitRouter

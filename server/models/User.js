@@ -31,6 +31,14 @@ const userSchema = new mongoose.Schema({
     profilePicture : {
       url : { type : String },
       public_id : { type : String }
+    },
+    resetPasswordTokenHash : {
+      type : String,
+      select : false
+    },
+    resetPasswordExpiresAt : {
+      type : Date,
+      select : false
     }
 
 },{timestamps : true})

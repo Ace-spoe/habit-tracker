@@ -1,0 +1,111 @@
+const API_BASE_URL = "";
+
+let unauthorizedHandler = null;
+
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = typeof handler === "function" ? handler : null;
+}
+
+export class ApiError extends Error {
+  constructor({ status = 0, code = "UNKNOWN_ERROR", message = "Something went wrong", details } = {}) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    if (details !== undefined) {
+      this.details = details;
+    }
+    this.error = details !== undefined ? { code, message, details } : { code, message };
+  }
+}
+
+function normalizeErrorPayload(payload, status) {
+  if (payload && typeof payload === "object" && payload.error && typeof payload.error === "object") {
+    const { code = "REQUEST_FAILED", message = "Something went wrong", details } = payload.error;
+    return { status, code, message, details };
+  }
+
+  if (payload && typeof payload === "object" && typeof payload.message === "string") {
+    return { status, code: "REQUEST_FAILED", message: payload.message };
+  }
+
+  return {
+    status,
+    code: status === 401 ? "UNAUTHORIZED" : "REQUEST_FAILED",
+    message: status ? `Request failed with status ${status}` : "Unable to connect to the internet",
+  };
+}
+
+async function parseResponseBody(res) {
+  if (res.status === 204 || res.status === 205) {
+    return null;
+  }
+
+  const contentType = res.headers?.get?.("content-type") || "";
+  if (contentType.includes("application/json")) {
+    return res.json().catch(() => null);
+  }
+
+  const text = await res.text().catch(() => "");
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { message: text };
+  }
+}
+
+export async function apiRequest(path, options = {}) {
+  const { body, headers = {}, method = "GET", ...rest } = options;
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+
+  const finalHeaders = { ...headers };
+  let finalBody = body;
+
+  if (body !== undefined && !isFormData && typeof body !== "string") {
+    if (!finalHeaders["Content-Type"] && !finalHeaders["content-type"]) {
+      finalHeaders["Content-Type"] = "application/json";
+    }
+    finalBody = JSON.stringify(body);
+  }
+
+  let res;
+  try {
+    res = await fetch(`${API_BASE_URL}${path}`, {
+      method,
+      headers: finalHeaders,
+      credentials: "include",
+      ...(finalBody !== undefined ? { body: finalBody } : {}),
+      ...rest,
+    });
+  } catch {
+    throw new ApiError({
+      status: 0,
+      code: "NETWORK_ERROR",
+      message: "Unable to connect to the internet",
+    });
+  }
+
+  const payload = await parseResponseBody(res);
+
+  if (!res.ok) {
+    const normalized = normalizeErrorPayload(payload, res.status);
+    if (res.status === 401 && unauthorizedHandler) {
+      unauthorizedHandler(normalized);
+    }
+    throw new ApiError(normalized);
+  }
+
+  return payload;
+}
+
+export const apiClient = {
+  request: apiRequest,
+  get: (path, options) => apiRequest(path, { ...options, method: "GET" }),
+  post: (path, body, options) => apiRequest(path, { ...options, method: "POST", body }),
+  put: (path, body, options) => apiRequest(path, { ...options, method: "PUT", body }),
+  patch: (path, body, options) => apiRequest(path, { ...options, method: "PATCH", body }),
+  delete: (path, options) => apiRequest(path, { ...options, method: "DELETE" }),
+};
+
+export default apiClient;

@@ -1,7 +1,9 @@
 import { useEffect, useState, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
+import * as Dialog from '@radix-ui/react-dialog'
 import { useAuth } from '../context/AuthContext'
 import { motion, AnimatePresence } from 'framer-motion'
-import API_URL from '../api/config';
+import { apiClient } from '../lib/apiClient';
 
 // SVG Icons
 const CameraIcon = () => (
@@ -65,11 +67,15 @@ const Profile = () => {
   const [loading, setLoading] = useState(false)
   const [passwordLoading, setPasswordLoading] = useState(false)
   const [timezoneLoading, setTimezoneLoading] = useState(false)
+  const [exportLoading, setExportLoading] = useState('')
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [deleteLoading, setDeleteLoading] = useState(false)
   const [err, setErr] = useState('')
   const [communication, setCommunication] = useState('')
   const [imageURL, setImageURL] = useState('')
 
-  const { updateUser, user } = useAuth()
+  const { updateUser, logout, user } = useAuth()
+  const navigate = useNavigate()
   const [selectedTimezone, setSelectedTimezone] = useState(null)
   const fileInputRef = useRef(null)
 
@@ -112,25 +118,13 @@ const Profile = () => {
       const data = new FormData();
       data.append('profilePicture', file);
 
-      const res = await fetch(`${API_URL}/api/user/profile-picture`, {
-        method: 'PATCH',
-        credentials: 'include',
-        body: data
-      });
-
-      const response = await res.json();
-
-      if (!res.ok) {
-        setImageURL('');
-        setErr(response.error?.message || response.message || 'Failed to upload profile picture');
-        return;
-      }
+      const response = await apiClient.patch('/api/v1/user/profile-picture', data);
 
       updateUser({ url: response.imageData.secure_url, public_id: response.imageData.public_id });
       setCommunication(response.message || 'Profile picture updated successfully!');
     } catch (error) {
       setImageURL('');
-      setErr(`Unable to connect: ${error.message || error}`);
+      setErr(error?.message || 'Failed to upload profile picture');
     } finally {
       setLoading(false);
     }
@@ -142,24 +136,14 @@ const Profile = () => {
       setCommunication('');
       setLoading(true);
 
-      const res = await fetch(`${API_URL}/api/user/profile-picture`, {
-        method: 'DELETE',
-        credentials: 'include'
-      });
-
-      const response = await res.json();
-
-      if (!res.ok) {
-        setErr(response.error?.message || response.message || 'Failed to delete profile picture');
-        return;
-      }
+      const response = await apiClient.delete('/api/v1/user/profile-picture');
 
       setImageURL('');
       setSelectedFile(null);
       updateUser({ url: '', public_id: '' });
-      setCommunication(response.message || 'Profile picture removed successfully');
+      setCommunication(response?.message || 'Profile picture removed successfully');
     } catch (error) {
-      setErr(`Unable to connect: ${error.message || error}`);
+      setErr(error?.message || 'Failed to delete profile picture');
     } finally {
       setLoading(false);
     }
@@ -170,29 +154,15 @@ const Profile = () => {
       setErr('');
       setCommunication('');
       setPasswordLoading(true);
-      const res = await fetch(`${API_URL}/api/user/change-password`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          oldPassword: formData.oldPassword,
-          newPassword: formData.newPassword
-        })
+      const response = await apiClient.post('/api/v1/user/change-password', {
+        oldPassword: formData.oldPassword,
+        newPassword: formData.newPassword
       });
-
-      const response = await res.json();
-
-      if (!res.ok) {
-        setErr(response.error?.message || response.message || 'Failed to change password');
-        return;
-      }
 
       setCommunication(response.message || 'Password changed successfully!');
       setFormData({ oldPassword: '', newPassword: '', confirmNewPassword: '' });
     } catch (error) {
-      setErr(`Unable to connect: ${error.message || error}`);
+      setErr(error?.message || 'Failed to change password');
     } finally {
       setPasswordLoading(false);
     }
@@ -205,30 +175,66 @@ const Profile = () => {
       setCommunication('');
       setTimezoneLoading(true);
 
-      const res = await fetch(`${API_URL}/api/user/profile`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({ timezone }),
-      });
-
-      const response = await res.json();
-
-      if (!res.ok) {
-        setErr(response.error?.message || response.message || 'Failed to update time zone');
-        return;
-      }
+      const response = await apiClient.patch('/api/v1/user/profile', { timezone });
 
       const updatedTz = response.userData?.timezone || timezone;
       updateUser({ timezone: updatedTz });
       setSelectedTimezone(null);
       setCommunication(response.message || 'Time zone updated successfully!');
     } catch (error) {
-      setErr(`Unable to connect: ${error.message || error}`);
+      setErr(error?.message || 'Failed to update time zone');
     } finally {
       setTimezoneLoading(false);
+    }
+  };
+
+  const handleExport = async (format) => {
+    try {
+      setErr('');
+      setCommunication('');
+      setExportLoading(format);
+
+      const res = await fetch(`/api/v1/me/export?format=${format}`, {
+        method: 'GET',
+        credentials: 'include'
+      });
+
+      if (!res.ok) {
+        const payload = await res.json().catch(() => null);
+        throw new Error(payload?.error?.message || `Failed to export ${format.toUpperCase()}`);
+      }
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `habitflow-export.${format}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+
+      setCommunication(`Exported your data as ${format.toUpperCase()}.`);
+    } catch (error) {
+      setErr(error?.message || `Failed to export ${format.toUpperCase()}`);
+    } finally {
+      setExportLoading('');
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    try {
+      setErr('');
+      setCommunication('');
+      setDeleteLoading(true);
+      await apiClient.delete('/api/v1/me');
+      setDeleteDialogOpen(false);
+      logout();
+      navigate('/login');
+    } catch (error) {
+      setErr(error?.message || 'Failed to delete account');
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
@@ -498,6 +504,91 @@ const Profile = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+
+        {/* Data Export Section Card */}
+        <div className="px-6 sm:px-10 pb-6">
+          <div className="bg-slate-50/70 rounded-2xl p-6 sm:p-8 border border-slate-100 shadow-sm">
+            <div className="mb-4">
+              <h2 className="text-lg font-bold text-slate-900">Your Data</h2>
+              <p className="text-xs text-slate-500">
+                Download a copy of your habits and completion history in JSON or CSV format
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => handleExport('json')}
+                disabled={Boolean(exportLoading)}
+                className="min-h-[44px] px-5 py-2.5 bg-white hover:bg-slate-100 text-slate-800 font-bold text-sm rounded-xl border border-slate-200 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {exportLoading === 'json' ? 'Exporting JSON...' : 'Export JSON'}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleExport('csv')}
+                disabled={Boolean(exportLoading)}
+                className="min-h-[44px] px-5 py-2.5 bg-white hover:bg-slate-100 text-slate-800 font-bold text-sm rounded-xl border border-slate-200 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {exportLoading === 'csv' ? 'Exporting CSV...' : 'Export CSV'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Danger Zone / Delete Account Section Card */}
+        <div className="px-6 sm:px-10 pb-10">
+          <div className="bg-rose-50/60 rounded-2xl p-6 sm:p-8 border border-rose-200/80 shadow-sm">
+            <div className="mb-4">
+              <h2 className="text-lg font-bold text-rose-900">Danger Zone</h2>
+              <p className="text-xs text-rose-700">
+                Permanently delete your account, all habits, completion logs, and profile picture. This cannot be undone.
+              </p>
+            </div>
+
+            <Dialog.Root open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+              <Dialog.Trigger asChild>
+                <button
+                  type="button"
+                  className="min-h-[44px] px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm rounded-xl transition-all shadow-sm cursor-pointer"
+                >
+                  Delete Account
+                </button>
+              </Dialog.Trigger>
+
+              <Dialog.Portal>
+                <Dialog.Overlay className="fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-xs" />
+                <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-white p-6 shadow-2xl border border-slate-100">
+                  <Dialog.Title className="text-lg font-extrabold text-slate-900">
+                    Delete your account?
+                  </Dialog.Title>
+                  <Dialog.Description className="mt-2 text-sm text-slate-600">
+                    This will permanently remove your profile, all habits, and all check-in history. You cannot undo this action.
+                  </Dialog.Description>
+
+                  <div className="mt-6 flex flex-wrap justify-end gap-3">
+                    <Dialog.Close asChild>
+                      <button
+                        type="button"
+                        disabled={deleteLoading}
+                        className="min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm cursor-pointer disabled:opacity-50"
+                      >
+                        Cancel
+                      </button>
+                    </Dialog.Close>
+                    <button
+                      type="button"
+                      onClick={handleDeleteAccount}
+                      disabled={deleteLoading}
+                      className="min-h-[44px] px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm cursor-pointer disabled:opacity-50"
+                    >
+                      {deleteLoading ? 'Deleting...' : 'Yes, delete my account'}
+                    </button>
+                  </div>
+                </Dialog.Content>
+              </Dialog.Portal>
+            </Dialog.Root>
           </div>
         </div>
 
