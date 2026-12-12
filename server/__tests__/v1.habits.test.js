@@ -149,11 +149,15 @@ describe('Habits API v1 (/api/v1/habits)', () => {
     expect(dailyHabit.currentStreak).toBe(2)
     expect(dailyHabit.bestStreak).toBe(2)
     expect(dailyHabit.doneToday).toBe(true)
+    expect(dailyHabit.skippedToday).toBe(false)
+    expect(dailyHabit.dueToday).toBe(true)
     expect(dailyHabit.periodProgress).toBeNull()
 
     const weeklyHabit = listRes.body.data.find((h) => h._id === weeklyId)
     expect(weeklyHabit.currentStreak).toBe(0)
     expect(weeklyHabit.doneToday).toBe(false)
+    expect(weeklyHabit.skippedToday).toBe(false)
+    expect(weeklyHabit.dueToday).toBe(true)
     expect(weeklyHabit.periodProgress).toEqual({ completed: 2, target: 3 })
   })
 

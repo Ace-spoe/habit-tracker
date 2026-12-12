@@ -1,6 +1,7 @@
 import { Suspense, lazy } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "framer-motion";
 import { Toaster } from "sonner";
 import { AuthProvider } from "./context/AuthContext";
 import { queryClient } from "./lib/queryClient";
@@ -24,7 +25,8 @@ const RouteFallback = () => (
 
 const App = () => {
   return (
-    <QueryClientProvider client={queryClient}>
+    <MotionConfig reducedMotion="user">
+      <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
           <Nav />
@@ -72,6 +74,7 @@ const App = () => {
         </BrowserRouter>
       </AuthProvider>
     </QueryClientProvider>
+    </MotionConfig>
   );
 };
 

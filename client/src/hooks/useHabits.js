@@ -114,7 +114,7 @@ export function useCheckInHabit() {
       }
       return apiClient.delete(`/api/v1/habits/${habitId}/completions/${dateKey}`);
     },
-    onMutate: async ({ habitId, completed }) => {
+    onMutate: async ({ habitId, completed, status = "done" }) => {
       await queryClient.cancelQueries({ queryKey: habitKeys.lists() });
 
       const previousQueries = queryClient.getQueriesData({ queryKey: habitKeys.lists() });
@@ -126,12 +126,56 @@ export function useCheckInHabit() {
           data: old.data.map((item) => {
             if (item._id !== habitId) return item;
             const prevStreak = item.currentStreak ?? item.streak ?? 0;
-            const nextStreak = completed ? prevStreak + 1 : Math.max(0, prevStreak - 1);
+            const isPeriodBased =
+              item.schedule?.type === "timesPerWeek" ||
+              item.schedule?.type === "timesPerMonth";
+
+            if (completed && status === "skipped") {
+              return {
+                ...item,
+                doneToday: false,
+                skippedToday: true,
+              };
+            }
+
+            if (completed) {
+              const nextStreak = item.doneToday ? prevStreak : prevStreak + 1;
+              const nextPeriodProgress =
+                isPeriodBased && item.periodProgress
+                  ? {
+                      ...item.periodProgress,
+                      completed: item.doneToday
+                        ? item.periodProgress.completed
+                        : item.periodProgress.completed + 1,
+                    }
+                  : item.periodProgress;
+
+              return {
+                ...item,
+                doneToday: true,
+                skippedToday: false,
+                currentStreak: nextStreak,
+                bestStreak: Math.max(item.bestStreak ?? 0, nextStreak),
+                periodProgress: nextPeriodProgress,
+              };
+            }
+
+            // Uncheck / undo (DELETE)
+            const nextStreak = item.doneToday ? Math.max(0, prevStreak - 1) : prevStreak;
+            const nextPeriodProgress =
+              isPeriodBased && item.periodProgress && item.doneToday
+                ? {
+                    ...item.periodProgress,
+                    completed: Math.max(0, item.periodProgress.completed - 1),
+                  }
+                : item.periodProgress;
+
             return {
               ...item,
-              doneToday: completed,
+              doneToday: false,
+              skippedToday: false,
               currentStreak: nextStreak,
-              bestStreak: Math.max(item.bestStreak ?? 0, nextStreak),
+              periodProgress: nextPeriodProgress,
             };
           }),
         };
