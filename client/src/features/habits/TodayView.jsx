@@ -37,6 +37,12 @@ const SkipIcon = () => (
   </svg>
 );
 
+const NoteIcon = () => (
+  <svg className="w-4 h-4" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M7 8h10M7 12h6m-8 8l4-4h10a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+  </svg>
+);
+
 const FlameIcon = () => (
   <svg className="w-4 h-4 text-orange-500 fill-orange-500" aria-hidden="true" viewBox="0 0 24 24">
     <path d="M12 23c-4.97 0-9-3.58-9-8 0-4.19 3.02-7.58 6.16-10.97C9.7 3.46 10.3 2.82 11 2c.38 1.13 1.05 2.21 2.02 3.18C14.75 6.91 17 8.84 17 12c0 .34-.03.67-.08 1-.39-1.25-1.34-2.25-2.58-2.71-1.32-.49-2.71.07-3.32 1.25-.42.82-.32 1.83.25 2.54.43.53 1.07.82 1.73.82.34 0 .68-.08 1-.24.78-.39 1.22-1.25 1.05-2.11C16.82 13.91 18 15.34 18 17c0 3.31-2.69 6-6 6z" />
@@ -51,6 +57,7 @@ function HabitCard({
   onDelete,
   onToggleComplete,
   onSkip,
+  onOpenNote,
 }) {
   const isCompletedToday = Boolean(item.doneToday);
   const isSkippedToday = Boolean(item.skippedToday);
@@ -164,6 +171,18 @@ function HabitCard({
             <span>Skip</span>
           </button>
         )}
+
+        {onOpenNote && (
+          <button
+            type="button"
+            onClick={() => onOpenNote(item)}
+            aria-label={`Add or edit note for ${item.name}`}
+            className="min-h-[44px] px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 text-slate-700 hover:text-teal-900 font-semibold text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <NoteIcon />
+            <span>Note</span>
+          </button>
+        )}
       </div>
     </article>
   );
@@ -179,6 +198,7 @@ export default function TodayView({
   onDeleteHabit,
   onToggleComplete,
   onSkipHabit,
+  onOpenNote,
 }) {
   const [quickName, setQuickName] = useState("");
   const [quickError, setQuickError] = useState("");
@@ -305,6 +325,7 @@ export default function TodayView({
                   onDelete={onDeleteHabit}
                   onToggleComplete={onToggleComplete}
                   onSkip={onSkipHabit}
+                  onOpenNote={onOpenNote}
                 />
               ))}
             </div>

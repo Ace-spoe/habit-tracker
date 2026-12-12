@@ -6,7 +6,8 @@ export const habitKeys = {
   all: ["habits"],
   lists: () => ["habits", "list"],
   list: (params) => ["habits", "list", params],
-  completions: (habitId) => ["habits", "completions", habitId],
+  completions: (habitId, range) =>
+    range ? ["habits", "completions", habitId, range] : ["habits", "completions", habitId],
 };
 
 export function scheduleFromFrequency(frequency) {
@@ -45,10 +46,21 @@ export function useHabits(params = {}) {
   });
 }
 
-export function useHabitCompletions(habitId, enabled = true) {
+export function useHabitCompletions(habitId, options = {}) {
+  const normalized =
+    typeof options === "boolean" ? { enabled: options } : options || {};
+  const { from, to, enabled = true } = normalized;
+
+  const sp = new URLSearchParams();
+  if (from) sp.set("from", from);
+  if (to) sp.set("to", to);
+  const qs = sp.toString();
+  const rangeKey = from || to ? { from: from || null, to: to || null } : undefined;
+
   return useQuery({
-    queryKey: habitKeys.completions(habitId),
-    queryFn: () => apiClient.get(`/api/v1/habits/${habitId}/completions`),
+    queryKey: habitKeys.completions(habitId, rangeKey),
+    queryFn: () =>
+      apiClient.get(`/api/v1/habits/${habitId}/completions${qs ? `?${qs}` : ""}`),
     enabled: Boolean(habitId) && enabled,
   });
 }

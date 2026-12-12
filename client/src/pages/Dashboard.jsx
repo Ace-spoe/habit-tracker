@@ -2,7 +2,9 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import HabitDetail from "./HabitDetail";
 import HabitFormDialog from "../features/habits/HabitFormDialog";
+import NoteDialog from "../features/habits/NoteDialog";
 import TodayView from "../features/habits/TodayView";
+import { canSkipHabit } from "../features/habits/scheduleUtils";
 import { useAuth } from "../context/AuthContext";
 import { getTodayDateKey } from "../lib/dateKey";
 import {
@@ -44,6 +46,8 @@ const Dashboard = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingHabit, setEditingHabit] = useState(null);
   const [dialogError, setDialogError] = useState("");
+  const [noteHabit, setNoteHabit] = useState(null);
+  const [noteError, setNoteError] = useState("");
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -154,6 +158,28 @@ const Dashboard = () => {
       completed: true,
       status: "skipped",
     });
+  }
+
+  function handleOpenNote(item) {
+    setNoteError("");
+    setNoteHabit(item);
+  }
+
+  async function handleNoteSubmit({ status, note }) {
+    if (!noteHabit) return;
+    setNoteError("");
+    try {
+      await checkInMutation.mutateAsync({
+        habitId: noteHabit._id,
+        dateKey: todayDateKey,
+        completed: true,
+        status,
+        note,
+      });
+      setNoteHabit(null);
+    } catch (error) {
+      setNoteError(error?.message || "Failed to save note");
+    }
   }
 
   function handleNext() {
@@ -309,6 +335,7 @@ const Dashboard = () => {
             onDeleteHabit={handleDelete}
             onToggleComplete={handleToggleComplete}
             onSkipHabit={handleSkipHabit}
+            onOpenNote={handleOpenNote}
           />
         )}
 
@@ -366,6 +393,25 @@ const Dashboard = () => {
             onClose={() => setSelectedHabitId(null)}
           />
         )}
+
+        {/* Today Check-in Note Radix Dialog */}
+        <NoteDialog
+          open={Boolean(noteHabit)}
+          onOpenChange={(open) => {
+            if (!open) {
+              setNoteHabit(null);
+              setNoteError("");
+            }
+          }}
+          habitName={noteHabit?.name || ""}
+          dateKey={todayDateKey}
+          initialStatus={noteHabit?.skippedToday ? "skipped" : "done"}
+          initialNote={noteHabit?.todayNote || ""}
+          canSkip={noteHabit ? canSkipHabit(noteHabit) : false}
+          onSubmit={handleNoteSubmit}
+          isSubmitting={checkInMutation.isPending}
+          serverError={noteError}
+        />
       </div>
     </motion.div>
   );
