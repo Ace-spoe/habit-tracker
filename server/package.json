@@ -3,7 +3,8 @@
     "dev": "nodemon server.js",
     "start": "node server.js",
     "test": "jest --runInBand",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "migrate:completions": "node scripts/migrate-completions.js"
   },
   "engines": {
     "node": ">=22.0.0 <26.0.0"
