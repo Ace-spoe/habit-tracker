@@ -4,7 +4,8 @@
     "start": "node server.js",
     "test": "jest --runInBand",
     "lint": "eslint .",
-    "migrate:completions": "node scripts/migrate-completions.js"
+    "migrate:completions": "node scripts/migrate-completions.js",
+    "seed": "node scripts/seed.js"
   },
   "engines": {
     "node": ">=22.0.0 <26.0.0"
