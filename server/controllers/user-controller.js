@@ -1,11 +1,12 @@
 const cloudinary = require('../config/cloudinary')
 const HabitUser = require('../models/User')
 const bcrypt = require('bcryptjs')
+const { optimizeAvatarUrl, getAvatarUploadOptions } = require('../utils/cloudinaryUrl')
 
 const uploadBufferToCloudinary = (buffer) => {
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
-      { folder: 'habit-tracker/profiles' },
+      getAvatarUploadOptions(),
       (error, result) => {
         if (error) return reject(error)
         resolve(result)
@@ -118,10 +119,11 @@ const uploadProfilePicture = async (req, res, next) => {
 
     const oldProfilePicture = user.profilePicture?.public_id
     const newProfilePicture = await uploadBufferToCloudinary(req.file.buffer)
+    const optimizedUrl = optimizeAvatarUrl(newProfilePicture.secure_url)
 
     user.profilePicture = {
       public_id: newProfilePicture.public_id,
-      url: newProfilePicture.secure_url
+      url: optimizedUrl
     }
 
     await user.save()
@@ -133,7 +135,11 @@ const uploadProfilePicture = async (req, res, next) => {
     res.json({
       success: true,
       message: 'Profile picture updated sucessfully',
-      imageData: newProfilePicture
+      imageData: {
+        ...newProfilePicture,
+        secure_url: optimizedUrl,
+        url: optimizedUrl
+      }
     })
   } catch (err) {
     next(err)

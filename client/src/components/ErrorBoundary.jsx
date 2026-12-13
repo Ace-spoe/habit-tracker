@@ -26,25 +26,25 @@ class ErrorBoundary extends Component {
       return (
         <div
           role="alert"
-          className="min-h-[60vh] flex items-center justify-center p-6 bg-[#f0fdfa] text-slate-800"
+          className="min-h-[60vh] flex items-center justify-center p-6 bg-canvas text-ink"
         >
-          <div className="max-w-md w-full bg-white rounded-3xl p-8 shadow-xl border border-teal-100 text-center space-y-4">
-            <h2 className="text-xl font-extrabold text-slate-900">Something went wrong</h2>
-            <p className="text-xs text-slate-500">
+          <div className="max-w-md w-full bg-surface rounded-3xl p-8 shadow-xl border border-line text-center space-y-4">
+            <h2 className="text-xl font-extrabold text-ink">Something went wrong</h2>
+            <p className="text-xs text-ink-subtle">
               {this.state.error?.message || "An unexpected error occurred while rendering this view."}
             </p>
             <div className="flex gap-3 justify-center pt-2">
               <button
                 type="button"
                 onClick={this.handleReset}
-                className="px-4 py-2.5 bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-xs rounded-xl transition-all"
+                className="min-h-[44px] px-4 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-bold text-xs rounded-xl transition-all cursor-pointer"
               >
                 Try again
               </button>
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all"
+                className="min-h-[44px] px-4 py-2.5 bg-surface-muted hover:bg-surface-muted/80 text-ink font-bold text-xs rounded-xl transition-all cursor-pointer"
               >
                 Reload page
               </button>

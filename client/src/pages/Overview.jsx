@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useOverviewStats } from "../hooks/useHabits";
 import { formatScheduleLabel } from "../features/habits/scheduleUtils";
+import { SkeletonCard } from "../components/ui/Skeleton";
+import EmptyState from "../components/ui/EmptyState";
 
 const RANGES = [
   { value: 7, label: "7 days" },
@@ -12,20 +14,21 @@ const RANGES = [
 export default function Overview() {
   const [range, setRange] = useState(30);
   const { data, isLoading, error } = useOverviewStats(range);
+  const navigate = useNavigate();
 
   const habits = data?.habits || [];
   const weekdays = data?.weekdays || [];
 
   return (
-    <main className="min-h-screen w-full bg-[#f0fdfa] py-8 px-4 sm:px-8 font-sans text-slate-800">
+    <main className="min-h-screen w-full bg-canvas py-8 px-4 sm:px-8 font-sans text-ink">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header & Range Switcher */}
-        <section className="bg-white rounded-3xl p-6 shadow-xl shadow-teal-900/5 border border-teal-100/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="bg-surface rounded-3xl p-6 shadow-xl shadow-teal-900/5 border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
               Overview
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            <p className="text-xs sm:text-sm text-ink-subtle mt-0.5">
               Consistency, per-habit adherence, and your strongest weekday
               {data?.timeZone ? ` (${data.timeZone})` : ""}
             </p>
@@ -34,7 +37,7 @@ export default function Overview() {
           <div
             role="group"
             aria-label="Date range"
-            className="inline-flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 bg-surface-muted p-1 rounded-2xl self-start sm:self-auto"
           >
             {RANGES.map((opt) => {
               const active = range === opt.value;
@@ -46,8 +49,8 @@ export default function Overview() {
                   onClick={() => setRange(opt.value)}
                   className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                     active
-                      ? "bg-teal-400 text-slate-950 shadow-sm"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
+                      ? "bg-accent text-accent-ink shadow-sm"
+                      : "text-ink-muted hover:text-ink hover:bg-surface/80"
                   }`}
                 >
                   {opt.label}
@@ -60,16 +63,17 @@ export default function Overview() {
         {error && (
           <div
             role="alert"
-            className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium text-center"
+            className="p-4 rounded-2xl bg-danger-soft border border-danger-line text-danger text-xs font-medium text-center"
           >
             {error.message || "Failed to load overview stats"}
           </div>
         )}
 
         {isLoading && (
-          <div className="flex flex-col items-center justify-center py-16 gap-3" role="status">
-            <div className="w-8 h-8 border-3 border-teal-400 border-t-transparent rounded-full animate-spin" />
-            <p className="text-xs text-slate-500 font-medium">Calculating your overview...</p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5" role="status" aria-label="Calculating your overview">
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
           </div>
         )}
 
@@ -77,52 +81,52 @@ export default function Overview() {
           <>
             {/* Summary Cards */}
             <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div className="bg-white rounded-3xl p-6 border border-teal-100/60 shadow-sm">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <div className="bg-surface rounded-3xl p-6 border border-line shadow-sm">
+                <p className="text-xs font-bold uppercase tracking-wider text-ink-subtle">
                   Completion Rate
                 </p>
-                <p className="text-4xl font-black text-slate-900 mt-2">
+                <p className="text-4xl font-black text-ink mt-2">
                   {data.overallRate}%
                 </p>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-ink-subtle mt-1">
                   {data.totalCompleted} of {data.totalScheduled} scheduled check-ins
                 </p>
               </div>
 
-              <div className="bg-white rounded-3xl p-6 border border-teal-100/60 shadow-sm">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <div className="bg-surface rounded-3xl p-6 border border-line shadow-sm">
+                <p className="text-xs font-bold uppercase tracking-wider text-ink-subtle">
                   Best Weekday
                 </p>
                 {data.bestWeekday ? (
                   <>
-                    <p className="text-3xl font-black text-teal-700 mt-2">
+                    <p className="text-3xl font-black text-accent-text mt-2">
                       {data.bestWeekday.label}
                     </p>
-                    <p className="text-xs text-slate-500 mt-1">
+                    <p className="text-xs text-ink-subtle mt-1">
                       {data.bestWeekday.rate}% completion ({data.bestWeekday.completed}/
                       {data.bestWeekday.scheduled})
                     </p>
                   </>
                 ) : (
                   <>
-                    <p className="text-2xl font-extrabold text-slate-700 mt-2">
+                    <p className="text-2xl font-extrabold text-ink-muted mt-2">
                       No check-ins yet
                     </p>
-                    <p className="text-xs text-slate-500 mt-1">
+                    <p className="text-xs text-ink-subtle mt-1">
                       Complete a habit to see your strongest day
                     </p>
                   </>
                 )}
               </div>
 
-              <div className="bg-white rounded-3xl p-6 border border-teal-100/60 shadow-sm">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <div className="bg-surface rounded-3xl p-6 border border-line shadow-sm">
+                <p className="text-xs font-bold uppercase tracking-wider text-ink-subtle">
                   Active Habits
                 </p>
-                <p className="text-4xl font-black text-slate-900 mt-2">
+                <p className="text-4xl font-black text-ink mt-2">
                   {habits.length}
                 </p>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-ink-subtle mt-1">
                   Window: {data.startDate} to {data.endDate}
                 </p>
               </div>
@@ -132,11 +136,11 @@ export default function Overview() {
             {weekdays.length > 0 && (
               <section
                 aria-labelledby="weekday-breakdown-heading"
-                className="bg-white rounded-3xl p-6 border border-teal-100/60 shadow-sm space-y-4"
+                className="bg-surface rounded-3xl p-6 border border-line shadow-sm space-y-4"
               >
                 <h2
                   id="weekday-breakdown-heading"
-                  className="text-sm font-extrabold uppercase tracking-wider text-slate-700"
+                  className="text-sm font-extrabold uppercase tracking-wider text-ink-muted"
                 >
                   Consistency by Weekday
                 </h2>
@@ -148,13 +152,13 @@ export default function Overview() {
                         key={wd.weekday}
                         className={`p-3 rounded-2xl border text-center ${
                           isBest
-                            ? "bg-teal-50 border-teal-300"
-                            : "bg-slate-50/70 border-slate-100"
+                            ? "bg-accent-soft border-accent-line"
+                            : "bg-surface-muted/60 border-line"
                         }`}
                       >
-                        <p className="text-xs font-bold text-slate-700">{wd.shortLabel}</p>
-                        <p className="text-lg font-black text-slate-900 mt-1">{wd.rate}%</p>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-xs font-bold text-ink-muted">{wd.shortLabel}</p>
+                        <p className="text-lg font-black text-ink mt-1">{wd.rate}%</p>
+                        <p className="text-[11px] text-ink-subtle">
                           {wd.completed}/{wd.scheduled}
                         </p>
                       </div>
@@ -167,64 +171,57 @@ export default function Overview() {
             {/* Per-Habit Adherence */}
             <section
               aria-labelledby="habit-adherence-heading"
-              className="bg-white rounded-3xl p-6 border border-teal-100/60 shadow-sm space-y-4"
+              className="bg-surface rounded-3xl p-6 border border-line shadow-sm space-y-4"
             >
               <h2
                 id="habit-adherence-heading"
-                className="text-sm font-extrabold uppercase tracking-wider text-slate-700"
+                className="text-sm font-extrabold uppercase tracking-wider text-ink-muted"
               >
                 Per-Habit Adherence
               </h2>
 
               {habits.length === 0 ? (
-                <div className="text-center py-8 space-y-3">
-                  <p className="text-sm font-bold text-slate-800">
-                    No habits to analyze yet
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    Create your first habit on the Today dashboard to start tracking adherence.
-                  </p>
-                  <Link
-                    to="/dashboard"
-                    className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-xs rounded-xl transition-colors"
-                  >
-                    Go to Dashboard
-                  </Link>
-                </div>
+                <EmptyState
+                  title="No habits to analyze yet"
+                  description="Create your first habit on the Today dashboard to start tracking adherence."
+                  actionLabel="Go to Dashboard"
+                  onAction={() => navigate("/dashboard")}
+                  className="border-0 shadow-none"
+                />
               ) : (
                 <ul className="space-y-3">
                   {habits.map((habit) => (
                     <li
                       key={habit.habitId}
-                      className="p-4 rounded-2xl border border-slate-100 bg-slate-50/60 space-y-2"
+                      className="p-4 rounded-2xl border border-line bg-surface-muted/50 space-y-2"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-bold text-slate-900">
+                            <span className="text-sm font-bold text-ink">
                               {habit.name}
                             </span>
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold text-teal-800 bg-teal-50 border border-teal-200/70">
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold text-accent-text bg-accent-soft border border-accent-line">
                               {formatScheduleLabel(habit.schedule)}
                             </span>
                           </div>
                           {habit.minVersion && (
-                            <p className="text-xs text-slate-500 mt-0.5">
+                            <p className="text-xs text-ink-subtle mt-0.5">
                               Min: {habit.minVersion}
                             </p>
                           )}
                         </div>
 
-                        <div className="flex items-center gap-3 text-xs font-semibold text-slate-600">
+                        <div className="flex items-center gap-3 text-xs font-semibold text-ink-muted">
                           <span>
                             {habit.completedCount}/{habit.scheduledCount} done
                           </span>
                           {habit.skippedCount > 0 && (
-                            <span className="text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                            <span className="text-warning bg-warning-soft px-2 py-0.5 rounded-full border border-warning-line">
                               {habit.skippedCount} skipped
                             </span>
                           )}
-                          <span className="text-sm font-black text-slate-900">
+                          <span className="text-sm font-black text-ink">
                             {habit.adherenceRate}%
                           </span>
                         </div>
@@ -236,10 +233,10 @@ export default function Overview() {
                         aria-valuenow={habit.adherenceRate}
                         aria-valuemin={0}
                         aria-valuemax={100}
-                        className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden"
+                        className="w-full h-2.5 bg-surface-muted rounded-full overflow-hidden"
                       >
                         <div
-                          className="h-full bg-teal-500 rounded-full transition-all"
+                          className="h-full bg-accent rounded-full transition-all"
                           style={{ width: `${habit.adherenceRate}%` }}
                         />
                       </div>

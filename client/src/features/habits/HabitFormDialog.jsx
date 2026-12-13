@@ -1,5 +1,11 @@
-import { useId, useState } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
+import { useId, useRef, useState } from "react";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "../../components/ui/Dialog";
 import { WEEKDAYS, getEffectiveSchedule } from "./scheduleUtils";
 import CategoryIcon from "./CategoryIcon";
 import { HABIT_CATEGORIES, HABIT_COLORS } from "./categoryConstants";
@@ -187,14 +193,14 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
       {serverError && (
         <div
           role="alert"
-          className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"
+          className="p-3 rounded-xl bg-danger-soft border border-danger-line text-danger text-xs font-medium"
         >
           {serverError}
         </div>
       )}
 
       <div>
-        <label htmlFor={nameId} className="block text-xs font-semibold text-slate-700 mb-1.5">
+        <label htmlFor={nameId} className="block text-xs font-semibold text-ink-muted mb-1.5">
           Habit Name
         </label>
         <input
@@ -208,17 +214,17 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
             setName(e.target.value);
             if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
           }}
-          className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors"
+          className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface-muted/60 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-colors"
         />
         {errors.name && (
-          <p id={nameErrorId} role="alert" className="mt-1.5 text-xs font-medium text-rose-600">
+          <p id={nameErrorId} role="alert" className="mt-1.5 text-xs font-medium text-danger">
             {errors.name}
           </p>
         )}
       </div>
 
       <div>
-        <label htmlFor={minVersionId} className="block text-xs font-semibold text-slate-700 mb-1.5">
+        <label htmlFor={minVersionId} className="block text-xs font-semibold text-ink-muted mb-1.5">
           Minimum version (optional)
         </label>
         <input
@@ -233,17 +239,17 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
             setMinVersion(e.target.value);
             if (errors.minVersion) setErrors((prev) => ({ ...prev, minVersion: undefined }));
           }}
-          className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors"
+          className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface-muted/60 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-colors"
         />
         {errors.minVersion && (
-          <p id={minVersionErrorId} role="alert" className="mt-1.5 text-xs font-medium text-rose-600">
+          <p id={minVersionErrorId} role="alert" className="mt-1.5 text-xs font-medium text-danger">
             {errors.minVersion}
           </p>
         )}
       </div>
 
       <fieldset className="space-y-2.5">
-        <legend className="text-xs font-semibold text-slate-700">Schedule</legend>
+        <legend className="text-xs font-semibold text-ink-muted">Schedule</legend>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {SCHEDULE_OPTIONS.map((option) => {
             const checked = scheduleType === option.type;
@@ -252,8 +258,8 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
                 key={option.type}
                 className={`flex items-start gap-2.5 min-h-[44px] p-3 rounded-xl border cursor-pointer transition-colors ${
                   checked
-                    ? "bg-teal-50 border-teal-500 text-slate-900"
-                    : "bg-slate-50/50 border-slate-200 text-slate-700 hover:bg-slate-100/70"
+                    ? "bg-accent-soft border-accent-line text-ink"
+                    : "bg-surface-muted/60 border-line text-ink-muted hover:bg-surface-muted"
                 }`}
               >
                 <input
@@ -274,7 +280,7 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
                 />
                 <span className="flex flex-col">
                   <span className="text-xs font-bold leading-tight">{option.label}</span>
-                  <span className="text-[11px] text-slate-500 mt-0.5">{option.description}</span>
+                  <span className="text-[11px] text-ink-subtle mt-0.5">{option.description}</span>
                 </span>
               </label>
             );
@@ -284,17 +290,17 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
 
       {scheduleType === "weekdays" && (
         <fieldset className="space-y-2">
-          <legend className="text-xs font-semibold text-slate-700">Select weekdays</legend>
+          <legend className="text-xs font-semibold text-ink-muted">Select weekdays</legend>
           <div className="flex flex-wrap gap-2">
             {WEEKDAYS.map((day) => {
               const selected = days.includes(day.value);
               return (
                 <label
                   key={day.value}
-                  className={`inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-3 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
+                  className={`inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-3 rounded-xl border text-xs font-bold cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-focus-ring focus-within:ring-offset-1 ${
                     selected
-                      ? "bg-teal-600 border-teal-700 text-white"
-                      : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+                      ? "bg-accent border-accent-hover text-accent-ink"
+                      : "bg-surface-muted/60 border-line text-ink-muted hover:bg-surface-muted"
                   }`}
                 >
                   <input
@@ -310,7 +316,7 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
             })}
           </div>
           {errors.days && (
-            <p id={daysErrorId} role="alert" className="text-xs font-medium text-rose-600">
+            <p id={daysErrorId} role="alert" className="text-xs font-medium text-danger">
               {errors.days}
             </p>
           )}
@@ -321,7 +327,7 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
         <div>
           <label
             htmlFor={weekTargetId}
-            className="block text-xs font-semibold text-slate-700 mb-1.5"
+            className="block text-xs font-semibold text-ink-muted mb-1.5"
           >
             Times per week (1–7)
           </label>
@@ -340,13 +346,13 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
                 setErrors((prev) => ({ ...prev, weekTarget: undefined }));
               }
             }}
-            className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+            className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink bg-surface-muted/60 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent"
           />
           {errors.weekTarget && (
             <p
               id={weekTargetErrorId}
               role="alert"
-              className="mt-1.5 text-xs font-medium text-rose-600"
+              className="mt-1.5 text-xs font-medium text-danger"
             >
               {errors.weekTarget}
             </p>
@@ -358,7 +364,7 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
         <div>
           <label
             htmlFor={monthTargetId}
-            className="block text-xs font-semibold text-slate-700 mb-1.5"
+            className="block text-xs font-semibold text-ink-muted mb-1.5"
           >
             Times per month (1–31)
           </label>
@@ -377,13 +383,13 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
                 setErrors((prev) => ({ ...prev, monthTarget: undefined }));
               }
             }}
-            className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+            className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink bg-surface-muted/60 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent"
           />
           {errors.monthTarget && (
             <p
               id={monthTargetErrorId}
               role="alert"
-              className="mt-1.5 text-xs font-medium text-rose-600"
+              className="mt-1.5 text-xs font-medium text-danger"
             >
               {errors.monthTarget}
             </p>
@@ -392,13 +398,13 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
       )}
 
       <fieldset className="space-y-2">
-        <legend className="text-xs font-semibold text-slate-700">Category (optional)</legend>
+        <legend className="text-xs font-semibold text-ink-muted">Category (optional)</legend>
         <div className="flex flex-wrap gap-2">
           <label
-            className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+            className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-focus-ring focus-within:ring-offset-1 ${
               category === ""
-                ? "bg-teal-50 border-teal-500 text-teal-900"
-                : "bg-slate-50/70 border-slate-200 text-slate-600 hover:bg-slate-100"
+                ? "bg-accent-soft border-accent-line text-accent-text"
+                : "bg-surface-muted/60 border-line text-ink-muted hover:bg-surface-muted"
             }`}
           >
             <input
@@ -416,10 +422,10 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
             return (
               <label
                 key={cat.value}
-                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-focus-ring focus-within:ring-offset-1 ${
                   selected
-                    ? "bg-teal-50 border-teal-500 text-teal-900"
-                    : "bg-slate-50/70 border-slate-200 text-slate-700 hover:bg-slate-100"
+                    ? "bg-accent-soft border-accent-line text-accent-text"
+                    : "bg-surface-muted/60 border-line text-ink-muted hover:bg-surface-muted"
                 }`}
               >
                 <input
@@ -439,13 +445,13 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
       </fieldset>
 
       <fieldset className="space-y-2">
-        <legend className="text-xs font-semibold text-slate-700">Color (optional)</legend>
+        <legend className="text-xs font-semibold text-ink-muted">Color (optional)</legend>
         <div className="flex flex-wrap gap-2">
           <label
-            className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+            className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-focus-ring focus-within:ring-offset-1 ${
               color === ""
-                ? "bg-teal-50 border-teal-500 text-teal-900"
-                : "bg-slate-50/70 border-slate-200 text-slate-600 hover:bg-slate-100"
+                ? "bg-accent-soft border-accent-line text-accent-text"
+                : "bg-surface-muted/60 border-line text-ink-muted hover:bg-surface-muted"
             }`}
           >
             <input
@@ -463,10 +469,10 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
             return (
               <label
                 key={col.value}
-                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-focus-ring focus-within:ring-offset-1 ${
                   selected
-                    ? "bg-slate-900 border-slate-900 text-white"
-                    : "bg-slate-50/70 border-slate-200 text-slate-700 hover:bg-slate-100"
+                    ? "bg-ink border-ink text-surface"
+                    : "bg-surface-muted/60 border-line text-ink-muted hover:bg-surface-muted"
                 }`}
               >
                 <input
@@ -489,16 +495,16 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
         </div>
       </fieldset>
 
-      <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-3">
+      <div className="p-4 rounded-2xl bg-surface-muted/60 border border-line space-y-3">
         <label
           htmlFor={reminderToggleId}
           className="flex items-center justify-between gap-3 min-h-[44px] cursor-pointer"
         >
           <span>
-            <span className="block text-xs font-semibold text-slate-800">
+            <span className="block text-xs font-semibold text-ink">
               Enable reminder
             </span>
-            <span className="block text-[11px] text-slate-500">
+            <span className="block text-[11px] text-ink-subtle">
               Receive a gentle nudge at your chosen time
             </span>
           </span>
@@ -516,7 +522,7 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
                 }));
               }
             }}
-            className="w-5 h-5 accent-teal-600 cursor-pointer"
+            className="w-6 h-6 accent-teal-600 cursor-pointer"
           />
         </label>
 
@@ -525,7 +531,7 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
             <div>
               <label
                 htmlFor={reminderTimeId}
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
+                className="block text-xs font-semibold text-ink-muted mb-1.5"
               >
                 Reminder time
               </label>
@@ -541,13 +547,13 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
                     setErrors((prev) => ({ ...prev, reminderTime: undefined }));
                   }
                 }}
-                className="w-full min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                className="w-full min-h-[44px] px-4 py-2 rounded-xl border border-line text-sm text-ink bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring"
               />
               {errors.reminderTime && (
                 <p
                   id={reminderTimeErrorId}
                   role="alert"
-                  className="mt-1.5 text-xs font-medium text-rose-600"
+                  className="mt-1.5 text-xs font-medium text-danger"
                 >
                   {errors.reminderTime}
                 </p>
@@ -555,17 +561,17 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
             </div>
 
             <fieldset className="space-y-2">
-              <legend className="text-xs font-semibold text-slate-700">Reminder days</legend>
+              <legend className="text-xs font-semibold text-ink-muted">Reminder days</legend>
               <div className="flex flex-wrap gap-2">
                 {WEEKDAYS.map((day) => {
                   const selected = reminderWeekdays.includes(day.value);
                   return (
                     <label
                       key={day.value}
-                      className={`inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-3 rounded-xl border text-xs font-bold cursor-pointer transition-colors motion-reduce:transition-none ${
+                      className={`inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-3 rounded-xl border text-xs font-bold cursor-pointer transition-colors motion-reduce:transition-none focus-within:ring-2 focus-within:ring-focus-ring focus-within:ring-offset-1 ${
                         selected
-                          ? "bg-teal-600 border-teal-700 text-white"
-                          : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100"
+                          ? "bg-accent border-accent-hover text-accent-ink"
+                          : "bg-surface border-line text-ink-muted hover:bg-surface-muted"
                       }`}
                     >
                       <input
@@ -584,7 +590,7 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
                 <p
                   id={reminderDaysErrorId}
                   role="alert"
-                  className="text-xs font-medium text-rose-600"
+                  className="text-xs font-medium text-danger"
                 >
                   {errors.reminderWeekdays}
                 </p>
@@ -598,14 +604,14 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
         <button
           type="button"
           onClick={onCancel}
-          className="w-1/2 min-h-[44px] py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl transition-colors"
+          className="w-1/2 min-h-[44px] py-2.5 px-4 bg-surface-muted hover:bg-surface-muted/80 text-ink font-bold text-xs rounded-xl transition-colors cursor-pointer"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-1/2 min-h-[44px] py-2.5 px-4 bg-teal-400 hover:bg-teal-500 disabled:opacity-60 text-slate-950 font-bold text-xs rounded-xl transition-colors shadow-md shadow-teal-400/20"
+          className="w-1/2 min-h-[44px] py-2.5 px-4 bg-accent hover:bg-accent-hover disabled:opacity-60 text-accent-ink font-bold text-xs rounded-xl transition-colors shadow-md shadow-teal-500/20 cursor-pointer"
         >
           {isSubmitting ? "Saving..." : isEdit ? "Save Changes" : "Create Habit"}
         </button>
@@ -623,47 +629,60 @@ export default function HabitFormDialog({
   serverError = "",
 }) {
   const isEdit = Boolean(habit);
+  const previousFocusRef = useRef(null);
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-teal-100/80 max-h-[90vh] overflow-y-auto focus:outline-none">
-          <div className="flex justify-between items-center mb-4">
-            <Dialog.Title className="text-xl font-extrabold text-slate-900">
-              {isEdit ? "Edit Habit" : "Add New Habit"}
-            </Dialog.Title>
-            <Dialog.Close asChild>
-              <button
-                type="button"
-                aria-label="Close dialog"
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
-              >
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </Dialog.Close>
-          </div>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        showCloseButton={false}
+        className="p-6 sm:p-8"
+        onOpenAutoFocus={() => {
+          if (document.activeElement instanceof HTMLElement) {
+            previousFocusRef.current = document.activeElement;
+          }
+        }}
+        onCloseAutoFocus={(e) => {
+          if (previousFocusRef.current && previousFocusRef.current.isConnected) {
+            e.preventDefault();
+            previousFocusRef.current.focus();
+            previousFocusRef.current = null;
+          }
+        }}
+      >
+        <div className="flex justify-between items-center mb-4">
+          <DialogTitle className="text-xl">
+            {isEdit ? "Edit Habit" : "Add New Habit"}
+          </DialogTitle>
+          <DialogClose asChild>
+            <button
+              type="button"
+              aria-label="Close dialog"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-ink-subtle hover:text-ink hover:bg-surface-muted transition-colors cursor-pointer"
+            >
+              <svg className="w-5 h-5" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </DialogClose>
+        </div>
 
-          <Dialog.Description className="text-xs text-slate-500 mb-5">
-            {isEdit
-              ? "Update the habit name or change its schedule."
-              : "Choose a name and schedule for your new habit."}
-          </Dialog.Description>
+        <DialogDescription className="mb-5">
+          {isEdit
+            ? "Update the habit name or change its schedule."
+            : "Choose a name and schedule for your new habit."}
+        </DialogDescription>
 
-          {open && (
-            <HabitFormBody
-              key={habit?._id || "new"}
-              habit={habit}
-              onSubmit={onSubmit}
-              onCancel={() => onOpenChange(false)}
-              isSubmitting={isSubmitting}
-              serverError={serverError}
-            />
-          )}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        {open && (
+          <HabitFormBody
+            key={habit?._id || "new"}
+            habit={habit}
+            onSubmit={onSubmit}
+            onCancel={() => onOpenChange(false)}
+            isSubmitting={isSubmitting}
+            serverError={serverError}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

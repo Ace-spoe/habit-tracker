@@ -1,6 +1,8 @@
-import { useId, useState } from "react";
+import { useContext, useId, useState } from "react";
+import { motion, MotionConfigContext, useReducedMotion } from "framer-motion";
 import CategoryIcon from "./CategoryIcon";
 import { getColorLabel } from "./categoryConstants";
+import { SkeletonCard } from "../../components/ui/Skeleton";
 import {
   canSkipHabit,
   formatPeriodProgressText,
@@ -46,7 +48,7 @@ const NoteIcon = () => (
 );
 
 const FlameIcon = () => (
-  <svg className="w-4 h-4 text-orange-500 fill-orange-500" aria-hidden="true" viewBox="0 0 24 24">
+  <svg className="w-4 h-4 text-warning fill-current" aria-hidden="true" viewBox="0 0 24 24">
     <path d="M12 23c-4.97 0-9-3.58-9-8 0-4.19 3.02-7.58 6.16-10.97C9.7 3.46 10.3 2.82 11 2c.38 1.13 1.05 2.21 2.02 3.18C14.75 6.91 17 8.84 17 12c0 .34-.03.67-.08 1-.39-1.25-1.34-2.25-2.58-2.71-1.32-.49-2.71.07-3.32 1.25-.42.82-.32 1.83.25 2.54.43.53 1.07.82 1.73.82.34 0 .68-.08 1-.24.78-.39 1.22-1.25 1.05-2.11C16.82 13.91 18 15.34 18 17c0 3.31-2.69 6-6 6z" />
   </svg>
 );
@@ -68,6 +70,10 @@ function HabitCard({
   onSkip,
   onOpenNote,
 }) {
+  const prefersReduced = useReducedMotion();
+  const motionConfig = useContext(MotionConfigContext);
+  const shouldReduceMotion =
+    Boolean(prefersReduced) || motionConfig?.reducedMotion === "always";
   const isCompletedToday = Boolean(item.doneToday);
   const isSkippedToday = Boolean(item.skippedToday);
   const showSkip = canSkipHabit(item) && !isCompletedToday && !isSkippedToday;
@@ -82,16 +88,16 @@ function HabitCard({
   return (
     <article
       style={item.color ? { borderTopColor: item.color, borderTopWidth: "3px" } : undefined}
-      className="bg-white rounded-2xl p-5 shadow-lg shadow-teal-900/5 border border-slate-100/80 hover:border-teal-200 transition-colors flex flex-col justify-between gap-4"
+      className="bg-surface rounded-2xl p-5 shadow-lg shadow-teal-900/5 border border-line hover:border-accent-line transition-colors flex flex-col justify-between gap-4"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1.5 flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide text-teal-800 bg-teal-50 border border-teal-200/80">
+            <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide text-accent-text bg-accent-soft border border-accent-line">
               {scheduleLabel}
             </span>
             {(item.category || colorLabel) && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-slate-700 bg-slate-50 border border-slate-200">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-ink-muted bg-surface-muted border border-line">
                 {item.color && (
                   <span
                     aria-hidden="true"
@@ -104,13 +110,13 @@ function HabitCard({
               </span>
             )}
             {isSkippedToday && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-warning bg-warning-soft border border-warning-line">
                 <SkipIcon />
                 Skipped today
               </span>
             )}
             {sectionKey === "notToday" && (
-              <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200">
+              <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-ink-muted bg-surface-muted border border-line">
                 {targetMet ? "Target met" : "Not scheduled today"}
               </span>
             )}
@@ -119,12 +125,12 @@ function HabitCard({
           <button
             type="button"
             onClick={() => onSelect(item._id)}
-            className="text-left min-h-[24px] text-base font-bold text-slate-900 hover:text-teal-700 transition-colors line-clamp-1 focus:outline-none focus:underline"
+            className="text-left min-h-[24px] text-base font-bold text-ink hover:text-accent-text transition-colors line-clamp-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 cursor-pointer"
           >
             {item.name}
           </button>
           {item.minVersion && (
-            <p className="text-xs text-slate-500 line-clamp-1">
+            <p className="text-xs text-ink-subtle line-clamp-1">
               Min: {item.minVersion}
             </p>
           )}
@@ -136,7 +142,7 @@ function HabitCard({
             onClick={() => onEdit(item)}
             aria-label={`Edit ${item.name}`}
             title={`Edit ${item.name}`}
-            className="min-w-[36px] min-h-[36px] p-2 flex items-center justify-center text-slate-500 hover:text-teal-700 hover:bg-slate-100 rounded-lg transition-colors"
+            className="min-w-[36px] min-h-[36px] p-2 flex items-center justify-center text-ink-subtle hover:text-accent-text hover:bg-surface-muted rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
           >
             <PencilIcon />
           </button>
@@ -146,7 +152,7 @@ function HabitCard({
               onClick={() => onArchive(item)}
               aria-label={`Archive ${item.name}`}
               title={`Archive ${item.name}`}
-              className="min-w-[36px] min-h-[36px] p-2 flex items-center justify-center text-slate-500 hover:text-amber-700 hover:bg-amber-50 rounded-lg transition-colors"
+              className="min-w-[36px] min-h-[36px] p-2 flex items-center justify-center text-ink-subtle hover:text-warning hover:bg-warning-soft rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
             >
               <ArchiveIcon />
             </button>
@@ -156,35 +162,47 @@ function HabitCard({
             onClick={() => onDelete(item._id)}
             aria-label={`Delete ${item.name}`}
             title={`Delete ${item.name}`}
-            className="min-w-[36px] min-h-[36px] p-2 flex items-center justify-center text-slate-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors"
+            className="min-w-[36px] min-h-[36px] p-2 flex items-center justify-center text-ink-subtle hover:text-danger hover:bg-danger-soft rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
           >
             <TrashIcon />
           </button>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-ink-muted bg-surface-muted/70 p-2.5 rounded-xl border border-line">
         <span className="inline-flex items-center gap-1.5">
           <FlameIcon />
           <span>{streakText}</span>
         </span>
         {progressText && (
-          <span className="text-[11px] font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200/70">
+          <span className="text-[11px] font-bold text-accent-text bg-accent-soft px-2 py-0.5 rounded-md border border-accent-line">
             {progressText}
           </span>
         )}
       </div>
 
       <div className="flex items-center gap-2">
-        <button
+        <motion.button
           type="button"
           onClick={() => onToggleComplete(item)}
+          data-reduced-motion={shouldReduceMotion ? "true" : "false"}
+          whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+          animate={
+            shouldReduceMotion
+              ? { scale: 1 }
+              : { scale: isCompletedToday ? [1, 1.03, 1] : 1 }
+          }
+          transition={
+            shouldReduceMotion
+              ? { duration: 0 }
+              : { duration: 0.22, ease: "easeOut" }
+          }
           className={`flex-1 min-h-[44px] py-2.5 px-4 rounded-xl font-bold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer ${
             isCompletedToday
-              ? "bg-teal-50 text-teal-800 border border-teal-300 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300"
+              ? "bg-accent-soft text-accent-text border border-accent-line hover:bg-danger-soft hover:text-danger hover:border-danger-line"
               : isSkippedToday
-              ? "bg-amber-50 text-amber-900 border border-amber-300 hover:bg-slate-100"
-              : "bg-teal-400 hover:bg-teal-500 text-slate-950 shadow-sm"
+              ? "bg-warning-soft text-warning border border-warning-line hover:bg-surface-muted"
+              : "bg-accent hover:bg-accent-hover text-accent-ink shadow-sm"
           }`}
         >
           {isCompletedToday ? (
@@ -200,14 +218,14 @@ function HabitCard({
           ) : (
             <span>Complete Today</span>
           )}
-        </button>
+        </motion.button>
 
         {showSkip && (
           <button
             type="button"
             onClick={() => onSkip(item)}
             aria-label={`Skip ${item.name} today`}
-            className="min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 text-slate-700 hover:text-amber-900 font-semibold text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-3.5 py-2.5 rounded-xl border border-line bg-surface-muted/70 hover:bg-warning-soft hover:border-warning-line text-ink-muted hover:text-warning font-semibold text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
             <SkipIcon />
             <span>Skip</span>
@@ -219,7 +237,7 @@ function HabitCard({
             type="button"
             onClick={() => onOpenNote(item)}
             aria-label={`Add or edit note for ${item.name}`}
-            className="min-h-[44px] px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 text-slate-700 hover:text-teal-900 font-semibold text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface-muted/70 hover:bg-accent-soft hover:border-accent-line text-ink-muted hover:text-accent-text font-semibold text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
             <NoteIcon />
             <span>Note</span>
@@ -232,6 +250,7 @@ function HabitCard({
 
 export default function TodayView({
   habits,
+  loading = false,
   todayDateKey,
   onQuickAdd,
   isQuickAdding = false,
@@ -245,8 +264,25 @@ export default function TodayView({
 }) {
   const [quickName, setQuickName] = useState("");
   const [quickError, setQuickError] = useState("");
+  const [announcement, setAnnouncement] = useState("");
   const quickInputId = useId();
   const quickErrorId = useId();
+
+  function handleToggleComplete(item) {
+    if (item.doneToday) {
+      setAnnouncement(`Undid completion for ${item.name}`);
+    } else if (item.skippedToday) {
+      setAnnouncement(`Undid skip for ${item.name}`);
+    } else {
+      setAnnouncement(`Marked ${item.name} as done`);
+    }
+    onToggleComplete(item);
+  }
+
+  function handleSkip(item) {
+    setAnnouncement(`Skipped ${item.name} for today`);
+    onSkipHabit(item);
+  }
 
   const { dueToday, done, notToday } = groupHabitsForToday(habits, todayDateKey);
 
@@ -264,6 +300,16 @@ export default function TodayView({
     } catch (error) {
       setQuickError(error?.message || "Failed to add habit");
     }
+  }
+
+  if (loading) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" role="status" aria-label="Loading habits">
+        <SkeletonCard />
+        <SkeletonCard />
+        <SkeletonCard />
+      </div>
+    );
   }
 
   const sections = [
@@ -292,11 +338,14 @@ export default function TodayView({
 
   return (
     <div className="space-y-8">
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {announcement}
+      </div>
       {/* Quick Add */}
       <form
         onSubmit={handleQuickAddSubmit}
         noValidate
-        className="bg-white rounded-2xl p-4 shadow-sm border border-teal-100/80"
+        className="bg-surface rounded-2xl p-4 shadow-sm border border-line"
       >
         <div className="flex flex-col sm:flex-row gap-2.5">
           <div className="flex-1">
@@ -314,20 +363,20 @@ export default function TodayView({
                 setQuickName(e.target.value);
                 if (quickError) setQuickError("");
               }}
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface-muted/60 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent"
             />
           </div>
           <button
             type="submit"
             disabled={isQuickAdding}
-            className="min-h-[44px] px-5 py-2.5 bg-teal-400 hover:bg-teal-500 disabled:opacity-60 text-slate-950 font-bold text-xs rounded-xl transition-colors inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+            className="min-h-[44px] px-5 py-2.5 bg-accent hover:bg-accent-hover disabled:opacity-60 text-accent-ink font-bold text-xs rounded-xl transition-colors inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
           >
             <PlusIcon />
             <span>{isQuickAdding ? "Adding..." : "Quick Add"}</span>
           </button>
         </div>
         {quickError && (
-          <p id={quickErrorId} role="alert" className="mt-2 text-xs font-medium text-rose-600">
+          <p id={quickErrorId} role="alert" className="mt-2 text-xs font-medium text-danger">
             {quickError}
           </p>
         )}
@@ -343,17 +392,17 @@ export default function TodayView({
           <div className="flex items-center justify-between">
             <h2
               id={section.headingId}
-              className="text-sm font-extrabold uppercase tracking-wider text-slate-700"
+              className="text-sm font-extrabold uppercase tracking-wider text-ink-muted"
             >
               {section.title}
             </h2>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-surface text-ink-muted border border-line">
               {section.items.length}
             </span>
           </div>
 
           {section.items.length === 0 ? (
-            <p className="text-xs text-slate-500 bg-white/70 rounded-xl px-4 py-3 border border-slate-100">
+            <p className="text-xs text-ink-subtle bg-surface/80 rounded-xl px-4 py-3 border border-line">
               {section.emptyText}
             </p>
           ) : (
@@ -367,8 +416,8 @@ export default function TodayView({
                   onEdit={onEditHabit}
                   onArchive={onArchiveHabit}
                   onDelete={onDeleteHabit}
-                  onToggleComplete={onToggleComplete}
-                  onSkip={onSkipHabit}
+                  onToggleComplete={handleToggleComplete}
+                  onSkip={handleSkip}
                   onOpenNote={onOpenNote}
                 />
               ))}

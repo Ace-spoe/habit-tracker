@@ -10,6 +10,22 @@
     <meta name="apple-mobile-web-app-title" content="HabitFlow" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <title>Habit Flow</title>
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem("habitflow-theme");
+          var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var isDark = stored === "dark" || ((stored === "system" || !stored) && prefersDark);
+          if (isDark) {
+            document.documentElement.classList.add("dark");
+            document.documentElement.style.colorScheme = "dark";
+          } else {
+            document.documentElement.classList.remove("dark");
+            document.documentElement.style.colorScheme = "light";
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

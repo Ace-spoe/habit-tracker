@@ -1,5 +1,11 @@
-import { useId, useState } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
+import { useId, useRef, useState } from "react";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "../../components/ui/Dialog";
 import { formatDateKeyLabel } from "../../lib/dateKey";
 
 const MAX_NOTE_LENGTH = 500;
@@ -45,28 +51,28 @@ function NoteDialogBody({
       {serverError && (
         <div
           role="alert"
-          className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"
+          className="p-3 rounded-xl bg-danger-soft border border-danger-line text-danger text-xs font-medium"
         >
           {serverError}
         </div>
       )}
 
-      <div className="bg-slate-50 rounded-xl px-3.5 py-2.5 border border-slate-100 text-xs text-slate-600 flex items-center justify-between gap-2">
-        <span className="font-semibold text-slate-800 truncate">{habitName}</span>
-        <span className="font-medium text-slate-500 shrink-0">
+      <div className="bg-surface-muted/70 rounded-xl px-3.5 py-2.5 border border-line text-xs text-ink-muted flex items-center justify-between gap-2">
+        <span className="font-semibold text-ink truncate">{habitName}</span>
+        <span className="font-medium text-ink-subtle shrink-0">
           {formatDateKeyLabel(dateKey)}
         </span>
       </div>
 
       {canSkip && (
         <fieldset className="space-y-1.5">
-          <legend className="text-xs font-semibold text-slate-700">Status</legend>
+          <legend className="text-xs font-semibold text-ink-muted">Status</legend>
           <div className="grid grid-cols-2 gap-2">
             <label
-              className={`flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
+              className={`flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-focus-ring focus-within:ring-offset-1 ${
                 status === "done"
-                  ? "bg-teal-50 border-teal-500 text-teal-900"
-                  : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+                  ? "bg-accent-soft border-accent-line text-accent-text"
+                  : "bg-surface-muted/70 border-line text-ink-muted hover:bg-surface-muted"
               }`}
             >
               <input
@@ -81,10 +87,10 @@ function NoteDialogBody({
             </label>
 
             <label
-              className={`flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
+              className={`flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-focus-ring focus-within:ring-offset-1 ${
                 status === "skipped"
-                  ? "bg-amber-50 border-amber-500 text-amber-900"
-                  : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+                  ? "bg-warning-soft border-warning-line text-warning"
+                  : "bg-surface-muted/70 border-line text-ink-muted hover:bg-surface-muted"
               }`}
             >
               <input
@@ -105,13 +111,13 @@ function NoteDialogBody({
         <div className="flex items-center justify-between mb-1.5">
           <label
             htmlFor={noteInputId}
-            className="block text-xs font-semibold text-slate-700"
+            className="block text-xs font-semibold text-ink-muted"
           >
             Note
           </label>
           <span
             className={`text-[11px] font-medium ${
-              remaining < 0 ? "text-rose-600" : "text-slate-400"
+              remaining < 0 ? "text-danger" : "text-ink-subtle"
             }`}
           >
             {note.length}/{MAX_NOTE_LENGTH}
@@ -128,13 +134,13 @@ function NoteDialogBody({
             setNote(e.target.value);
             if (error) setError("");
           }}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors resize-y"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface-muted/60 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-colors resize-y"
         />
         {error && (
           <p
             id={noteErrorId}
             role="alert"
-            className="mt-1.5 text-xs font-medium text-rose-600"
+            className="mt-1.5 text-xs font-medium text-danger"
           >
             {error}
           </p>
@@ -145,14 +151,14 @@ function NoteDialogBody({
         <button
           type="button"
           onClick={onCancel}
-          className="w-1/2 min-h-[44px] py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+          className="w-1/2 min-h-[44px] py-2.5 px-4 bg-surface-muted hover:bg-surface-muted/80 text-ink font-bold text-xs rounded-xl transition-colors cursor-pointer"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-1/2 min-h-[44px] py-2.5 px-4 bg-teal-400 hover:bg-teal-500 disabled:opacity-60 text-slate-950 font-bold text-xs rounded-xl transition-colors shadow-md shadow-teal-400/20 cursor-pointer"
+          className="w-1/2 min-h-[44px] py-2.5 px-4 bg-accent hover:bg-accent-hover disabled:opacity-60 text-accent-ink font-bold text-xs rounded-xl transition-colors shadow-md shadow-teal-500/20 cursor-pointer"
         >
           {isSubmitting ? "Saving..." : "Save Note"}
         </button>
@@ -173,59 +179,71 @@ export default function NoteDialog({
   isSubmitting = false,
   serverError = "",
 }) {
+  const previousFocusRef = useRef(null);
+
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[60] bg-slate-950/40 backdrop-blur-sm" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-[60] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-teal-100/80 max-h-[90vh] overflow-y-auto focus:outline-none">
-          <div className="flex justify-between items-center mb-3">
-            <Dialog.Title className="text-lg font-extrabold text-slate-900">
-              Check-in Note
-            </Dialog.Title>
-            <Dialog.Close asChild>
-              <button
-                type="button"
-                aria-label="Close dialog"
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        showCloseButton={false}
+        className="z-[60] p-6 sm:p-7"
+        onOpenAutoFocus={() => {
+          if (document.activeElement instanceof HTMLElement) {
+            previousFocusRef.current = document.activeElement;
+          }
+        }}
+        onCloseAutoFocus={(e) => {
+          if (previousFocusRef.current && previousFocusRef.current.isConnected) {
+            e.preventDefault();
+            previousFocusRef.current.focus();
+            previousFocusRef.current = null;
+          }
+        }}
+      >
+        <div className="flex justify-between items-center mb-3">
+          <DialogTitle>Check-in Note</DialogTitle>
+          <DialogClose asChild>
+            <button
+              type="button"
+              aria-label="Close dialog"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-ink-subtle hover:text-ink hover:bg-surface-muted transition-colors cursor-pointer"
+            >
+              <svg
+                className="w-5 h-5"
+                aria-hidden="true"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
               >
-                <svg
-                  className="w-5 h-5"
-                  aria-hidden="true"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
-            </Dialog.Close>
-          </div>
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
+          </DialogClose>
+        </div>
 
-          <Dialog.Description className="text-xs text-slate-500 mb-4">
-            Attach or edit a note for this check-in.
-          </Dialog.Description>
+        <DialogDescription className="mb-4">
+          Attach or edit a note for this check-in.
+        </DialogDescription>
 
-          {open && (
-            <NoteDialogBody
-              key={`${dateKey}-${initialStatus}-${initialNote}`}
-              habitName={habitName}
-              dateKey={dateKey}
-              initialStatus={initialStatus}
-              initialNote={initialNote}
-              canSkip={canSkip}
-              onSubmit={onSubmit}
-              onCancel={() => onOpenChange(false)}
-              isSubmitting={isSubmitting}
-              serverError={serverError}
-            />
-          )}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        {open && (
+          <NoteDialogBody
+            key={`${dateKey}-${initialStatus}-${initialNote}`}
+            habitName={habitName}
+            dateKey={dateKey}
+            initialStatus={initialStatus}
+            initialNote={initialNote}
+            canSkip={canSkip}
+            onSubmit={onSubmit}
+            onCancel={() => onOpenChange(false)}
+            isSubmitting={isSubmitting}
+            serverError={serverError}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

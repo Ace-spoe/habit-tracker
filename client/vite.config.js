@@ -2,9 +2,10 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { visualizer } from "rollup-plugin-visualizer";
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     tailwindcss(),
@@ -47,7 +48,14 @@ export default defineConfig({
         ],
       },
     }),
-  ],
+    mode === "analyze" &&
+      visualizer({
+        filename: "dist/stats.html",
+        gzipSize: true,
+        brotliSize: true,
+        template: "treemap",
+      }),
+  ].filter(Boolean),
   server: {
     proxy: {
       "/api": "http://localhost:3000",
@@ -58,4 +66,4 @@ export default defineConfig({
     setupFiles: "./src/test/setup.js",
     testTimeout: 15000,
   },
-});
+}));

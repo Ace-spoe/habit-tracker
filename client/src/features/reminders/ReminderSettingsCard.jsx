@@ -129,10 +129,10 @@ export default function ReminderSettingsCard() {
   }
 
   return (
-    <div className="bg-slate-50/70 rounded-2xl p-6 sm:p-8 border border-slate-100 shadow-sm">
+    <div className="bg-surface-muted/50 rounded-2xl p-6 sm:p-8 border border-line shadow-sm">
       <div className="mb-6">
-        <h2 className="text-lg font-bold text-slate-900">Reminders</h2>
-        <p className="text-xs text-slate-500">
+        <h2 className="text-lg font-bold text-ink">Reminders</h2>
+        <p className="text-xs text-ink-subtle">
           Manage gentle nudges, quiet hours, and push notifications on this device.
         </p>
       </div>
@@ -140,7 +140,7 @@ export default function ReminderSettingsCard() {
       {errorMessage && (
         <div
           role="alert"
-          className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"
+          className="mb-4 p-3 rounded-xl bg-danger-soft border border-danger-line text-danger text-xs font-medium"
         >
           {errorMessage}
         </div>
@@ -149,26 +149,26 @@ export default function ReminderSettingsCard() {
       {statusMessage && (
         <div
           role="status"
-          className="mb-4 p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium"
+          className="mb-4 p-3 rounded-xl bg-accent-soft border border-accent-line text-accent-text text-xs font-medium"
         >
           {statusMessage}
         </div>
       )}
 
-      <div className="mb-6 p-4 rounded-xl bg-white border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 max-w-xl">
+      <div className="mb-6 p-4 rounded-xl bg-surface border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3 max-w-xl">
         <div>
-          <p className="text-xs font-bold text-slate-900">Device push notifications</p>
-          <p className="text-xs text-slate-500 mt-0.5">{pushStatusLabel}</p>
+          <p className="text-xs font-bold text-ink">Device push notifications</p>
+          <p className="text-xs text-ink-subtle mt-0.5">{pushStatusLabel}</p>
         </div>
         {pushSupported && permission !== "denied" && (
           <button
             type="button"
             onClick={handleTogglePush}
             disabled={pushLoading}
-            className={`min-h-[44px] px-4 py-2 rounded-xl font-bold text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 motion-reduce:transition-none cursor-pointer disabled:opacity-50 ${
+            className={`min-h-[44px] px-4 py-2 rounded-xl font-bold text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none cursor-pointer disabled:opacity-50 ${
               isSubscribed
-                ? "bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200"
-                : "bg-teal-400 hover:bg-teal-500 text-slate-950 shadow-sm"
+                ? "bg-surface-muted hover:bg-surface-muted/80 text-ink border border-line"
+                : "bg-accent hover:bg-accent-hover text-accent-ink shadow-sm"
             }`}
           >
             {pushLoading
@@ -183,13 +183,13 @@ export default function ReminderSettingsCard() {
       <form onSubmit={handleSaveSettings} className="space-y-4 max-w-xl">
         <label
           htmlFor={pausedId}
-          className="flex items-center justify-between gap-3 min-h-[44px] p-3.5 rounded-xl bg-white border border-slate-200/80 cursor-pointer"
+          className="flex items-center justify-between gap-3 min-h-[44px] p-3.5 rounded-xl bg-surface border border-line cursor-pointer"
         >
           <span>
-            <span className="block text-xs font-bold text-slate-900">
+            <span className="block text-xs font-bold text-ink">
               Pause all reminders
             </span>
-            <span className="block text-[11px] text-slate-500">
+            <span className="block text-[11px] text-ink-subtle">
               Take a break anytime without changing individual habit schedules
             </span>
           </span>
@@ -202,16 +202,16 @@ export default function ReminderSettingsCard() {
           />
         </label>
 
-        <div className="p-3.5 rounded-xl bg-white border border-slate-200/80 space-y-3">
+        <div className="p-3.5 rounded-xl bg-surface border border-line space-y-3">
           <label
             htmlFor={quietId}
             className="flex items-center justify-between gap-3 min-h-[44px] cursor-pointer"
           >
             <span>
-              <span className="block text-xs font-bold text-slate-900">
+              <span className="block text-xs font-bold text-ink">
                 Quiet hours
               </span>
-              <span className="block text-[11px] text-slate-500">
+              <span className="block text-[11px] text-ink-subtle">
                 Hold reminder notifications during your rest window
               </span>
             </span>
@@ -228,7 +228,7 @@ export default function ReminderSettingsCard() {
             <div>
               <label
                 htmlFor={quietStartId}
-                className="block text-xs font-semibold text-slate-700 mb-1"
+                className="block text-xs font-semibold text-ink-muted mb-1"
               >
                 Quiet hours start
               </label>
@@ -238,14 +238,14 @@ export default function ReminderSettingsCard() {
                 value={quietStart}
                 onChange={(e) => setDraftQuietStart(e.target.value)}
                 disabled={!quietEnabled}
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:opacity-50"
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-line text-sm text-ink bg-surface-muted/60 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50"
               />
             </div>
 
             <div>
               <label
                 htmlFor={quietEndId}
-                className="block text-xs font-semibold text-slate-700 mb-1"
+                className="block text-xs font-semibold text-ink-muted mb-1"
               >
                 Quiet hours end
               </label>
@@ -255,7 +255,7 @@ export default function ReminderSettingsCard() {
                 value={quietEnd}
                 onChange={(e) => setDraftQuietEnd(e.target.value)}
                 disabled={!quietEnabled}
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:opacity-50"
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-line text-sm text-ink bg-surface-muted/60 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50"
               />
             </div>
           </div>
@@ -265,7 +265,7 @@ export default function ReminderSettingsCard() {
           <button
             type="submit"
             disabled={saving}
-            className="min-h-[44px] px-6 py-3 bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-sm rounded-xl transition-colors shadow-md shadow-teal-400/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 motion-reduce:transition-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="min-h-[44px] px-6 py-3 bg-accent hover:bg-accent-hover text-accent-ink font-bold text-sm rounded-xl transition-colors shadow-md shadow-teal-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {saving ? "Saving..." : "Save reminder settings"}
           </button>

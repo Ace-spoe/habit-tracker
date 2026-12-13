@@ -63,17 +63,17 @@ export default function SyncStatusChip() {
   const config = {
     synced: {
       label: "Synced",
-      classes: "bg-emerald-50 text-emerald-800 border-emerald-200",
+      classes: "bg-success-soft text-success border-success-line",
       icon: <SyncedIcon />,
     },
     syncing: {
       label: `Syncing${pendingSuffix}`,
-      classes: "bg-amber-50 text-amber-800 border-amber-200",
+      classes: "bg-warning-soft text-warning border-warning-line",
       icon: <SyncingIcon />,
     },
     offline: {
       label: `Offline${pendingSuffix}`,
-      classes: "bg-slate-100 text-slate-700 border-slate-300",
+      classes: "bg-surface-muted text-ink-muted border-line-strong",
       icon: <OfflineIcon />,
     },
   }[state];
