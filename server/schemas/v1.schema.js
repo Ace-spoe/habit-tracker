@@ -113,6 +113,20 @@ const habitIdParamV1Schema = {
   })
 }
 
+const restartSmallerV1Schema = {
+  params: z.object({
+    id: objectIdSchema
+  }),
+  body: z
+    .object({
+      minVersion: optionalTrimmedString(120),
+      name: z.string().trim().min(2, 'Habit name must be at least 2 characters').max(100).optional(),
+      schedule: scheduleSchema.optional(),
+      dismissOnly: z.boolean().optional()
+    })
+    .default({})
+}
+
 const upsertCompletionV1Schema = {
   params: z.object({
     id: objectIdSchema,
@@ -174,6 +188,7 @@ module.exports = {
   createHabitV1Schema,
   updateHabitV1Schema,
   habitIdParamV1Schema,
+  restartSmallerV1Schema,
   upsertCompletionV1Schema,
   deleteCompletionV1Schema,
   getCompletionsRangeV1Schema,

@@ -7,6 +7,7 @@ import NoteDialog from "../features/habits/NoteDialog";
 import TodayView from "../features/habits/TodayView";
 import OnboardingFlow from "../features/onboarding/OnboardingFlow";
 import PushPermissionPrompt from "../features/reminders/PushPermissionPrompt";
+import ComebackBanner from "../features/retention/ComebackBanner";
 import CategoryIcon from "../features/habits/CategoryIcon";
 import { SkeletonCard } from "../components/ui/Skeleton";
 import EmptyState from "../components/ui/EmptyState";
@@ -443,6 +444,9 @@ const Dashboard = () => {
         )}
 
         {/* Onboarding or Filter/Archived Empty State */}
+        {!loading && !showArchived && habits.length > 0 && (
+          <ComebackBanner habits={habits} />
+        )}
         {!loading && habits.length === 0 && !debouncedSearch && !category && !showArchived && (
           <OnboardingFlow
             onCreateHabit={handleOnboardingCreate}

@@ -29,6 +29,7 @@ const hhmmSchema = z
 
 const reminderSettingsSchema = z.object({
   pausedAll: z.boolean().optional(),
+  gentlePushEnabled: z.boolean().optional(),
   quietHours: z.object({
     enabled: z.boolean().optional(),
     start: hhmmSchema.optional(),
@@ -39,10 +40,14 @@ const reminderSettingsSchema = z.object({
 const updateProfileSchema = {
   body: z.object({
     timezone: timezoneSchema.optional(),
-    reminderSettings: reminderSettingsSchema.optional()
+    reminderSettings: reminderSettingsSchema.optional(),
+    weeklyDigestEnabled: z.boolean().optional()
   }).refine(
-    (data) => data.timezone !== undefined || data.reminderSettings !== undefined,
-    { message: 'At least one field (timezone or reminderSettings) must be provided' }
+    (data) =>
+      data.timezone !== undefined ||
+      data.reminderSettings !== undefined ||
+      data.weeklyDigestEnabled !== undefined,
+    { message: 'At least one field (timezone, reminderSettings, or weeklyDigestEnabled) must be provided' }
   )
 }
 

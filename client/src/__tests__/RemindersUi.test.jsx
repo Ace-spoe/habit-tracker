@@ -219,10 +219,82 @@ describe("T-16 Reminders UI", () => {
         expect(patchedBody).toEqual({
           reminderSettings: {
             pausedAll: true,
+            gentlePushEnabled: true,
             quietHours: {
               enabled: true,
               start: "21:30",
               end: "08:00",
+            },
+          },
+        });
+      });
+    });
+
+    test("toggles gentlePushEnabled and persists via PATCH /api/v1/user/profile", async () => {
+      mockPushEnvironment({ permission: "default" });
+      let patchedBody = null;
+
+      server.use(
+        http.get("*/api/v1/auth/me", () => {
+          return HttpResponse.json({
+            success: true,
+            userData: {
+              _id: "user-1",
+              username: "alice",
+              email: "alice@example.com",
+              timezone: "UTC",
+              reminderSettings: {
+                pausedAll: false,
+                gentlePushEnabled: true,
+                quietHours: { enabled: false, start: "22:00", end: "07:00" },
+              },
+            },
+          });
+        }),
+        http.patch("*/api/v1/user/profile", async ({ request }) => {
+          patchedBody = await request.json();
+          return HttpResponse.json({
+            success: true,
+            message: "Profile updated successfully",
+            userData: {
+              _id: "user-1",
+              username: "alice",
+              email: "alice@example.com",
+              timezone: "UTC",
+              reminderSettings: patchedBody.reminderSettings,
+            },
+          });
+        })
+      );
+
+      const user = userEvent.setup();
+      render(
+        <MemoryRouter>
+          <AuthProvider>
+            <ReminderSettingsCard />
+          </AuthProvider>
+        </MemoryRouter>
+      );
+
+      const gentlePushToggle = await screen.findByRole("checkbox", {
+        name: /gentle comeback nudges/i,
+      });
+      expect(gentlePushToggle).toBeChecked();
+
+      await user.click(gentlePushToggle);
+      expect(gentlePushToggle).not.toBeChecked();
+
+      await user.click(screen.getByRole("button", { name: /save reminder settings/i }));
+
+      await waitFor(() => {
+        expect(patchedBody).toEqual({
+          reminderSettings: {
+            pausedAll: false,
+            gentlePushEnabled: false,
+            quietHours: {
+              enabled: false,
+              start: "22:00",
+              end: "07:00",
             },
           },
         });

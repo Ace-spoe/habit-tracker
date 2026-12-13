@@ -66,6 +66,10 @@ const habitSchema = new mongoose.Schema({
     trim: true,
     maxlength: 120
   },
+  comebackDismissedDateKey: {
+    type: String,
+    trim: true
+  },
   reminder: {
     type: reminderSchema,
     default: undefined

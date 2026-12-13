@@ -13,11 +13,14 @@ export default function ReminderSettingsCard() {
   const { user, updateUser } = useAuth();
 
   const [draftPausedAll, setDraftPausedAll] = useState(null);
+  const [draftGentlePushEnabled, setDraftGentlePushEnabled] = useState(null);
   const [draftQuietEnabled, setDraftQuietEnabled] = useState(null);
   const [draftQuietStart, setDraftQuietStart] = useState(null);
   const [draftQuietEnd, setDraftQuietEnd] = useState(null);
 
   const pausedAll = draftPausedAll ?? Boolean(user?.reminderSettings?.pausedAll);
+  const gentlePushEnabled =
+    draftGentlePushEnabled ?? (user?.reminderSettings?.gentlePushEnabled ?? true);
   const quietEnabled =
     draftQuietEnabled ?? Boolean(user?.reminderSettings?.quietHours?.enabled);
   const quietStart =
@@ -32,6 +35,7 @@ export default function ReminderSettingsCard() {
   const [errorMessage, setErrorMessage] = useState("");
 
   const pausedId = useId();
+  const gentlePushId = useId();
   const quietId = useId();
   const quietStartId = useId();
   const quietEndId = useId();
@@ -95,6 +99,7 @@ export default function ReminderSettingsCard() {
     try {
       const nextSettings = {
         pausedAll,
+        gentlePushEnabled,
         quietHours: {
           enabled: quietEnabled,
           start: quietStart,
@@ -108,6 +113,7 @@ export default function ReminderSettingsCard() {
         reminderSettings: response.userData?.reminderSettings || nextSettings,
       });
       setDraftPausedAll(null);
+      setDraftGentlePushEnabled(null);
       setDraftQuietEnabled(null);
       setDraftQuietStart(null);
       setDraftQuietEnd(null);
@@ -198,6 +204,27 @@ export default function ReminderSettingsCard() {
             type="checkbox"
             checked={pausedAll}
             onChange={(e) => setDraftPausedAll(e.target.checked)}
+            className="w-5 h-5 accent-teal-600 cursor-pointer"
+          />
+        </label>
+
+        <label
+          htmlFor={gentlePushId}
+          className="flex items-center justify-between gap-3 min-h-[44px] p-3.5 rounded-xl bg-surface border border-line cursor-pointer"
+        >
+          <span>
+            <span className="block text-xs font-bold text-ink">
+              Gentle comeback nudges
+            </span>
+            <span className="block text-[11px] text-ink-subtle">
+              At most one gentle nudge per day when a habit slips — never guilt-tripping.
+            </span>
+          </span>
+          <input
+            id={gentlePushId}
+            type="checkbox"
+            checked={gentlePushEnabled}
+            onChange={(e) => setDraftGentlePushEnabled(e.target.checked)}
             className="w-5 h-5 accent-teal-600 cursor-pointer"
           />
         </label>

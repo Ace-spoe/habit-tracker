@@ -19,6 +19,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-query-persist-client": "^5.108.7",
+    "cmdk": "^1.1.1",
     "framer-motion": "^13.1.0",
     "idb-keyval": "^6.3.0",
     "react": "^19.2.8",

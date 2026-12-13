@@ -6,6 +6,7 @@ const {
   createHabitV1Schema,
   updateHabitV1Schema,
   habitIdParamV1Schema,
+  restartSmallerV1Schema,
   upsertCompletionV1Schema,
   deleteCompletionV1Schema,
   getCompletionsRangeV1Schema
@@ -14,7 +15,8 @@ const {
   getHabits,
   createHabit,
   updateHabit,
-  deleteHabit
+  deleteHabit,
+  restartSmaller
 } = require('../../controllers/v1/habits-controller')
 const {
   upsertCompletion,
@@ -29,6 +31,7 @@ habitsRouter.use(authmiddleware)
 habitsRouter.get('/', validate(getHabitsV1Schema), getHabits)
 habitsRouter.post('/', validate(createHabitV1Schema), createHabit)
 habitsRouter.put('/:id', validate(updateHabitV1Schema), updateHabit)
+habitsRouter.post('/:id/restart-smaller', validate(restartSmallerV1Schema), restartSmaller)
 habitsRouter.delete('/:id', validate(habitIdParamV1Schema), deleteHabit)
 
 habitsRouter.get('/:id/completions', validate(getCompletionsRangeV1Schema), getCompletions)
