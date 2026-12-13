@@ -1,0 +1,1243 @@
+openapi: 3.1.0
+info:
+  title: HabitFlow API
+  version: 1.0.0
+  description: >
+    HabitFlow REST API (v1). All /api/v1/* routes validate inputs with Zod and
+    return errors in the standard { error: { code, message, details? } } envelope.
+    Authenticated endpoints use an HttpOnly SameSite=Lax JWT cookie (authToken)
+    or a Bearer token.
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+  - url: /
+    description: Same-origin Vercel rewrite proxy
+
+tags:
+  - name: System
+  - name: Internal
+  - name: Auth
+  - name: Habits
+  - name: Completions
+  - name: User
+  - name: Stats
+  - name: Account
+  - name: Push
+  - name: Calendar
+  - name: AI
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: authToken
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    cronSecretHeader:
+      type: apiKey
+      in: header
+      name: x-cron-secret
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+              example: Invalid request payload
+            details:
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+
+    DateKey:
+      type: string
+      pattern: '^\d{4}-\d{2}-\d{2}$'
+      description: Calendar date in the user's IANA timezone (YYYY-MM-DD)
+      example: '2026-12-13'
+
+    ScheduleDaily:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          const: daily
+
+    ScheduleWeekdays:
+      type: object
+      required: [type, days]
+      properties:
+        type:
+          type: string
+          const: weekdays
+        days:
+          type: array
+          minItems: 1
+          maxItems: 7
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+          description: ISO 8601 weekdays (1 = Monday .. 7 = Sunday)
+
+    ScheduleTimesPerWeek:
+      type: object
+      required: [type, target]
+      properties:
+        type:
+          type: string
+          const: timesPerWeek
+        target:
+          type: integer
+          minimum: 1
+          maximum: 7
+
+    ScheduleTimesPerMonth:
+      type: object
+      required: [type, target]
+      properties:
+        type:
+          type: string
+          const: timesPerMonth
+        target:
+          type: integer
+          minimum: 1
+          maximum: 31
+
+    Schedule:
+      oneOf:
+        - $ref: '#/components/schemas/ScheduleDaily'
+        - $ref: '#/components/schemas/ScheduleWeekdays'
+        - $ref: '#/components/schemas/ScheduleTimesPerWeek'
+        - $ref: '#/components/schemas/ScheduleTimesPerMonth'
+
+    ReminderConfig:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+        time:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          example: '07:30'
+        weekdays:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+
+    ReminderSettings:
+      type: object
+      properties:
+        pausedAll:
+          type: boolean
+        gentlePushEnabled:
+          type: boolean
+        quietHours:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+            start:
+              type: string
+              pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+              example: '22:00'
+            end:
+              type: string
+              pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+              example: '07:00'
+
+    User:
+      type: object
+      properties:
+        _id:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        timezone:
+          type: string
+          example: America/New_York
+        reminderSettings:
+          $ref: '#/components/schemas/ReminderSettings'
+        weeklyDigestEnabled:
+          type: boolean
+        profilePicture:
+          type: object
+          properties:
+            url:
+              type: string
+              format: uri
+            public_id:
+              type: string
+
+    PeriodProgress:
+      type: object
+      properties:
+        done:
+          type: integer
+        target:
+          type: integer
+        periodKey:
+          type: string
+
+    Habit:
+      type: object
+      properties:
+        _id:
+          type: string
+        name:
+          type: string
+          minLength: 2
+          maxLength: 100
+        schedule:
+          $ref: '#/components/schemas/Schedule'
+        category:
+          type: [string, 'null']
+        color:
+          type: [string, 'null']
+        minVersion:
+          type: [string, 'null']
+        startDate:
+          $ref: '#/components/schemas/DateKey'
+        reminder:
+          oneOf:
+            - $ref: '#/components/schemas/ReminderConfig'
+            - type: 'null'
+        archivedAt:
+          type: [string, 'null']
+          format: date-time
+        currentStreak:
+          type: integer
+          minimum: 0
+        bestStreak:
+          type: integer
+          minimum: 0
+        doneToday:
+          type: boolean
+        todayStatus:
+          type: [string, 'null']
+          enum: [done, skipped, null]
+        periodProgress:
+          oneOf:
+            - $ref: '#/components/schemas/PeriodProgress'
+            - type: 'null'
+        atRisk:
+          type: boolean
+        needsComeback:
+          type: boolean
+        daysMissed:
+          type: integer
+
+    Completion:
+      type: object
+      required: [habitId, dateKey, status]
+      properties:
+        _id:
+          type: string
+        userId:
+          type: string
+        habitId:
+          type: string
+        dateKey:
+          $ref: '#/components/schemas/DateKey'
+        status:
+          type: string
+          enum: [done, skipped]
+        note:
+          type: [string, 'null']
+          maxLength: 500
+        createdAt:
+          type: string
+          format: date-time
+
+  responses:
+    ErrorResponse:
+      description: Standard error envelope
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+
+paths:
+  /healthz:
+    get:
+      tags: [System]
+      summary: Health check
+      description: Lightweight readiness probe with Cache-Control no-cache.
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  uptime:
+                    type: number
+                  db:
+                    type: string
+                    enum: [disconnected, connected, connecting, disconnecting, unknown]
+
+  /api/internal/reminders/run:
+    post:
+      tags: [Internal]
+      summary: Run scheduled Web Push reminder & gentle-nudge pass
+      security:
+        - cronSecretHeader: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Reminder pass completed
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email, password]
+              properties:
+                username:
+                  type: string
+                  minLength: 2
+                  maxLength: 50
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                timezone:
+                  type: string
+                  example: America/New_York
+      responses:
+        '201':
+          description: Account created and session cookie set
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+      responses:
+        '200':
+          description: Authenticated and session cookie set
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Clear authentication cookie
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Get current authenticated user
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/auth/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Request password reset email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        '200':
+          description: Generic confirmation message
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+
+  /api/v1/auth/reset-password:
+    post:
+      tags: [Auth]
+      summary: Reset password with token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token:
+                  type: string
+                  minLength: 1
+                  maxLength: 256
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+      responses:
+        '200':
+          description: Password updated
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/habits:
+    get:
+      tags: [Habits]
+      summary: List habits with computed streaks and retention flags
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - in: query
+          name: sort
+          schema:
+            type: string
+            enum: [createdAt, name, streak, -createdAt, -name, -streak]
+        - in: query
+          name: search
+          schema:
+            type: string
+            maxLength: 100
+        - in: query
+          name: category
+          schema:
+            type: string
+            maxLength: 50
+        - in: query
+          name: archived
+          schema:
+            type: string
+            enum: ['true', 'false', 'all']
+            default: 'false'
+      responses:
+        '200':
+          description: Paginated habits list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  habits:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Habit'
+                  pagination:
+                    type: object
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      total:
+                        type: integer
+                      totalPages:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+
+    post:
+      tags: [Habits]
+      summary: Create a habit
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, schedule]
+              properties:
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+                schedule:
+                  $ref: '#/components/schemas/Schedule'
+                category:
+                  type: string
+                  maxLength: 50
+                color:
+                  type: string
+                  maxLength: 30
+                minVersion:
+                  type: string
+                  maxLength: 120
+                startDate:
+                  $ref: '#/components/schemas/DateKey'
+                reminder:
+                  $ref: '#/components/schemas/ReminderConfig'
+      responses:
+        '201':
+          description: Created habit
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  habit:
+                    $ref: '#/components/schemas/Habit'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/habits/{id}:
+    put:
+      tags: [Habits]
+      summary: Update or archive/restore a habit
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+                schedule:
+                  $ref: '#/components/schemas/Schedule'
+                category:
+                  type: [string, 'null']
+                  maxLength: 50
+                color:
+                  type: [string, 'null']
+                  maxLength: 30
+                minVersion:
+                  type: [string, 'null']
+                  maxLength: 120
+                startDate:
+                  $ref: '#/components/schemas/DateKey'
+                reminder:
+                  oneOf:
+                    - $ref: '#/components/schemas/ReminderConfig'
+                    - type: 'null'
+                archived:
+                  type: boolean
+                archivedAt:
+                  type: [string, 'null']
+                  format: date-time
+      responses:
+        '200':
+          description: Updated habit
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  habit:
+                    $ref: '#/components/schemas/Habit'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+    delete:
+      tags: [Habits]
+      summary: Permanently delete a habit and its completions
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Habit deleted
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/habits/{id}/restart-smaller:
+    post:
+      tags: [Habits]
+      summary: Shrink a habit's minimum version or dismiss its comeback banner
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                minVersion:
+                  type: string
+                  maxLength: 120
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+                schedule:
+                  $ref: '#/components/schemas/Schedule'
+                dismissOnly:
+                  type: boolean
+      responses:
+        '200':
+          description: Updated habit
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  habit:
+                    $ref: '#/components/schemas/Habit'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/habits/{id}/completions:
+    get:
+      tags: [Completions]
+      summary: List completions for a habit in an optional dateKey range
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: from
+          schema:
+            $ref: '#/components/schemas/DateKey'
+        - in: query
+          name: to
+          schema:
+            $ref: '#/components/schemas/DateKey'
+      responses:
+        '200':
+          description: Completions list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  completions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Completion'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/habits/{id}/completions/{dateKey}:
+    put:
+      tags: [Completions]
+      summary: Idempotently upsert a habit completion or skip for a dateKey
+      description: Accepts dateKey within [today - 7 days, today] in the user's timezone.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: dateKey
+          required: true
+          schema:
+            $ref: '#/components/schemas/DateKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [done, skipped]
+                note:
+                  type: [string, 'null']
+                  maxLength: 500
+      responses:
+        '200':
+          description: Upserted completion and recomputed streak summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  completion:
+                    $ref: '#/components/schemas/Completion'
+                  habit:
+                    $ref: '#/components/schemas/Habit'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+    delete:
+      tags: [Completions]
+      summary: Idempotently remove a completion for a dateKey
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: dateKey
+          required: true
+          schema:
+            $ref: '#/components/schemas/DateKey'
+      responses:
+        '200':
+          description: Completion removed (or already absent)
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/user/profile:
+    patch:
+      tags: [User]
+      summary: Update timezone, reminder settings, or weekly digest preference
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                timezone:
+                  type: string
+                  example: America/New_York
+                reminderSettings:
+                  $ref: '#/components/schemas/ReminderSettings'
+                weeklyDigestEnabled:
+                  type: boolean
+      responses:
+        '200':
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/user/change-password:
+    post:
+      tags: [User]
+      summary: Change account password
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [oldPassword, newPassword]
+              properties:
+                oldPassword:
+                  type: string
+                newPassword:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+      responses:
+        '200':
+          description: Password changed
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/user/profile-picture:
+    patch:
+      tags: [User]
+      summary: Upload or replace profile picture
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [profilePicture]
+              properties:
+                profilePicture:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Profile picture updated
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+    delete:
+      tags: [User]
+      summary: Remove profile picture
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profile picture deleted
+
+  /api/v1/stats/overview:
+    get:
+      tags: [Stats]
+      summary: Get 7, 30, or 90 day overview stats and heatmap series
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: range
+          schema:
+            type: integer
+            enum: [7, 30, 90]
+            default: 30
+      responses:
+        '200':
+          description: Overview statistics
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/stats/weekly-review:
+    get:
+      tags: [Stats]
+      summary: Get Sunday weekly review summary
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Weekly review data
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /api/v1/me/export:
+    get:
+      tags: [Account]
+      summary: Export all user data, habits, and completions as JSON or CSV
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum: [json, csv]
+            default: json
+      responses:
+        '200':
+          description: Exported account data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exportedAt:
+                    type: string
+                    format: date-time
+                  user:
+                    $ref: '#/components/schemas/User'
+                  habits:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Habit'
+                  completions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Completion'
+            text/csv:
+              schema:
+                type: string
+
+  /api/v1/me:
+    delete:
+      tags: [Account]
+      summary: Permanently delete account, habits, completions, and avatar
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Account deleted and cookie cleared
+
+  /api/v1/push/subscribe:
+    post:
+      tags: [Push]
+      summary: Register a Web Push subscription
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint, keys]
+              properties:
+                endpoint:
+                  type: string
+                  format: uri
+                  maxLength: 2048
+                keys:
+                  type: object
+                  required: [p256dh, auth]
+                  properties:
+                    p256dh:
+                      type: string
+                    auth:
+                      type: string
+                userAgent:
+                  type: string
+                  maxLength: 500
+      responses:
+        '200':
+          description: Subscription saved
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+    delete:
+      tags: [Push]
+      summary: Unregister a Web Push subscription
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint]
+              properties:
+                endpoint:
+                  type: string
+                  format: uri
+                  maxLength: 2048
+      responses:
+        '200':
+          description: Subscription removed
+
+  /api/v1/calendar/token:
+    post:
+      tags: [Calendar]
+      summary: Generate or rotate the revocable ICS calendar feed token
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: New calendar token and feed path
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  feedPath:
+                    type: string
+                    example: /api/v1/calendar/<64-hex-token>.ics
+
+    delete:
+      tags: [Calendar]
+      summary: Revoke the active ICS calendar feed token
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Token revoked
+
+  /api/v1/calendar/{token}.ics:
+    get:
+      tags: [Calendar]
+      summary: Subscribe to habit reminders as an iCalendar (.ics) feed
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-f0-9]{64}$'
+      responses:
+        '200':
+          description: iCalendar feed
+          content:
+            text/calendar:
+              schema:
+                type: string
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/ai/status:
+    get:
+      tags: [AI]
+      summary: Check AI feature availability and remaining daily user quota
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: AI status and quota
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  remainingToday:
+                    type: integer
+                  dailyLimit:
+                    type: integer
+
+  /api/v1/ai/weekly-narrative:
+    post:
+      tags: [AI]
+      summary: Generate an AI-assisted weekly review narrative
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Narrative generated
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '429':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/ai/command:
+    post:
+      tags: [AI]
+      summary: Execute a natural-language habit command via Zod-validated tool allowlist
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prompt]
+              properties:
+                prompt:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+      responses:
+        '200':
+          description: Command result
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/ai/suggest-sizing:
+    post:
+      tags: [AI]
+      summary: Suggest a 2-minute minimum version for a habit
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+                schedule:
+                  $ref: '#/components/schemas/Schedule'
+      responses:
+        '200':
+          description: Suggested minimum version
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/ErrorResponse'

@@ -391,15 +391,18 @@ const Home = () => {
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-medium">
           <p>© {new Date().getFullYear()} HabitFlow Technologies Inc. All rights reserved.</p>
           <div className="flex items-center gap-6">
-            <a href="#privacy" className="hover:text-ink transition-colors">
+            <Link
+              to="/privacy"
+              className="min-h-[44px] inline-flex items-center hover:text-ink transition-colors rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
+            >
               Privacy Policy
-            </a>
-            <a href="#terms" className="hover:text-ink transition-colors">
+            </Link>
+            <Link
+              to="/terms"
+              className="min-h-[44px] inline-flex items-center hover:text-ink transition-colors rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
+            >
               Terms of Service
-            </a>
-            <a href="#contact" className="hover:text-ink transition-colors">
-              Support
-            </a>
+            </Link>
           </div>
         </div>
       </footer>
