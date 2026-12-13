@@ -1,9 +1,10 @@
 import { Suspense, lazy, useCallback, useEffect } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import { MotionConfig } from "framer-motion";
+import { LazyMotion, MotionConfig } from "framer-motion";
 import { Toaster, toast } from "sonner";
 import { AuthProvider } from "./context/AuthContext";
+import { ThemeProvider, useTheme } from "./context/ThemeContext";
 import {
   QUERY_CACHE_MAX_AGE_MS,
   queryClient,
@@ -14,7 +15,9 @@ import { createIDBPersister } from "./lib/queryPersister";
 import ProtectedRoute from "./components/ProtectedRoute";
 import PublicRoute from "./components/PublicRoute";
 import Nav from "./components/Nav";
+import SlowServerBanner from "./components/SlowServerBanner";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { SkeletonCard } from "./components/ui/Skeleton";
 import SwUpdatePrompt from "./components/pwa/SwUpdatePrompt";
 import InstallPrompt from "./components/pwa/InstallPrompt";
 import IosInstallGuide from "./components/pwa/IosInstallGuide";
@@ -30,12 +33,25 @@ const Profile = lazy(() => import("./pages/Profile"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const persister = createIDBPersister();
+const loadMotionFeatures = () =>
+  import("framer-motion").then((m) => m.domAnimation);
 
 const RouteFallback = () => (
-  <div className="min-h-[60vh] flex items-center justify-center">
-    <div className="w-8 h-8 border-3 border-teal-400 border-t-transparent rounded-full animate-spin" />
+  <div
+    className="min-h-[60vh] max-w-7xl mx-auto py-8 px-4 sm:px-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+    role="status"
+    aria-label="Loading page"
+  >
+    <SkeletonCard />
+    <SkeletonCard />
+    <SkeletonCard />
   </div>
 );
+
+function ThemedToaster() {
+  const { resolvedTheme } = useTheme();
+  return <Toaster richColors theme={resolvedTheme} position="bottom-right" />;
+}
 
 function OfflineReplayManager({ onUnauthorized }) {
   useEffect(() => {
@@ -70,8 +86,10 @@ const App = () => {
   }, []);
 
   return (
-    <MotionConfig reducedMotion="user">
-      <PersistQueryClientProvider
+    <ThemeProvider>
+      <LazyMotion features={loadMotionFeatures}>
+        <MotionConfig reducedMotion="user">
+          <PersistQueryClientProvider
         client={queryClient}
         persistOptions={{
           persister,
@@ -88,6 +106,7 @@ const App = () => {
         <OfflineReplayManager onUnauthorized={handleReplayUnauthorized} />
         <BrowserRouter>
           <Nav />
+          <SlowServerBanner />
           <ErrorBoundary>
             <Suspense fallback={<RouteFallback />}>
               <Routes>
@@ -152,14 +171,16 @@ const App = () => {
               </Routes>
             </Suspense>
           </ErrorBoundary>
-          <Toaster richColors position="bottom-right" />
-          <SwUpdatePrompt />
-          <InstallPrompt />
-          <IosInstallGuide />
-        </BrowserRouter>
-      </AuthProvider>
-    </PersistQueryClientProvider>
-    </MotionConfig>
+            <ThemedToaster />
+            <SwUpdatePrompt />
+            <InstallPrompt />
+            <IosInstallGuide />
+          </BrowserRouter>
+        </AuthProvider>
+      </PersistQueryClientProvider>
+        </MotionConfig>
+      </LazyMotion>
+    </ThemeProvider>
   );
 };
 

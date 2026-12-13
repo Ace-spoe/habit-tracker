@@ -1,13 +1,22 @@
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Suspense, lazy, useState, useEffect } from "react";
+import { m, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
-import HabitDetail from "./HabitDetail";
+const HabitDetail = lazy(() => import("./HabitDetail"));
 import HabitFormDialog from "../features/habits/HabitFormDialog";
 import NoteDialog from "../features/habits/NoteDialog";
 import TodayView from "../features/habits/TodayView";
 import OnboardingFlow from "../features/onboarding/OnboardingFlow";
 import PushPermissionPrompt from "../features/reminders/PushPermissionPrompt";
 import CategoryIcon from "../features/habits/CategoryIcon";
+import { SkeletonCard } from "../components/ui/Skeleton";
+import EmptyState from "../components/ui/EmptyState";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../components/ui/Select";
 import { HABIT_CATEGORIES, getColorLabel } from "../features/habits/categoryConstants";
 import { canSkipHabit, formatScheduleLabel, formatStreakText } from "../features/habits/scheduleUtils";
 import { useAuth } from "../context/AuthContext";
@@ -21,7 +30,7 @@ import {
 } from "../hooks/useHabits";
 
 const SearchIcon = () => (
-  <svg className="w-4 h-4 text-slate-400" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+  <svg className="w-4 h-4 text-ink-subtle" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
     <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
   </svg>
 );
@@ -270,21 +279,21 @@ const Dashboard = () => {
   const selectedHabit = habits.find((h) => h._id === selectedHabitId);
 
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.3 }}
-      className="min-h-screen w-full bg-[#f0fdfa] py-8 px-4 sm:px-8 font-sans text-slate-800"
+      className="min-h-screen w-full bg-canvas py-8 px-4 sm:px-8 font-sans text-ink"
     >
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Top Header & Search/Filter Section */}
-        <div className="bg-white rounded-3xl p-6 shadow-xl shadow-teal-900/5 border border-teal-100/60 flex flex-col gap-6">
+        <div className="bg-surface rounded-3xl p-6 shadow-xl shadow-teal-900/5 border border-line flex flex-col gap-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
                 Today
               </h1>
-              <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              <p className="text-xs sm:text-sm text-ink-subtle mt-0.5">
                 Track your consistency and maintain your daily streaks
               </p>
             </div>
@@ -292,7 +301,7 @@ const Dashboard = () => {
             <button
               type="button"
               onClick={openCreateDialog}
-              className="min-h-[44px] px-5 py-3 bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-sm rounded-xl transition-colors shadow-md shadow-teal-400/20 flex items-center justify-center gap-2 self-start sm:self-auto cursor-pointer"
+              className="min-h-[44px] px-5 py-3 bg-accent hover:bg-accent-hover text-accent-ink font-bold text-sm rounded-xl transition-colors shadow-md shadow-teal-500/20 flex items-center justify-center gap-2 self-start sm:self-auto cursor-pointer"
             >
               <PlusIcon />
               <span>Add New Habit</span>
@@ -300,7 +309,7 @@ const Dashboard = () => {
           </div>
 
           {/* Controls Bar: Search, Category, Sort, Archived Toggle */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-slate-100">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-line">
             <div className="relative flex items-center">
               <div className="absolute left-3.5 pointer-events-none">
                 <SearchIcon />
@@ -314,7 +323,7 @@ const Dashboard = () => {
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                className="w-full min-h-[40px] pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors"
+                className="w-full min-h-[44px] pl-10 pr-4 py-2 rounded-xl border border-line text-xs text-ink placeholder:text-ink-subtle bg-surface-muted/60 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-colors"
               />
             </div>
 
@@ -326,7 +335,7 @@ const Dashboard = () => {
                   setCategory(e.target.value);
                   setPage(1);
                 }}
-                className="w-full min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-slate-700"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-line text-xs bg-surface-muted/60 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-colors text-ink"
               >
                 <option value="">All Categories</option>
                 {HABIT_CATEGORIES.map((cat) => (
@@ -338,37 +347,43 @@ const Dashboard = () => {
             </div>
 
             <div>
-              <select
-                aria-label="Sort by"
+              <Select
                 value={sortBy}
-                onChange={(e) => {
-                  setSortBy(e.target.value);
+                onValueChange={(value) => {
+                  setSortBy(value);
                   setPage(1);
                 }}
-                className="w-full min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-slate-700"
               >
-                <option value="createdAt">Sort by Creation Date</option>
-                <option value="name">Sort by Name</option>
-                <option value="streak">Sort by Streak</option>
-              </select>
+                <SelectTrigger aria-label="Sort by">
+                  <SelectValue placeholder="Sort by" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="createdAt">Sort by Creation Date</SelectItem>
+                  <SelectItem value="name">Sort by Name</SelectItem>
+                  <SelectItem value="streak">Sort by Streak</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div>
-              <select
-                aria-label="Sort order"
+              <Select
                 value={sortOrder}
-                onChange={(e) => {
-                  setSortOrder(e.target.value);
+                onValueChange={(value) => {
+                  setSortOrder(value);
                   setPage(1);
                 }}
-                className="w-full min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-colors text-slate-700"
               >
-                <option value="asc">Ascending Order</option>
-                <option value="desc">Descending Order</option>
-              </select>
+                <SelectTrigger aria-label="Sort order">
+                  <SelectValue placeholder="Sort order" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="asc">Ascending Order</SelectItem>
+                  <SelectItem value="desc">Descending Order</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
-            <div className="flex rounded-xl border border-slate-200 bg-slate-50/70 p-1 gap-1">
+            <div className="flex rounded-xl border border-line bg-surface-muted/70 p-1 gap-1 min-h-[44px]">
               <button
                 type="button"
                 aria-pressed={!showArchived}
@@ -376,10 +391,10 @@ const Dashboard = () => {
                   setShowArchived(false);
                   setPage(1);
                 }}
-                className={`flex-1 min-h-[32px] px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                className={`flex-1 min-h-[34px] px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   !showArchived
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-surface text-ink shadow-sm"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
                 Active
@@ -391,10 +406,10 @@ const Dashboard = () => {
                   setShowArchived(true);
                   setPage(1);
                 }}
-                className={`flex-1 min-h-[32px] px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                className={`flex-1 min-h-[34px] px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   showArchived
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-surface text-ink shadow-sm"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
                 Archived
@@ -406,23 +421,24 @@ const Dashboard = () => {
         {/* Global Error Alert */}
         <AnimatePresence>
           {displayErr && (
-            <motion.div
+            <m.div
               role="alert"
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium text-center shadow-sm"
+              className="p-4 rounded-2xl bg-danger-soft border border-danger-line text-danger text-xs font-medium text-center shadow-sm"
             >
               {displayErr}
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
 
-        {/* Loading Spinner */}
+        {/* Loading Skeleton */}
         {loading && (
-          <div className="flex flex-col items-center justify-center py-16 gap-3" role="status">
-            <div className="w-8 h-8 border-3 border-teal-400 border-t-transparent rounded-full animate-spin" />
-            <p className="text-xs text-slate-500 font-medium">Fetching your habits...</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" role="status" aria-label="Fetching your habits">
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
           </div>
         )}
 
@@ -436,38 +452,24 @@ const Dashboard = () => {
         )}
 
         {!loading && habits.length === 0 && showArchived && (
-          <div className="bg-white rounded-3xl p-12 text-center border border-teal-100/60 shadow-sm max-w-lg mx-auto my-8">
-            <h2 className="text-lg font-bold text-slate-900 mb-1">No archived habits</h2>
-            <p className="text-xs text-slate-500 mb-6">
-              Habits you archive will appear here with their full streak and completion history.
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowArchived(false)}
-              className="min-h-[44px] px-5 py-3 bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-xs rounded-xl transition-colors shadow-md shadow-teal-400/20 cursor-pointer"
-            >
-              Back to Active Habits
-            </button>
-          </div>
+          <EmptyState
+            title="No archived habits"
+            description="Habits you archive will appear here with their full streak and completion history."
+            actionLabel="Back to Active Habits"
+            onAction={() => setShowArchived(false)}
+            className="max-w-lg mx-auto my-8"
+          />
         )}
 
         {!loading && habits.length === 0 && !showArchived && (debouncedSearch || category) && (
-          <div className="bg-white rounded-3xl p-12 text-center border border-teal-100/60 shadow-sm max-w-lg mx-auto my-8">
-            <div className="w-16 h-16 bg-teal-50 text-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-teal-100">
-              <PlusIcon />
-            </div>
-            <h2 className="text-lg font-bold text-slate-900 mb-1">No habits found</h2>
-            <p className="text-xs text-slate-500 mb-6">
-              You don&apos;t have any habits registered matching your criteria. Click below to add one!
-            </p>
-            <button
-              type="button"
-              onClick={openCreateDialog}
-              className="min-h-[44px] px-5 py-3 bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-xs rounded-xl transition-colors shadow-md shadow-teal-400/20 cursor-pointer"
-            >
-              Add Your First Habit
-            </button>
-          </div>
+          <EmptyState
+            icon={<PlusIcon />}
+            title="No habits found"
+            description="You don't have any habits registered matching your criteria. Click below to add one!"
+            actionLabel="Add Your First Habit"
+            onAction={openCreateDialog}
+            className="max-w-lg mx-auto my-8"
+          />
         )}
 
         {/* Contextual Push Permission Prompt (only after creating a habit) */}
@@ -507,11 +509,11 @@ const Dashboard = () => {
             <div className="flex items-center justify-between">
               <h2
                 id="archived-habits-heading"
-                className="text-sm font-extrabold uppercase tracking-wider text-slate-700"
+                className="text-sm font-extrabold uppercase tracking-wider text-ink-muted"
               >
                 Archived habits
               </h2>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-surface text-ink-muted border border-line">
                 {habits.length}
               </span>
             </div>
@@ -522,15 +524,15 @@ const Dashboard = () => {
                   <article
                     key={item._id}
                     style={item.color ? { borderTopColor: item.color, borderTopWidth: "3px" } : undefined}
-                    className="bg-white rounded-2xl p-5 shadow-lg shadow-teal-900/5 border border-slate-200/80 flex flex-col justify-between gap-4"
+                    className="bg-surface rounded-2xl p-5 shadow-lg shadow-teal-900/5 border border-line flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide text-slate-700 bg-slate-100 border border-slate-200">
+                        <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide text-ink-muted bg-surface-muted border border-line">
                           {formatScheduleLabel(item.schedule)}
                         </span>
                         {(item.category || colorLabel) && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-slate-700 bg-slate-50 border border-slate-200">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-ink-muted bg-surface-muted border border-line">
                             {item.color && (
                               <span
                                 aria-hidden="true"
@@ -543,10 +545,10 @@ const Dashboard = () => {
                           </span>
                         )}
                       </div>
-                      <h3 className="text-base font-bold text-slate-900 line-clamp-1">
+                      <h3 className="text-base font-bold text-ink line-clamp-1">
                         {item.name}
                       </h3>
-                      <p className="text-xs font-semibold text-slate-600">
+                      <p className="text-xs font-semibold text-ink-subtle">
                         {formatStreakText(item)} (Best: {item.bestStreak ?? 0})
                       </p>
                     </div>
@@ -555,7 +557,7 @@ const Dashboard = () => {
                         type="button"
                         onClick={() => handleRestoreHabit(item)}
                         aria-label={`Restore ${item.name}`}
-                        className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-xs transition-colors cursor-pointer"
+                        className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-accent hover:bg-accent-hover text-accent-ink font-bold text-xs transition-colors cursor-pointer"
                       >
                         Restore
                       </button>
@@ -563,7 +565,7 @@ const Dashboard = () => {
                         type="button"
                         onClick={() => handleDelete(item._id)}
                         aria-label={`Delete ${item.name}`}
-                        className="min-h-[44px] py-2.5 px-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-700 font-semibold text-xs transition-colors cursor-pointer"
+                        className="min-h-[44px] py-2.5 px-4 rounded-xl border border-line bg-surface-muted hover:bg-danger-soft hover:text-danger hover:border-danger-line text-ink-muted font-semibold text-xs transition-colors cursor-pointer"
                       >
                         Delete
                       </button>
@@ -577,18 +579,18 @@ const Dashboard = () => {
 
         {/* Pagination Bar */}
         {!loading && habits.length > 0 && pagination.totalPages > 1 && (
-          <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center justify-between text-xs text-slate-600">
+          <div className="bg-surface rounded-2xl p-4 shadow-sm border border-line flex items-center justify-between text-xs text-ink-muted">
             <button
               type="button"
               onClick={handlePrev}
               disabled={pagination.currentPage <= 1}
-              className="min-h-[36px] px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white transition-colors flex items-center gap-1 font-semibold"
+              className="min-h-[36px] px-3 py-2 rounded-xl border border-line hover:bg-surface-muted disabled:opacity-40 disabled:hover:bg-surface transition-colors flex items-center gap-1 font-semibold cursor-pointer"
             >
               <ChevronLeftIcon />
               <span>Previous</span>
             </button>
 
-            <span className="font-semibold text-slate-700">
+            <span className="font-semibold text-ink">
               Page {pagination.currentPage} of {pagination.totalPages}
             </span>
 
@@ -596,7 +598,7 @@ const Dashboard = () => {
               type="button"
               onClick={handleNext}
               disabled={pagination.currentPage >= pagination.totalPages}
-              className="min-h-[36px] px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white transition-colors flex items-center gap-1 font-semibold"
+              className="min-h-[36px] px-3 py-2 rounded-xl border border-line hover:bg-surface-muted disabled:opacity-40 disabled:hover:bg-surface transition-colors flex items-center gap-1 font-semibold cursor-pointer"
             >
               <span>Next</span>
               <ChevronRightIcon />
@@ -624,10 +626,12 @@ const Dashboard = () => {
 
         {/* Selected Habit Detail Drawer/Modal */}
         {selectedHabit && (
-          <HabitDetail
-            habit={selectedHabit}
-            onClose={() => setSelectedHabitId(null)}
-          />
+          <Suspense fallback={<SkeletonCard />}>
+            <HabitDetail
+              habit={selectedHabit}
+              onClose={() => setSelectedHabitId(null)}
+            />
+          </Suspense>
         )}
 
         {/* Today Check-in Note Radix Dialog */}
@@ -649,7 +653,7 @@ const Dashboard = () => {
           serverError={noteError}
         />
       </div>
-    </motion.div>
+    </m.div>
   );
 };
 

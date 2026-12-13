@@ -150,3 +150,4 @@ vite.config.ts.timestamp-*
 notes.md
 test-results/
 playwright-report/
+.lighthouseci/

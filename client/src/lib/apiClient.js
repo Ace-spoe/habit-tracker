@@ -1,6 +1,56 @@
 const API_BASE_URL = "";
 
+export const SLOW_SERVER_THRESHOLD_MS = 3500;
+
 let unauthorizedHandler = null;
+let slowServerThresholdMs = SLOW_SERVER_THRESHOLD_MS;
+let nextRequestId = 0;
+let isSlowServer = false;
+
+const inFlightTimers = new Map();
+const slowRequestIds = new Set();
+const slowListeners = new Set();
+
+function notifySlowListeners() {
+  const next = slowRequestIds.size > 0;
+  if (next !== isSlowServer) {
+    isSlowServer = next;
+    for (const listener of slowListeners) {
+      listener(isSlowServer);
+    }
+  }
+}
+
+export function setSlowServerThreshold(ms) {
+  if (typeof ms === "number" && Number.isFinite(ms) && ms >= 0) {
+    slowServerThresholdMs = ms;
+  }
+}
+
+export function getIsSlowServer() {
+  return isSlowServer;
+}
+
+export function subscribeSlowServer(listener) {
+  if (typeof listener !== "function") {
+    return () => {};
+  }
+  slowListeners.add(listener);
+  listener(isSlowServer);
+  return () => {
+    slowListeners.delete(listener);
+  };
+}
+
+export function resetSlowServerTracking() {
+  for (const timerId of inFlightTimers.values()) {
+    clearTimeout(timerId);
+  }
+  inFlightTimers.clear();
+  slowRequestIds.clear();
+  slowServerThresholdMs = SLOW_SERVER_THRESHOLD_MS;
+  notifySlowListeners();
+}
 
 export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = typeof handler === "function" ? handler : null;
@@ -69,24 +119,39 @@ export async function apiRequest(path, options = {}) {
     finalBody = JSON.stringify(body);
   }
 
-  let res;
-  try {
-    res = await fetch(`${API_BASE_URL}${path}`, {
-      method,
-      headers: finalHeaders,
-      credentials: "include",
-      ...(finalBody !== undefined ? { body: finalBody } : {}),
-      ...rest,
-    });
-  } catch {
-    throw new ApiError({
-      status: 0,
-      code: "NETWORK_ERROR",
-      message: "Unable to connect to the internet",
-    });
-  }
+  const requestId = ++nextRequestId;
+  const timerId = setTimeout(() => {
+    slowRequestIds.add(requestId);
+    notifySlowListeners();
+  }, slowServerThresholdMs);
+  inFlightTimers.set(requestId, timerId);
 
-  const payload = await parseResponseBody(res);
+  let res;
+  let payload;
+  try {
+    try {
+      res = await fetch(`${API_BASE_URL}${path}`, {
+        method,
+        headers: finalHeaders,
+        credentials: "include",
+        ...(finalBody !== undefined ? { body: finalBody } : {}),
+        ...rest,
+      });
+    } catch {
+      throw new ApiError({
+        status: 0,
+        code: "NETWORK_ERROR",
+        message: "Unable to connect to the internet",
+      });
+    }
+
+    payload = await parseResponseBody(res);
+  } finally {
+    clearTimeout(inFlightTimers.get(requestId));
+    inFlightTimers.delete(requestId);
+    slowRequestIds.delete(requestId);
+    notifySlowListeners();
+  }
 
   if (!res.ok) {
     const normalized = normalizeErrorPayload(payload, res.status);

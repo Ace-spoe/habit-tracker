@@ -41,18 +41,18 @@ export default function PushPermissionPrompt({ open, onDismiss, onSubscribed }) 
   return (
     <aside
       aria-label="Reminder notifications opt-in"
-      className="bg-white rounded-2xl p-5 border border-teal-200/80 shadow-lg shadow-teal-900/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      className="bg-surface rounded-2xl p-5 border border-accent-line shadow-lg shadow-teal-900/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
     >
       <div className="space-y-1">
-        <h2 className="text-sm font-extrabold text-slate-900">
+        <h2 className="text-sm font-extrabold text-ink">
           Want a gentle reminder?
         </h2>
-        <p className="text-xs text-slate-600 max-w-2xl">
+        <p className="text-xs text-ink-muted max-w-2xl">
           We can send a quiet nudge at the times you choose, with quick Done and Skip buttons.
           No streak guilt — you can pause or turn off reminders anytime in Profile.
         </p>
         {error && (
-          <p role="alert" className="text-xs font-medium text-rose-600 pt-1">
+          <p role="alert" className="text-xs font-medium text-danger pt-1">
             {error}
           </p>
         )}
@@ -63,7 +63,7 @@ export default function PushPermissionPrompt({ open, onDismiss, onSubscribed }) 
           type="button"
           onClick={() => onDismiss?.()}
           disabled={submitting}
-          className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 motion-reduce:transition-none cursor-pointer disabled:opacity-50"
+          className="min-h-[44px] px-4 py-2 rounded-xl border border-line bg-surface hover:bg-surface-muted text-ink-muted font-semibold text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none cursor-pointer disabled:opacity-50"
         >
           Not now
         </button>
@@ -71,7 +71,7 @@ export default function PushPermissionPrompt({ open, onDismiss, onSubscribed }) 
           type="button"
           onClick={handleEnable}
           disabled={submitting}
-          className="min-h-[44px] px-4 py-2 rounded-xl bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-xs transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 motion-reduce:transition-none cursor-pointer disabled:opacity-50"
+          className="min-h-[44px] px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-accent-ink font-bold text-xs transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none cursor-pointer disabled:opacity-50"
         >
           {submitting ? "Enabling..." : "Enable reminders"}
         </button>

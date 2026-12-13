@@ -15,6 +15,7 @@ const helmet = require('helmet')
 const connectDB = require('./database/db')
 const { logger, httpLogger } = require('./config/logger')
 const { apiLimiter } = require('./middleware/rate-limit')
+const { noStorePrivate, noCache } = require('./middleware/cache-headers')
 
 const authRouter = require('./routes/auth-router')
 const userRouter = require('./routes/user-router')
@@ -55,7 +56,7 @@ app.get('/', (req, res) => {
   res.send('Welcome to the Habit tracker ')
 })
 
-app.get('/healthz', (req, res) => {
+app.get('/healthz', noCache, (req, res) => {
   const dbStates = ['disconnected', 'connected', 'connecting', 'disconnecting']
   const db = dbStates[mongoose.connection.readyState] || 'unknown'
   res.status(200).json({
@@ -66,10 +67,10 @@ app.get('/healthz', (req, res) => {
 })
 
 app.use('/api', apiLimiter)
-app.use('/api/auth', authRouter)
-app.use('/api/user', userRouter)
-app.use('/api/habits', habitRouter)
-app.use('/api/v1', v1Router)
+app.use('/api/auth', noStorePrivate, authRouter)
+app.use('/api/user', noStorePrivate, userRouter)
+app.use('/api/habits', noStorePrivate, habitRouter)
+app.use('/api/v1', noStorePrivate, v1Router)
 app.use('/api/internal', internalRouter)
 
 app.use(errorHandler)

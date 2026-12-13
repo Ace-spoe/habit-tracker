@@ -7,8 +7,8 @@ const ProtectedRoute = ({children}) => {
 
     if (loading) {
     return <div className="flex flex-col items-center justify-center py-16 gap-3">
-            <div className="w-8 h-8 border-3 border-teal-400 border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-xs text-slate-400 font-medium">Loading...</p>
+            <div className="w-8 h-8 border-3 border-accent border-t-transparent rounded-full animate-spin motion-reduce:animate-none"></div>
+            <p className="text-xs text-ink-subtle font-medium">Loading...</p>
           </div>
    }
    

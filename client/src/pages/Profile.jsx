@@ -1,8 +1,15 @@
 import { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import * as Dialog from '@radix-ui/react-dialog'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from '../components/ui/Dialog'
 import { useAuth } from '../context/AuthContext'
-import { motion, AnimatePresence } from 'framer-motion'
+import { m, AnimatePresence } from 'framer-motion'
 import { apiClient } from '../lib/apiClient';
 import ReminderSettingsCard from '../features/reminders/ReminderSettingsCard';
 
@@ -21,7 +28,7 @@ const TrashIcon = () => (
 );
 
 const ShieldLockIcon = () => (
-  <svg className="w-5 h-5 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+  <svg className="w-5 h-5 text-accent-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
     <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
   </svg>
 );
@@ -243,48 +250,50 @@ const Profile = () => {
   const currentAvatarSrc = imageURL || user?.profilePicture?.url || user?.avatar || defaultAvatar;
 
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
-      className="min-h-screen w-full bg-[#f0fdfa] flex justify-center py-6 sm:py-10 px-4 font-sans text-slate-800"
+      className="min-h-screen w-full bg-canvas flex justify-center py-6 sm:py-10 px-4 font-sans text-ink"
     >
-      <div className="w-full max-w-4xl bg-white rounded-3xl shadow-2xl shadow-teal-900/10 border border-teal-100/50 overflow-hidden flex flex-col my-auto">
+      <div className="w-full max-w-4xl bg-surface rounded-3xl shadow-2xl shadow-teal-900/10 border border-line overflow-hidden flex flex-col my-auto">
         
-        {/* LinkedIn-style Cover Banner */}
-        <motion.div
+        {/* Cover Banner */}
+        <m.div
           initial={{ y: -30, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.6, ease: "easeOut" }}
-          className="h-44 sm:h-56 w-full bg-gradient-to-r from-teal-500 via-teal-400 to-cyan-400 relative overflow-hidden"
+          className="h-44 sm:h-56 w-full bg-gradient-to-r from-accent-hover via-accent to-teal-300 relative overflow-hidden"
         >
           {/* Subtle Ambient Decorative Circles */}
           <div className="absolute top-1/2 left-1/4 w-72 h-72 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
-          <div className="absolute -bottom-10 right-10 w-60 h-60 bg-cyan-300/20 rounded-full blur-2xl pointer-events-none"></div>
-        </motion.div>
+          <div className="absolute -bottom-10 right-10 w-60 h-60 bg-white/15 rounded-full blur-2xl pointer-events-none"></div>
+        </m.div>
 
         {/* Avatar Section & User Info */}
-        <div className="px-6 sm:px-10 pb-6 relative border-b border-slate-100">
+        <div className="px-6 sm:px-10 pb-6 relative border-b border-line">
           <div className="flex flex-col sm:flex-row items-center sm:items-end justify-between -mt-16 sm:-mt-20 gap-4 sm:gap-6">
             
             {/* Scaled Avatar */}
-            <motion.div
+            <m.div
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.5, delay: 0.2, ease: "easeOut" }}
               className="relative group"
             >
-              <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-full border-4 border-white shadow-xl bg-slate-100 overflow-hidden flex items-center justify-center relative">
+              <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-full border-4 border-surface shadow-xl bg-surface-muted overflow-hidden flex items-center justify-center relative">
                 <img
                   src={currentAvatarSrc}
                   alt="Profile"
+                  width={144}
+                  height={144}
                   className="w-full h-full object-cover"
                 />
                 
                 {/* Upload Overlay Loader */}
                 {loading && (
-                  <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center">
-                    <div className="w-7 h-7 border-3 border-white border-t-transparent rounded-full animate-spin"></div>
+                  <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center">
+                    <div className="w-7 h-7 border-3 border-surface border-t-transparent rounded-full animate-spin"></div>
                   </div>
                 )}
               </div>
@@ -295,11 +304,11 @@ const Profile = () => {
                 onClick={() => fileInputRef.current?.click()}
                 disabled={loading}
                 title="Change Avatar"
-                className="absolute bottom-1 right-1 sm:bottom-2 sm:right-2 p-2.5 bg-teal-400 hover:bg-teal-500 text-slate-950 rounded-full shadow-lg border-2 border-white transition-all active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="absolute bottom-1 right-1 sm:bottom-2 sm:right-2 p-2.5 bg-accent hover:bg-accent-hover text-accent-ink rounded-full shadow-lg border-2 border-surface transition-all active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <CameraIcon />
               </button>
-            </motion.div>
+            </m.div>
 
             {/* Hidden File Input */}
             <input
@@ -317,7 +326,7 @@ const Profile = () => {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={loading}
-                className="px-4 py-2.5 bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-xs sm:text-sm rounded-xl transition-all shadow-md shadow-teal-400/20 active:scale-[0.98] flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="min-h-[44px] px-4 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-bold text-xs sm:text-sm rounded-xl transition-all shadow-md shadow-teal-500/20 active:scale-[0.98] flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 <UploadIcon />
                 Change Profile Picture
@@ -327,7 +336,7 @@ const Profile = () => {
                 type="button"
                 onClick={handleDeleteProfilePic}
                 disabled={loading}
-                className="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs sm:text-sm rounded-xl transition-all border border-rose-200 active:scale-[0.98] flex items-center gap-2 disabled:opacity-50"
+                className="min-h-[44px] px-4 py-2.5 bg-danger-soft hover:opacity-90 text-danger font-bold text-xs sm:text-sm rounded-xl transition-all border border-danger-line active:scale-[0.98] flex items-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 <TrashIcon />
                 Remove Picture
@@ -337,10 +346,10 @@ const Profile = () => {
 
           {/* Username & Email Meta */}
           <div className="mt-4 text-center sm:text-left">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
               {user?.username || 'Habit Tracker Member'}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            <p className="text-xs sm:text-sm text-ink-subtle mt-1">
               {user?.email || 'user@habitflow.com'}
             </p>
           </div>
@@ -350,49 +359,49 @@ const Profile = () => {
         <div className="px-6 sm:px-10 pt-4">
           <AnimatePresence>
             {err && (
-              <motion.div
+              <m.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs sm:text-sm font-medium text-center"
+                className="p-3.5 rounded-xl bg-danger-soft border border-danger-line text-danger text-xs sm:text-sm font-medium text-center"
               >
                 {err}
-              </motion.div>
+              </m.div>
             )}
 
             {communication && (
-              <motion.div
+              <m.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                className="p-3.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs sm:text-sm font-medium text-center"
+                className="p-3.5 rounded-xl bg-accent-soft border border-accent-line text-accent-text text-xs sm:text-sm font-medium text-center"
               >
                 {communication}
-              </motion.div>
+              </m.div>
             )}
           </AnimatePresence>
         </div>
 
         {/* Preferences / Time Zone Section Card */}
         <div className="px-6 sm:px-10 pt-6">
-          <div className="bg-slate-50/70 rounded-2xl p-6 sm:p-8 border border-slate-100 shadow-sm">
+          <div className="bg-surface-muted/50 rounded-2xl p-6 sm:p-8 border border-line shadow-sm">
             <div className="mb-6">
-              <h2 className="text-lg font-bold text-slate-900">Preferences</h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="text-lg font-bold text-ink">Preferences</h2>
+              <p className="text-xs text-ink-subtle">
                 Set your time zone so daily streaks and check-ins align with your local day
               </p>
             </div>
 
             <form onSubmit={handleUpdateTimezone} className="space-y-4 max-w-xl">
               <div>
-                <label htmlFor="timezone-select" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="timezone-select" className="block text-xs font-semibold text-ink-muted mb-1.5">
                   Time Zone
                 </label>
                 <select
                   id="timezone-select"
                   value={timezone}
                   onChange={(e) => setSelectedTimezone(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all"
+                  className="w-full min-h-[44px] px-4 py-3 rounded-xl border border-line text-sm text-ink bg-surface focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
                 >
                   {timezoneOptions.map((tz) => (
                     <option key={tz} value={tz}>
@@ -406,7 +415,7 @@ const Profile = () => {
                 <button
                   type="submit"
                   disabled={timezoneLoading}
-                  className="px-6 py-3 bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-sm rounded-xl transition-all shadow-md shadow-teal-400/20 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="min-h-[44px] px-6 py-3 bg-accent hover:bg-accent-hover text-accent-ink font-bold text-sm rounded-xl transition-all shadow-md shadow-teal-500/20 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {timezoneLoading ? 'Saving...' : 'Save Time Zone'}
                 </button>
@@ -422,16 +431,16 @@ const Profile = () => {
 
         {/* Security / Password Section Card */}
         <div className="p-6 sm:p-10">
-          <div className="bg-slate-50/70 rounded-2xl p-6 sm:p-8 border border-slate-100 shadow-sm">
+          <div className="bg-surface-muted/50 rounded-2xl p-6 sm:p-8 border border-line shadow-sm">
             
             {/* Card Title */}
             <div className="flex items-center gap-3 mb-6">
-              <div className="p-2.5 bg-teal-100/80 rounded-xl border border-teal-200/60">
+              <div className="p-2.5 bg-accent-soft rounded-xl border border-accent-line">
                 <ShieldLockIcon />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-slate-900">Security</h2>
-                <p className="text-xs text-slate-500">
+                <h2 className="text-lg font-bold text-ink">Security</h2>
+                <p className="text-xs text-ink-subtle">
                   Update your password to keep your account safe
                 </p>
               </div>
@@ -453,7 +462,7 @@ const Profile = () => {
               className="space-y-4 max-w-xl"
             >
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-ink-muted mb-1.5">
                   Current Password
                 </label>
                 <input
@@ -464,12 +473,12 @@ const Profile = () => {
                   onChange={(e) =>
                     setFormData({ ...formData, oldPassword: e.target.value })
                   }
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all"
+                  className="w-full min-h-[44px] px-4 py-3 rounded-xl border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-ink-muted mb-1.5">
                   New Password
                 </label>
                 <input
@@ -480,12 +489,12 @@ const Profile = () => {
                   onChange={(e) =>
                     setFormData({ ...formData, newPassword: e.target.value })
                   }
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all"
+                  className="w-full min-h-[44px] px-4 py-3 rounded-xl border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-ink-muted mb-1.5">
                   Confirm New Password
                 </label>
                 <input
@@ -496,7 +505,7 @@ const Profile = () => {
                   onChange={(e) =>
                     setFormData({ ...formData, confirmNewPassword: e.target.value })
                   }
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all"
+                  className="w-full min-h-[44px] px-4 py-3 rounded-xl border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
                 />
               </div>
 
@@ -504,7 +513,7 @@ const Profile = () => {
                 <button
                   type="submit"
                   disabled={passwordLoading}
-                  className="px-6 py-3 bg-teal-400 hover:bg-teal-500 text-slate-950 font-bold text-sm rounded-xl transition-all shadow-md shadow-teal-400/20 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="min-h-[44px] px-6 py-3 bg-accent hover:bg-accent-hover text-accent-ink font-bold text-sm rounded-xl transition-all shadow-md shadow-teal-500/20 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {passwordLoading ? 'Saving...' : 'Save Changes'}
                 </button>
@@ -515,10 +524,10 @@ const Profile = () => {
 
         {/* Data Export Section Card */}
         <div className="px-6 sm:px-10 pb-6">
-          <div className="bg-slate-50/70 rounded-2xl p-6 sm:p-8 border border-slate-100 shadow-sm">
+          <div className="bg-surface-muted/50 rounded-2xl p-6 sm:p-8 border border-line shadow-sm">
             <div className="mb-4">
-              <h2 className="text-lg font-bold text-slate-900">Your Data</h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="text-lg font-bold text-ink">Your Data</h2>
+              <p className="text-xs text-ink-subtle">
                 Download a copy of your habits and completion history in JSON or CSV format
               </p>
             </div>
@@ -527,7 +536,7 @@ const Profile = () => {
                 type="button"
                 onClick={() => handleExport('json')}
                 disabled={Boolean(exportLoading)}
-                className="min-h-[44px] px-5 py-2.5 bg-white hover:bg-slate-100 text-slate-800 font-bold text-sm rounded-xl border border-slate-200 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="min-h-[44px] px-5 py-2.5 bg-surface hover:bg-surface-muted text-ink font-bold text-sm rounded-xl border border-line transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {exportLoading === 'json' ? 'Exporting JSON...' : 'Export JSON'}
               </button>
@@ -535,7 +544,7 @@ const Profile = () => {
                 type="button"
                 onClick={() => handleExport('csv')}
                 disabled={Boolean(exportLoading)}
-                className="min-h-[44px] px-5 py-2.5 bg-white hover:bg-slate-100 text-slate-800 font-bold text-sm rounded-xl border border-slate-200 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="min-h-[44px] px-5 py-2.5 bg-surface hover:bg-surface-muted text-ink font-bold text-sm rounded-xl border border-line transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {exportLoading === 'csv' ? 'Exporting CSV...' : 'Export CSV'}
               </button>
@@ -545,61 +554,56 @@ const Profile = () => {
 
         {/* Danger Zone / Delete Account Section Card */}
         <div className="px-6 sm:px-10 pb-10">
-          <div className="bg-rose-50/60 rounded-2xl p-6 sm:p-8 border border-rose-200/80 shadow-sm">
+          <div className="bg-danger-soft rounded-2xl p-6 sm:p-8 border border-danger-line shadow-sm">
             <div className="mb-4">
-              <h2 className="text-lg font-bold text-rose-900">Danger Zone</h2>
-              <p className="text-xs text-rose-700">
+              <h2 className="text-lg font-bold text-danger">Danger Zone</h2>
+              <p className="text-xs text-danger">
                 Permanently delete your account, all habits, completion logs, and profile picture. This cannot be undone.
               </p>
             </div>
 
-            <Dialog.Root open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-              <Dialog.Trigger asChild>
+            <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+              <DialogTrigger asChild>
                 <button
                   type="button"
                   className="min-h-[44px] px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm rounded-xl transition-all shadow-sm cursor-pointer"
                 >
                   Delete Account
                 </button>
-              </Dialog.Trigger>
+              </DialogTrigger>
 
-              <Dialog.Portal>
-                <Dialog.Overlay className="fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-xs" />
-                <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-white p-6 shadow-2xl border border-slate-100">
-                  <Dialog.Title className="text-lg font-extrabold text-slate-900">
-                    Delete your account?
-                  </Dialog.Title>
-                  <Dialog.Description className="mt-2 text-sm text-slate-600">
-                    This will permanently remove your profile, all habits, and all check-in history. You cannot undo this action.
-                  </Dialog.Description>
+              <DialogContent showCloseButton={false}>
+                <DialogTitle>Delete your account?</DialogTitle>
+                <DialogDescription className="mt-2 text-sm text-ink-muted">
+                  This will permanently remove your profile, all habits, and all check-in history. You cannot undo this action.
+                </DialogDescription>
 
-                  <div className="mt-6 flex flex-wrap justify-end gap-3">
-                    <Dialog.Close asChild>
-                      <button
-                        type="button"
-                        disabled={deleteLoading}
-                        className="min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm cursor-pointer disabled:opacity-50"
-                      >
-                        Cancel
-                      </button>
-                    </Dialog.Close>
+                <div className="mt-6 flex flex-wrap justify-end gap-3">
+                  <DialogClose asChild>
                     <button
                       type="button"
-                      onClick={handleDeleteAccount}
                       disabled={deleteLoading}
-                      className="min-h-[44px] px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm cursor-pointer disabled:opacity-50"
+                      className="min-h-[44px] px-4 py-2.5 rounded-xl border border-line bg-surface hover:bg-surface-muted text-ink font-semibold text-sm cursor-pointer disabled:opacity-50"
                     >
-                      {deleteLoading ? 'Deleting...' : 'Yes, delete my account'}
+                      Cancel
                     </button>
-                  </div>
-                </Dialog.Content>
-              </Dialog.Portal>
-            </Dialog.Root>
+                  </DialogClose>
+                  <button
+                    type="button"
+                    onClick={handleDeleteAccount}
+                    disabled={deleteLoading}
+                    className="min-h-[44px] px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm cursor-pointer disabled:opacity-50"
+                  >
+                    {deleteLoading ? 'Deleting...' : 'Yes, delete my account'}
+                  </button>
+                </div>
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
 
       </div>
-    </motion.div>
+    </m.div>
   );
 };
 

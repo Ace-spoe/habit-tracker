@@ -1,5 +1,154 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Semantic surface, ink, border, accent, and status tokens */
+  --color-canvas: var(--hf-canvas);
+  --color-surface: var(--hf-surface);
+  --color-surface-elevated: var(--hf-surface-elevated);
+  --color-surface-muted: var(--hf-surface-muted);
+
+  --color-ink: var(--hf-ink);
+  --color-ink-muted: var(--hf-ink-muted);
+  --color-ink-subtle: var(--hf-ink-subtle);
+
+  --color-line: var(--hf-line);
+  --color-line-strong: var(--hf-line-strong);
+
+  --color-accent: var(--hf-accent);
+  --color-accent-hover: var(--hf-accent-hover);
+  --color-accent-ink: var(--hf-accent-ink);
+  --color-accent-soft: var(--hf-accent-soft);
+  --color-accent-text: var(--hf-accent-text);
+  --color-accent-line: var(--hf-accent-line);
+  --color-focus-ring: var(--hf-focus-ring);
+
+  --color-danger: var(--hf-danger);
+  --color-danger-soft: var(--hf-danger-soft);
+  --color-danger-line: var(--hf-danger-line);
+
+  --color-warning: var(--hf-warning);
+  --color-warning-soft: var(--hf-warning-soft);
+  --color-warning-line: var(--hf-warning-line);
+
+  --color-success: var(--hf-success);
+  --color-success-soft: var(--hf-success-soft);
+  --color-success-line: var(--hf-success-line);
+
+  /* Spacing tokens */
+  --spacing-page-x: 1.5rem;
+  --spacing-card: 1.5rem;
+
+  /* Radius tokens */
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --radius-panel: 1.5rem;
+
+  /* Type scale tokens */
+  --text-display: 2.25rem;
+  --text-heading: 1.5rem;
+  --text-title: 1.125rem;
+  --text-body: 0.875rem;
+  --text-caption: 0.75rem;
+}
+
+:root {
+  --hf-canvas: #f0fdfa;
+  --hf-surface: #ffffff;
+  --hf-surface-elevated: #edf9f8;
+  --hf-surface-muted: #f1f5f9;
+
+  --hf-ink: #0f172a;
+  --hf-ink-muted: #475569;
+  --hf-ink-subtle: #4b5563;
+
+  --hf-line: #e2e8f0;
+  --hf-line-strong: #cbd5e1;
+
+  --hf-accent: #2dd4bf;
+  --hf-accent-hover: #14b8a6;
+  --hf-accent-ink: #020617;
+  --hf-accent-soft: #f0fdfa;
+  --hf-accent-text: #0f766e;
+  --hf-accent-line: #99f6e4;
+  --hf-focus-ring: #0f766e;
+
+  --hf-danger: #be123c;
+  --hf-danger-soft: #fff1f2;
+  --hf-danger-line: #fecdd3;
+
+  --hf-warning: #b45309;
+  --hf-warning-soft: #fffbeb;
+  --hf-warning-line: #fde68a;
+
+  --hf-success: #047857;
+  --hf-success-soft: #ecfdf5;
+  --hf-success-line: #a7f3d0;
+}
+
+.dark {
+  --hf-canvas: #090d16;
+  --hf-surface: #111827;
+  --hf-surface-elevated: #162235;
+  --hf-surface-muted: #1e293b;
+
+  --hf-ink: #f8fafc;
+  --hf-ink-muted: #cbd5e1;
+  --hf-ink-subtle: #94a3b8;
+
+  --hf-line: #1e293b;
+  --hf-line-strong: #334155;
+
+  --hf-accent: #14b8a6;
+  --hf-accent-hover: #2dd4bf;
+  --hf-accent-ink: #020617;
+  --hf-accent-soft: #042f2e;
+  --hf-accent-text: #5eead4;
+  --hf-accent-line: #115e59;
+  --hf-focus-ring: #5eead4;
+
+  --hf-danger: #fda4af;
+  --hf-danger-soft: #4c0519;
+  --hf-danger-line: #881337;
+
+  --hf-warning: #fcd34d;
+  --hf-warning-soft: #451a03;
+  --hf-warning-line: #78350f;
+
+  --hf-success: #6ee7b7;
+  --hf-success-soft: #022c22;
+  --hf-success-line: #065f46;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5.5rem;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  [tabindex] {
+    scroll-margin-top: 5.5rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--hf-focus-ring);
+    outline-offset: 2px;
+  }
+
+  body {
+    background-color: var(--hf-canvas);
+    color: var(--hf-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,

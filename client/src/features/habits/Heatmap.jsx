@@ -55,11 +55,11 @@ export default function Heatmap({
   return (
     <section
       aria-label="12-week heatmap"
-      className="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-4 sm:p-5 space-y-4"
+      className="bg-surface-muted/60 border border-line rounded-2xl p-4 sm:p-5 space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-bold text-slate-900">12-Week Activity</h3>
-        <span className="text-[11px] font-medium text-slate-500">
+        <h3 className="text-sm font-bold text-ink">12-Week Activity</h3>
+        <span className="text-[11px] font-medium text-ink-subtle">
           {formatDateKeyLabel(from)} – {formatDateKeyLabel(todayDateKey)}
         </span>
       </div>
@@ -67,7 +67,7 @@ export default function Heatmap({
       <div className="overflow-x-auto pb-1">
         <div className="inline-flex gap-2 items-start min-w-full">
           {/* Weekday row labels */}
-          <div className="grid grid-rows-7 gap-1.5 pr-1 text-[10px] font-bold text-slate-500 select-none">
+          <div className="grid grid-rows-7 gap-1.5 pr-1 text-[10px] font-bold text-ink-subtle select-none">
             {WEEKDAY_LABELS.map((label) => (
               <span
                 key={label}
@@ -95,16 +95,16 @@ export default function Heatmap({
                   );
 
                   let cellStyle =
-                    "bg-white border-slate-200 text-slate-400 hover:border-slate-400";
+                    "bg-surface border-line text-ink-subtle hover:border-line-strong";
                   if (isFuture) {
                     cellStyle =
-                      "bg-slate-100/60 border-dashed border-slate-200 text-slate-300";
+                      "bg-surface-muted/50 border-dashed border-line text-ink-subtle/50";
                   } else if (status === "done") {
                     cellStyle =
-                      "bg-teal-500 border-teal-600 text-white hover:bg-teal-600";
+                      "bg-accent border-accent-hover text-accent-ink hover:bg-accent-hover";
                   } else if (status === "skipped") {
                     cellStyle =
-                      "bg-amber-100 border-amber-400 text-amber-900 hover:bg-amber-200";
+                      "bg-warning-soft border-warning-line text-warning hover:opacity-90";
                   }
 
                   return (
@@ -118,8 +118,8 @@ export default function Heatmap({
                         setInspectedKey(dateKey);
                         if (onSelectDate) onSelectDate(dateKey);
                       }}
-                      className={`relative min-w-[24px] min-h-[24px] w-6 h-6 sm:w-7 sm:h-7 rounded-md border flex items-center justify-center transition-colors focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-1 cursor-pointer ${cellStyle} ${
-                        isToday ? "ring-2 ring-slate-900 ring-offset-1" : ""
+                      className={`relative min-w-[24px] min-h-[24px] w-6 h-6 sm:w-7 sm:h-7 rounded-md border flex items-center justify-center transition-colors focus:outline-none focus:ring-2 focus:ring-ink focus:ring-offset-1 cursor-pointer ${cellStyle} ${
+                        isToday ? "ring-2 ring-ink ring-offset-1" : ""
                       }`}
                     >
                       {status === "done" && (
@@ -149,13 +149,13 @@ export default function Heatmap({
                       {!status && !isFuture && (
                         <span
                           aria-hidden="true"
-                          className="w-1.5 h-1.5 rounded-full bg-slate-200"
+                          className="w-1.5 h-1.5 rounded-full bg-line-strong"
                         />
                       )}
                       {hasNote && (
                         <span
                           aria-hidden="true"
-                          className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-slate-900 border border-white"
+                          className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-ink border border-surface"
                         />
                       )}
                     </button>
@@ -169,12 +169,12 @@ export default function Heatmap({
 
       {/* Inspected cell summary (helpful for keyboard & screen-reader/visual inspection) */}
       {inspectedKey && (
-        <div className="bg-white border border-slate-200/80 rounded-xl px-3.5 py-2.5 text-xs text-slate-700 flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-surface border border-line rounded-xl px-3.5 py-2.5 text-xs text-ink-muted flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span className="font-bold text-slate-900">
+            <span className="font-bold text-ink">
               {formatDateKeyLabel(inspectedKey)}
             </span>
-            <span className="mx-1.5 text-slate-300">•</span>
+            <span className="mx-1.5 text-line-strong">•</span>
             <span>
               {inspectedKey > todayDateKey
                 ? "Upcoming"
@@ -186,7 +186,7 @@ export default function Heatmap({
             </span>
           </div>
           {inspectedCompletion?.note && (
-            <p className="text-slate-600 italic truncate max-w-full">
+            <p className="text-ink-subtle italic truncate max-w-full">
               &ldquo;{inspectedCompletion.note}&rdquo;
             </p>
           )}
@@ -194,11 +194,11 @@ export default function Heatmap({
       )}
 
       {/* Non-color-only Legend */}
-      <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-600 font-medium pt-2 border-t border-slate-200/70">
+      <div className="flex flex-wrap items-center gap-4 text-[11px] text-ink-muted font-medium pt-2 border-t border-line">
         <div className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="w-4 h-4 rounded bg-teal-500 border border-teal-600 text-white inline-flex items-center justify-center text-[10px] font-bold"
+            className="w-4 h-4 rounded bg-accent border border-accent-hover text-accent-ink inline-flex items-center justify-center text-[10px] font-bold"
           >
             ✓
           </span>
@@ -207,7 +207,7 @@ export default function Heatmap({
         <div className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="w-4 h-4 rounded bg-amber-100 border border-amber-400 text-amber-900 inline-flex items-center justify-center text-[10px] font-black"
+            className="w-4 h-4 rounded bg-warning-soft border border-warning-line text-warning inline-flex items-center justify-center text-[10px] font-black"
           >
             »
           </span>
@@ -216,16 +216,16 @@ export default function Heatmap({
         <div className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="w-4 h-4 rounded bg-white border border-slate-300 inline-flex items-center justify-center"
+            className="w-4 h-4 rounded bg-surface border border-line-strong inline-flex items-center justify-center"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+            <span className="w-1.5 h-1.5 rounded-full bg-line-strong" />
           </span>
           <span>Not completed</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="w-2.5 h-2.5 rounded-full bg-slate-900 inline-block"
+            className="w-2.5 h-2.5 rounded-full bg-ink inline-block"
           />
           <span>Has note</span>
         </div>
