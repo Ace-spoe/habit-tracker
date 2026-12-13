@@ -1,5 +1,6 @@
 const {
   evaluateReminder,
+  evaluateGentlePush,
   isWithinQuietHours,
   getLocalTimeInfo
 } = require('../reminders')
@@ -193,6 +194,62 @@ describe('reminders domain logic (T-15)', () => {
           timeZone
         })
       ).toMatchObject({ due: false, reason: 'already_sent' })
+    })
+  })
+
+  describe('evaluateGentlePush (T-20)', () => {
+    test('allows 1 gentle push per local day when enabled and not paused/quiet', () => {
+      const now = '2026-06-15T14:00:00Z' // 10:00 EDT in America/New_York
+      const timeZone = 'America/New_York'
+
+      expect(
+        evaluateGentlePush({ reminderSettings: {}, now, timeZone })
+      ).toEqual({ eligible: true, dateKey: '2026-06-15' })
+
+      expect(
+        evaluateGentlePush({
+          reminderSettings: { gentlePushEnabled: true, lastGentlePushDateKey: '2026-06-14' },
+          now,
+          timeZone
+        })
+      ).toEqual({ eligible: true, dateKey: '2026-06-15' })
+    })
+
+    test('blocks gentle push when disabled, pausedAll, quietHours, or already sent today', () => {
+      const now = '2026-06-15T14:00:00Z' // 10:00 EDT
+      const timeZone = 'America/New_York'
+
+      expect(
+        evaluateGentlePush({
+          reminderSettings: { gentlePushEnabled: false },
+          now,
+          timeZone
+        })
+      ).toMatchObject({ eligible: false, reason: 'gentle_push_disabled' })
+
+      expect(
+        evaluateGentlePush({
+          reminderSettings: { pausedAll: true },
+          now,
+          timeZone
+        })
+      ).toMatchObject({ eligible: false, reason: 'paused_all' })
+
+      expect(
+        evaluateGentlePush({
+          reminderSettings: { quietHours: { enabled: true, start: '09:00', end: '11:00' } },
+          now,
+          timeZone
+        })
+      ).toMatchObject({ eligible: false, reason: 'quiet_hours' })
+
+      expect(
+        evaluateGentlePush({
+          reminderSettings: { lastGentlePushDateKey: '2026-06-15' },
+          now,
+          timeZone
+        })
+      ).toMatchObject({ eligible: false, reason: 'already_sent' })
     })
   })
 })

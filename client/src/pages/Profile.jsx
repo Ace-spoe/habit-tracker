@@ -12,6 +12,7 @@ import { useAuth } from '../context/AuthContext'
 import { m, AnimatePresence } from 'framer-motion'
 import { apiClient } from '../lib/apiClient';
 import ReminderSettingsCard from '../features/reminders/ReminderSettingsCard';
+import CalendarFeedCard from '../features/calendar/CalendarFeedCard';
 
 // SVG Icons
 const CameraIcon = () => (
@@ -520,6 +521,11 @@ const Profile = () => {
               </div>
             </form>
           </div>
+        </div>
+
+        {/* Calendar Feed Section Card */}
+        <div className="px-6 sm:px-10 pb-6">
+          <CalendarFeedCard />
         </div>
 
         {/* Data Export Section Card */}

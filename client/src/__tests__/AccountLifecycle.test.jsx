@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { server } from "../test/mocks/server";
 import ForgotPassword from "../pages/ForgotPassword";
@@ -136,16 +137,21 @@ describe("Account lifecycle UI (T-12)", () => {
     );
 
     const user = userEvent.setup();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
     render(
-      <MemoryRouter initialEntries={["/profile"]}>
-        <AuthProvider>
-          <AuthStateProbe />
-          <Routes>
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/login" element={<div>Login Route</div>} />
-          </Routes>
-        </AuthProvider>
-      </MemoryRouter>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/profile"]}>
+          <AuthProvider>
+            <AuthStateProbe />
+            <Routes>
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/login" element={<div>Login Route</div>} />
+            </Routes>
+          </AuthProvider>
+        </MemoryRouter>
+      </QueryClientProvider>
     );
 
     await waitFor(() => {

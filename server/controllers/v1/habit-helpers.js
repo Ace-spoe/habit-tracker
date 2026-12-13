@@ -56,7 +56,7 @@ function computeTodayFlags({ schedule, completions, periodProgress, now, timeZon
 /**
  * Format a Habit document with computed streak fields while stripping legacy stored streak fields.
  */
-function formatHabitDto(habit, computed, todayFlags = null) {
+function formatHabitDto(habit, computed, todayFlags = null, retention = null) {
   const dto = { ...habit }
   delete dto.streak
   delete dto.completedDates
@@ -68,6 +68,9 @@ function formatHabitDto(habit, computed, todayFlags = null) {
   if (todayFlags) {
     dto.skippedToday = todayFlags.skippedToday
     dto.dueToday = todayFlags.dueToday
+  }
+  if (retention) {
+    dto.retention = retention
   }
   return dto
 }

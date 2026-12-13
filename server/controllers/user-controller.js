@@ -149,15 +149,21 @@ const uploadProfilePicture = async (req, res, next) => {
 
 const updateProfile = async (req, res, next) => {
   try {
-    const { timezone, reminderSettings } = req.body
+    const { timezone, reminderSettings, weeklyDigestEnabled } = req.body
     const setFields = {}
 
     if (timezone !== undefined) {
       setFields.timezone = timezone
     }
+    if (weeklyDigestEnabled !== undefined) {
+      setFields.weeklyDigestEnabled = weeklyDigestEnabled
+    }
     if (reminderSettings !== undefined) {
       if (reminderSettings.pausedAll !== undefined) {
         setFields['reminderSettings.pausedAll'] = reminderSettings.pausedAll
+      }
+      if (reminderSettings.gentlePushEnabled !== undefined) {
+        setFields['reminderSettings.gentlePushEnabled'] = reminderSettings.gentlePushEnabled
       }
       if (reminderSettings.quietHours !== undefined) {
         const { enabled, start, end } = reminderSettings.quietHours

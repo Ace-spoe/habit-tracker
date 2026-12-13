@@ -115,9 +115,36 @@ function evaluateReminder({
   return { due: true, dateKey: local.dateKey }
 }
 
+/**
+ * Determine whether a user is eligible to receive at most 1 gentle push
+ * notification today in `timeZone`.
+ */
+function evaluateGentlePush({ reminderSettings, now, timeZone }) {
+  const local = getLocalTimeInfo(now, timeZone)
+
+  if (reminderSettings && reminderSettings.gentlePushEnabled === false) {
+    return { eligible: false, dateKey: local.dateKey, reason: 'gentle_push_disabled' }
+  }
+
+  if (reminderSettings && reminderSettings.pausedAll === true) {
+    return { eligible: false, dateKey: local.dateKey, reason: 'paused_all' }
+  }
+
+  if (isWithinQuietHours(local.minutesOfDay, reminderSettings && reminderSettings.quietHours)) {
+    return { eligible: false, dateKey: local.dateKey, reason: 'quiet_hours' }
+  }
+
+  if (reminderSettings && reminderSettings.lastGentlePushDateKey === local.dateKey) {
+    return { eligible: false, dateKey: local.dateKey, reason: 'already_sent' }
+  }
+
+  return { eligible: true, dateKey: local.dateKey }
+}
+
 module.exports = {
   parseTimeToMinutes,
   getLocalTimeInfo,
   isWithinQuietHours,
-  evaluateReminder
+  evaluateReminder,
+  evaluateGentlePush
 }

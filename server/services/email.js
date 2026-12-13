@@ -76,7 +76,40 @@ async function sendPasswordResetEmail({ to, resetUrl }) {
   return sendEmail({ to, subject, htmlContent, textContent })
 }
 
+async function sendWeeklyReviewEmail({ to, username, review }) {
+  const safeName = username || 'there'
+  const subject = `Your HabitFlow weekly review (${review.startDateKey} to ${review.endDateKey})`
+  const bestDayLine = review.bestDay
+    ? `Best day: ${review.bestDay.label} (${review.bestDay.completed} check-ins)`
+    : 'Best day: Still building data'
+
+  const textContent = [
+    `Hi ${safeName},`,
+    `Here is your calm weekly snapshot (${review.startDateKey} to ${review.endDateKey}):`,
+    `- Completion rate: ${review.completionRate}% (${review.completedCount}/${review.scheduledCount})`,
+    `- Longest streak: ${review.longestStreak} days`,
+    `- ${bestDayLine}`,
+    `Win: ${review.win}`,
+    `Suggestion: ${review.suggestion}`
+  ].join('\n\n')
+
+  const htmlContent = [
+    `<p>Hi ${safeName},</p>`,
+    `<p>Here is your calm weekly snapshot (${review.startDateKey} to ${review.endDateKey}):</p>`,
+    '<ul>',
+    `<li><strong>Completion rate:</strong> ${review.completionRate}% (${review.completedCount}/${review.scheduledCount})</li>`,
+    `<li><strong>Longest streak:</strong> ${review.longestStreak} days</li>`,
+    `<li><strong>${bestDayLine}</strong></li>`,
+    '</ul>',
+    `<p><strong>Win:</strong> ${review.win}</p>`,
+    `<p><strong>Suggestion:</strong> ${review.suggestion}</p>`
+  ].join('')
+
+  return sendEmail({ to, subject, htmlContent, textContent })
+}
+
 module.exports = {
   sendEmail,
-  sendPasswordResetEmail
+  sendPasswordResetEmail,
+  sendWeeklyReviewEmail
 }

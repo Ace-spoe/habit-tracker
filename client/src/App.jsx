@@ -21,6 +21,7 @@ import { SkeletonCard } from "./components/ui/Skeleton";
 import SwUpdatePrompt from "./components/pwa/SwUpdatePrompt";
 import InstallPrompt from "./components/pwa/InstallPrompt";
 import IosInstallGuide from "./components/pwa/IosInstallGuide";
+const CommandPalette = lazy(() => import("./components/CommandPalette"));
 
 const Home = lazy(() => import("./pages/Home"));
 const Login = lazy(() => import("./pages/Login"));
@@ -172,6 +173,9 @@ const App = () => {
             </Suspense>
           </ErrorBoundary>
             <ThemedToaster />
+            <Suspense fallback={null}>
+              <CommandPalette />
+            </Suspense>
             <SwUpdatePrompt />
             <InstallPrompt />
             <IosInstallGuide />

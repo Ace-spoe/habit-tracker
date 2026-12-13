@@ -33,6 +33,14 @@ const userSchema = new mongoose.Schema({
         type : Boolean,
         default : false
       },
+      gentlePushEnabled : {
+        type : Boolean,
+        default : true
+      },
+      lastGentlePushDateKey : {
+        type : String,
+        trim : true
+      },
       quietHours : {
         enabled : {
           type : Boolean,
@@ -49,6 +57,16 @@ const userSchema = new mongoose.Schema({
           trim : true
         }
       }
+    },
+    calendarTokenHash : {
+      type : String,
+      select : false,
+      index : true,
+      sparse : true
+    },
+    weeklyDigestEnabled : {
+      type : Boolean,
+      default : false
     },
     profilePicture : {
       url : { type : String },

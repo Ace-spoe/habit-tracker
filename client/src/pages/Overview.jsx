@@ -4,6 +4,7 @@ import { useOverviewStats } from "../hooks/useHabits";
 import { formatScheduleLabel } from "../features/habits/scheduleUtils";
 import { SkeletonCard } from "../components/ui/Skeleton";
 import EmptyState from "../components/ui/EmptyState";
+import WeeklyReviewCard from "../features/retention/WeeklyReviewCard";
 
 const RANGES = [
   { value: 7, label: "7 days" },
@@ -79,6 +80,8 @@ export default function Overview() {
 
         {!isLoading && !error && data && (
           <>
+            <WeeklyReviewCard />
+
             {/* Summary Cards */}
             <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div className="bg-surface rounded-3xl p-6 border border-line shadow-sm">

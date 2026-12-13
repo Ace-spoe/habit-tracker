@@ -157,6 +157,7 @@ describe('Reminders & Push Subscriptions API v1 (T-15)', () => {
       expect(okRes.status).toBe(200)
       expect(okRes.body.userData.reminderSettings).toEqual({
         pausedAll: true,
+        gentlePushEnabled: true,
         quietHours: { enabled: true, start: '22:00', end: '07:00' }
       })
     })

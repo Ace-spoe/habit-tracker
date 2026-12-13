@@ -2,6 +2,7 @@ const Habit = require('../../models/Habit')
 const Completion = require('../../models/Completion')
 const { toDateKey } = require('../../domain/dates')
 const { computeStreaks } = require('../../domain/streak')
+const { evaluateHabitRetention } = require('../../domain/retention')
 const {
   SCHEDULE_FREQUENCY_MAP,
   getUserTimeZone,
@@ -112,7 +113,13 @@ const getHabits = async (req, res, next) => {
         now,
         timeZone
       })
-      return formatHabitDto(habit, computed, todayFlags)
+      const retention = evaluateHabitRetention({
+        habit,
+        completions: habitCompletions,
+        now,
+        timeZone
+      })
+      return formatHabitDto(habit, computed, todayFlags, retention)
     })
 
     enriched.sort((a, b) => compareHabits(a, b, field, order))
@@ -269,9 +276,82 @@ const deleteHabit = async (req, res, next) => {
   }
 }
 
+const restartSmaller = async (req, res, next) => {
+  try {
+    const { userId } = req.userInfo
+    const habit = await Habit.findOne({ _id: req.params.id, userId })
+
+    if (!habit) {
+      return res.status(404).json({
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Habit not found'
+        }
+      })
+    }
+
+    const timeZone = await getUserTimeZone(userId)
+    const now = new Date()
+    const todayKey = toDateKey(now, timeZone)
+
+    habit.comebackDismissedDateKey = todayKey
+
+    const { minVersion, name, schedule, dismissOnly } = req.body || {}
+    if (!dismissOnly) {
+      if (minVersion !== undefined) {
+        habit.minVersion = minVersion
+      }
+      if (name !== undefined) {
+        habit.name = name
+      } else if (habit.minVersion && habit.minVersion.length >= 2) {
+        habit.name = habit.minVersion
+      }
+      if (schedule !== undefined) {
+        habit.schedule = schedule
+        habit.frequency = SCHEDULE_FREQUENCY_MAP[schedule.type]
+      }
+    }
+
+    const updated = await habit.save()
+    const completions = await Completion.find({ userId, habitId: updated._id })
+      .select('dateKey status')
+      .lean()
+
+    const updatedObj = updated.toObject()
+    const effectiveSchedule = getEffectiveSchedule(updatedObj)
+    const computed = computeStreaks({
+      schedule: effectiveSchedule,
+      completions,
+      now,
+      timeZone
+    })
+    const todayFlags = computeTodayFlags({
+      schedule: effectiveSchedule,
+      completions,
+      periodProgress: computed.periodProgress,
+      now,
+      timeZone
+    })
+    const retention = evaluateHabitRetention({
+      habit: updatedObj,
+      completions,
+      now,
+      timeZone
+    })
+
+    res.status(200).json({
+      message: 'Habit updated for a gentle restart',
+      data: formatHabitDto(updatedObj, computed, todayFlags, retention)
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
 module.exports = {
   getHabits,
   createHabit,
   updateHabit,
-  deleteHabit
+  deleteHabit,
+  restartSmaller
 }
