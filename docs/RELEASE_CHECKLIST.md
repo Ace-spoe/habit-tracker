@@ -90,3 +90,9 @@ Once all local and CI quality gates pass and `main` is up to date:
    PLAYWRIGHT_BASE_URL=https://<your-vercel-domain> npx playwright test e2e/smoke.spec.js
    ```
    Verify all smoke checks pass (including `/privacy`, `/terms`, `/healthz`, and core login/check-in flow with 0 serious/critical axe violations).
+
+---
+
+## 5. Dependency & Security Notes
+
+- **`server/` `mongoose@9.9.1` (`mongodb@7.5.0`) pin**: `mongoose@9.9.1` is pinned in `server/package.json` because `mongodb@7.9.1` (pulled by `mongoose@9.13.4`) fails Jest 30's VM-context handshake against `mongo:7` in CI (`Missing required sub-document 'driver' in the client metadata document`). All other high/critical server audit fixes (`body-parser@2.4.0`, `multer@2.5.0`, `proxy-addr@2.0.8`) and all `client/` audit fixes remain applied. Re-test `npm audit fix` once a newer `mongodb` driver resolves Jest VM compatibility.
