@@ -10,6 +10,12 @@ import { getTodayDateKey } from "../lib/dateKey";
 import { canSkipHabit } from "../features/habits/scheduleUtils";
 import AiConfirmationCard from "../features/ai/AiConfirmationCard";
 
+const STARTER_PROMPTS = [
+  "How was my week?",
+  "Log a habit for today",
+  "Suggest a smaller version",
+];
+
 export default function CommandPalette({ open: controlledOpen, onOpenChange, onCreateHabit }) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -27,10 +33,14 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
   };
 
   const [search, setSearch] = useState("");
-  const [mode, setMode] = useState("command"); // "command" | "create"
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [mode, setMode] = useState("command"); // "command" | "ai" | "create"
   const [newHabitName, setNewHabitName] = useState("");
   const [newHabitScheduleType, setNewHabitScheduleType] = useState("daily");
   const [aiResult, setAiResult] = useState(null);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator !== "undefined" ? navigator.onLine : true
+  );
 
   const { data: habitsResponse } = useHabits({}, { enabled: Boolean(user) });
   const { data: aiStatus } = useAiStatus({ enabled: Boolean(user) });
@@ -43,6 +53,18 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
   const aiEnabled = Boolean(aiStatus?.enabled);
 
   useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!user) return undefined;
 
     function handleKeyDown(event) {
@@ -52,12 +74,24 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
       }
     }
 
+    function handleOpenEvent(event) {
+      const requestedMode = event.detail?.mode === "ai" ? "ai" : "command";
+      setMode(requestedMode);
+      setAiResult(null);
+      setOpen(true);
+    }
+
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("habitflow:open-command-palette", handleOpenEvent);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("habitflow:open-command-palette", handleOpenEvent);
+    };
   });
 
   function resetState() {
     setSearch("");
+    setAiPrompt("");
     setMode("command");
     setNewHabitName("");
     setNewHabitScheduleType("daily");
@@ -96,8 +130,13 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
   }
 
   async function handleAskAi(promptText) {
-    const trimmed = (promptText ?? search).trim();
+    if (!aiEnabled || !isOnline) return;
+    const raw = promptText ?? (mode === "ai" ? aiPrompt : search);
+    const trimmed = raw.trim();
     if (!trimmed) return;
+    if (mode === "ai") {
+      setAiPrompt(trimmed);
+    }
     setAiResult(null);
     try {
       const result = await aiCommand.mutateAsync({ prompt: trimmed });
@@ -108,6 +147,61 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
         message: error?.message || "AI command is unavailable right now.",
       });
     }
+  }
+
+  function handleAiFormSubmit(event) {
+    event.preventDefault();
+    handleAskAi(aiPrompt);
+  }
+
+  function renderAiResult() {
+    if (!aiEnabled || !aiResult) return null;
+
+    const basePrompt = (mode === "ai" ? aiPrompt : search).trim();
+
+    return (
+      <div className="border-t border-line p-3">
+        {aiResult.type === "proposal" && (
+          <AiConfirmationCard
+            proposal={aiResult}
+            onConfirmed={() => handleOpenChange(false)}
+            onCancel={() => setAiResult(null)}
+          />
+        )}
+
+        {aiResult.type === "clarification" && (
+          <div className="space-y-2 rounded-xl border border-line bg-surface-elevated p-3">
+            <p className="text-sm font-medium text-ink">{aiResult.message}</p>
+            {Array.isArray(aiResult.candidates) && aiResult.candidates.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {aiResult.candidates.map((candidate) => (
+                  <button
+                    key={candidate._id}
+                    type="button"
+                    onClick={() =>
+                      handleAskAi(
+                        basePrompt ? `${basePrompt} (${candidate.name})` : candidate.name
+                      )
+                    }
+                    className="inline-flex min-h-[44px] items-center rounded-xl border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-muted transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  >
+                    {candidate.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {(aiResult.type === "answer" || aiResult.type === "fallback") && (
+          <div className="rounded-xl border border-line bg-surface-elevated p-3">
+            <p className="text-sm text-ink">
+              {aiResult.summary || aiResult.message}
+            </p>
+          </div>
+        )}
+      </div>
+    );
   }
 
   async function handleCreateSubmit(event) {
@@ -141,7 +235,7 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
       onOpenChange={handleOpenChange}
       label="Command palette"
       overlayClassName="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs"
-      contentClassName="fixed left-1/2 top-[15%] z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-xl"
+      contentClassName="fixed left-1/2 top-4 sm:top-[15%] z-50 w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-xl max-h-[85dvh] flex flex-col -translate-x-1/2 overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-xl"
     >
       <Dialog.Title className="sr-only">Command palette</Dialog.Title>
       <Dialog.Description className="sr-only">
@@ -149,13 +243,13 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
       </Dialog.Description>
 
       {mode === "create" ? (
-        <form onSubmit={handleCreateSubmit} className="space-y-4 p-5">
+        <form onSubmit={handleCreateSubmit} className="space-y-4 overflow-y-auto p-5">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-ink">Create habit</h2>
             <button
               type="button"
               onClick={() => setMode("command")}
-              className="inline-flex min-h-[36px] items-center rounded-lg border border-line px-3 text-xs font-medium text-ink-muted hover:bg-surface-muted"
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-line px-3 text-xs font-medium text-ink-muted hover:bg-surface-muted transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               Back
             </button>
@@ -214,24 +308,116 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
         </form>
       ) : (
         <>
-          <div className="border-b border-line px-4 py-2">
-            <Command.Input
-              value={search}
-              onValueChange={(val) => {
-                setSearch(val);
-                if (aiResult) setAiResult(null);
+          <div className="flex items-center gap-2 border-b border-line px-3 py-2">
+            <button
+              type="button"
+              aria-pressed={mode === "command"}
+              onClick={() => {
+                setMode("command");
+                setAiResult(null);
               }}
-              placeholder={
-                aiEnabled
-                  ? "Type a command, habit name, or ask AI…"
-                  : "Type a command or search habits…"
-              }
-              aria-label="Command palette search"
-              className="h-11 w-full bg-transparent text-sm text-ink placeholder:text-ink-subtle focus:outline-none"
-            />
+              className={`inline-flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
+                mode === "command"
+                  ? "bg-accent-soft text-accent-text"
+                  : "text-ink-muted hover:bg-surface-muted hover:text-ink"
+              }`}
+            >
+              Commands
+            </button>
+            {aiEnabled && (
+              <button
+                type="button"
+                aria-pressed={mode === "ai"}
+                onClick={() => {
+                  setMode("ai");
+                  setAiResult(null);
+                }}
+                className={`inline-flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
+                  mode === "ai"
+                    ? "bg-accent-soft text-accent-text"
+                    : "text-ink-muted hover:bg-surface-muted hover:text-ink"
+                }`}
+              >
+                Ask AI
+              </button>
+            )}
           </div>
 
-          <Command.List className="max-h-80 overflow-y-auto p-2">
+          {mode === "ai" ? (
+            <div className="flex-1 overflow-y-auto">
+              {!aiEnabled ? (
+                <div role="status" className="p-4">
+                  <p className="rounded-xl border border-line bg-surface-muted p-3 text-sm text-ink-muted">
+                    AI assistant is currently disabled or unavailable.
+                  </p>
+                </div>
+              ) : !isOnline ? (
+                <div role="status" className="p-4">
+                  <p className="rounded-xl border border-line bg-surface-muted p-3 text-sm text-ink-muted">
+                    You are offline. AI commands require an internet connection.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4 p-4">
+                  <div className="flex flex-wrap gap-2">
+                    {STARTER_PROMPTS.map((chip) => (
+                      <button
+                        key={chip}
+                        type="button"
+                        disabled={aiCommand.isPending}
+                        onClick={() => handleAskAi(chip)}
+                        className="inline-flex min-h-[44px] items-center rounded-xl border border-line-strong bg-surface-muted px-3 py-2 text-xs sm:text-sm font-medium text-ink hover:bg-surface transition-colors motion-reduce:transition-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                      >
+                        {chip}
+                      </button>
+                    ))}
+                  </div>
+
+                  <form onSubmit={handleAiFormSubmit} className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={aiPrompt}
+                      onChange={(e) => {
+                        setAiPrompt(e.target.value);
+                        if (aiResult) setAiResult(null);
+                      }}
+                      placeholder="Ask AI to log a habit, check progress, or adjust a goal…"
+                      aria-label="Ask AI prompt"
+                      className="min-h-[44px] flex-1 rounded-xl border border-line bg-surface-muted px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-focus-ring"
+                    />
+                    <button
+                      type="submit"
+                      disabled={aiCommand.isPending || !aiPrompt.trim()}
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover transition-colors motion-reduce:transition-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                    >
+                      {aiCommand.isPending ? "Thinking…" : "Send"}
+                    </button>
+                  </form>
+                </div>
+              )}
+
+              {renderAiResult()}
+            </div>
+          ) : (
+            <>
+              <div className="border-b border-line px-4 py-2">
+                <Command.Input
+                  value={search}
+                  onValueChange={(val) => {
+                    setSearch(val);
+                    if (aiResult) setAiResult(null);
+                  }}
+                  placeholder={
+                    aiEnabled
+                      ? "Type a command, habit name, or ask AI…"
+                      : "Type a command or search habits…"
+                  }
+                  aria-label="Command palette search"
+                  className="h-11 w-full bg-transparent text-sm text-ink placeholder:text-ink-subtle focus:outline-none"
+                />
+              </div>
+
+              <Command.List className="flex-1 min-h-0 overflow-y-auto p-2">
             <Command.Empty className="px-3 py-6 text-center text-sm text-ink-muted">
               No matching commands.
             </Command.Empty>
@@ -324,7 +510,7 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
               </Command.Group>
             )}
 
-            {aiEnabled && search.trim().length > 0 && (
+            {aiEnabled && isOnline && search.trim().length > 0 && (
               <Command.Group
                 heading="Assistant"
                 forceMount
@@ -345,44 +531,8 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
             )}
           </Command.List>
 
-          {aiEnabled && aiResult && (
-            <div className="border-t border-line p-3">
-              {aiResult.type === "proposal" && (
-                <AiConfirmationCard
-                  proposal={aiResult}
-                  onConfirmed={() => handleOpenChange(false)}
-                  onCancel={() => setAiResult(null)}
-                />
-              )}
-
-              {aiResult.type === "clarification" && (
-                <div className="space-y-2 rounded-xl border border-line bg-surface-elevated p-3">
-                  <p className="text-sm font-medium text-ink">{aiResult.message}</p>
-                  {Array.isArray(aiResult.candidates) && aiResult.candidates.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {aiResult.candidates.map((candidate) => (
-                        <button
-                          key={candidate._id}
-                          type="button"
-                          onClick={() => handleAskAi(`${search.trim()} (${candidate.name})`)}
-                          className="inline-flex min-h-[44px] items-center rounded-xl border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-muted"
-                        >
-                          {candidate.name}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {(aiResult.type === "answer" || aiResult.type === "fallback") && (
-                <div className="rounded-xl border border-line bg-surface-elevated p-3">
-                  <p className="text-sm text-ink">
-                    {aiResult.summary || aiResult.message}
-                  </p>
-                </div>
-              )}
-            </div>
+              {renderAiResult()}
+            </>
           )}
         </>
       )}

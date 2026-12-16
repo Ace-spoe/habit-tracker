@@ -64,7 +64,7 @@ const Nav = () => {
   // Authenticated Navigation
   return (
     <header className="sticky top-0 z-30 bg-canvas/95 backdrop-blur-sm border-b border-line">
-      <div className="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <Link
           to="/"
           className="min-h-[44px] min-w-[44px] flex items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
@@ -75,7 +75,7 @@ const Nav = () => {
 
         <nav
           aria-label="Primary"
-          className="flex items-center space-x-4 sm:space-x-6 text-sm font-medium text-ink-muted"
+          className="flex items-center space-x-3 sm:space-x-6 text-sm font-medium text-ink-muted"
         >
           <Link
             to="/dashboard"
@@ -97,13 +97,42 @@ const Nav = () => {
           </Link>
         </nav>
 
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={() =>
+              window.dispatchEvent(new CustomEvent("habitflow:open-command-palette"))
+            }
+            className="min-h-[44px] min-w-[44px] inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-muted px-3 py-2 text-xs sm:text-sm font-medium text-ink hover:bg-surface cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 whitespace-nowrap"
+          >
+            <svg
+              className="w-4 h-4 shrink-0 text-ink-muted"
+              aria-hidden="true"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
+            </svg>
+            <span>Search / AI</span>
+            <kbd
+              aria-hidden="true"
+              className="hidden sm:inline-flex items-center rounded-md border border-line bg-surface px-1.5 py-0.5 text-[11px] font-sans font-medium text-ink-muted"
+            >
+              Ctrl+K
+            </kbd>
+          </button>
           <SyncStatusChip />
           <ThemeToggle />
           <button
             type="button"
             onClick={handleLogout}
-            className="min-h-[44px] bg-ink text-surface text-xs md:text-sm font-semibold px-4 py-2.5 rounded-full hover:opacity-90 transition-all shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
+            className="min-h-[44px] bg-ink text-surface text-xs md:text-sm font-semibold px-4 py-2.5 rounded-full hover:opacity-90 transition-all motion-reduce:transition-none shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
           >
             Logout
           </button>
