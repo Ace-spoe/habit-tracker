@@ -1,5 +1,5 @@
 const { z } = require('zod')
-const { isValidDateKey } = require('../domain/dates')
+const { isValidDateKey, addDaysToDateKey } = require('../domain/dates')
 const { objectIdSchema } = require('./habit.schema')
 
 const dateKeySchema = z
@@ -79,6 +79,7 @@ const createHabitV1Schema = {
     name: z.string().trim().min(2, 'Habit name must be at least 2 characters').max(100),
     schedule: scheduleSchema,
     category: optionalTrimmedString(50),
+    icon: optionalTrimmedString(40),
     color: optionalTrimmedString(30),
     minVersion: optionalTrimmedString(120),
     startDate: dateKeySchema.optional(),
@@ -95,6 +96,7 @@ const updateHabitV1Schema = {
       name: z.string().trim().min(2, 'Habit name must be at least 2 characters').max(100).optional(),
       schedule: scheduleSchema.optional(),
       category: nullableTrimmedString(50),
+      icon: nullableTrimmedString(40),
       color: nullableTrimmedString(30),
       minVersion: nullableTrimmedString(120),
       startDate: dateKeySchema.optional(),
@@ -168,6 +170,20 @@ const getCompletionsRangeV1Schema = {
     })
 }
 
+const getAllCompletionsRangeV1Schema = {
+  query: z
+    .object({
+      from: dateKeySchema,
+      to: dateKeySchema
+    })
+    .refine((q) => q.from <= q.to, {
+      message: '`from` must be on or before `to`'
+    })
+    .refine((q) => q.to <= addDaysToDateKey(q.from, 92), {
+      message: 'Date range must not exceed 93 days'
+    })
+}
+
 const { statsOverviewV1Schema } = require('./stats.schema')
 
 const emptyQueryV1Schema = {
@@ -192,6 +208,7 @@ module.exports = {
   upsertCompletionV1Schema,
   deleteCompletionV1Schema,
   getCompletionsRangeV1Schema,
+  getAllCompletionsRangeV1Schema,
   statsOverviewV1Schema,
   emptyQueryV1Schema,
   exportMeV1Schema

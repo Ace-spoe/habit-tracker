@@ -399,4 +399,37 @@ describe('Habits API v1 (/api/v1/habits)', () => {
     expect(restoredRes.body.data[0]._id).toBe(habitId)
     expect(restoredRes.body.data[0].currentStreak).toBe(2)
   })
+
+  test('Habit icon is optional, trimmed, max 40 chars, and can be set, updated, and cleared', async () => {
+    const { agent } = await registerAndLogin('iconuser', 'icon@example.com', 'UTC')
+
+    const tooLong = await agent.post('/api/v1/habits').send({
+      name: 'Meditate',
+      schedule: { type: 'daily' },
+      icon: 'x'.repeat(41)
+    })
+    expect(tooLong.status).toBe(400)
+    expect(tooLong.body.error.code).toBe('VALIDATION_ERROR')
+
+    const created = await agent.post('/api/v1/habits').send({
+      name: 'Meditate',
+      schedule: { type: 'daily' },
+      icon: '  spa  '
+    })
+    expect(created.status).toBe(201)
+    expect(created.body.data.icon).toBe('spa')
+
+    const habitId = created.body.data._id
+    const updated = await agent.put(`/api/v1/habits/${habitId}`).send({
+      icon: 'brain'
+    })
+    expect(updated.status).toBe(200)
+    expect(updated.body.data.icon).toBe('brain')
+
+    const cleared = await agent.put(`/api/v1/habits/${habitId}`).send({
+      icon: null
+    })
+    expect(cleared.status).toBe(200)
+    expect(cleared.body.data.icon).toBeUndefined()
+  })
 })

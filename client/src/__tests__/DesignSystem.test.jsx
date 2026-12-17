@@ -2,8 +2,16 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MotionConfig } from "framer-motion";
-import { ThemeProvider, useTheme, THEME_STORAGE_KEY } from "../context/ThemeContext";
+import {
+  ThemeProvider,
+  useTheme,
+  THEME_STORAGE_KEY,
+  PALETTE_STORAGE_KEY,
+  PALETTES,
+} from "../context/ThemeContext";
 import ThemeToggle from "../components/ui/ThemeToggle";
+import CategoryIcon from "../features/habits/CategoryIcon";
+import { HABIT_ICONS } from "../features/habits/categoryConstants";
 import {
   Dialog,
   DialogTrigger,
@@ -57,6 +65,7 @@ describe("T-17 Design System", () => {
   beforeEach(() => {
     localStorage.clear();
     document.documentElement.classList.remove("dark");
+    document.documentElement.removeAttribute("data-palette");
     document.documentElement.style.colorScheme = "";
   });
 
@@ -71,11 +80,12 @@ describe("T-17 Design System", () => {
       window.matchMedia = vi.fn().mockReturnValue(mql);
 
       function Probe() {
-        const { theme, resolvedTheme } = useTheme();
+        const { theme, resolvedTheme, palette } = useTheme();
         return (
           <div>
             <span data-testid="theme">{theme}</span>
             <span data-testid="resolved">{resolvedTheme}</span>
+            <span data-testid="palette">{palette}</span>
           </div>
         );
       }
@@ -88,7 +98,9 @@ describe("T-17 Design System", () => {
 
       expect(screen.getByTestId("theme")).toHaveTextContent("system");
       expect(screen.getByTestId("resolved")).toHaveTextContent("dark");
+      expect(screen.getByTestId("palette")).toHaveTextContent("cobalt");
       expect(document.documentElement.classList.contains("dark")).toBe(true);
+      expect(document.documentElement.getAttribute("data-palette")).toBe("cobalt");
     });
 
     it("toggles .dark on <html> and persists selection to localStorage", async () => {
@@ -118,6 +130,76 @@ describe("T-17 Design System", () => {
 
       expect(document.documentElement.classList.contains("dark")).toBe(false);
       expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+    });
+
+    it("exposes all 6 palettes, updates data-palette on <html>, and persists to localStorage", async () => {
+      const user = userEvent.setup();
+      window.matchMedia = vi.fn().mockReturnValue(createMatchMediaMock(false));
+      localStorage.setItem(PALETTE_STORAGE_KEY, "unknown-palette");
+
+      expect(PALETTES.map((p) => p.id)).toEqual([
+        "cobalt",
+        "mono",
+        "amber",
+        "teal",
+        "forest",
+        "berry",
+      ]);
+
+      function PaletteProbe() {
+        const { palette, setPalette } = useTheme();
+        return (
+          <div>
+            <span data-testid="active-palette">{palette}</span>
+            {PALETTES.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setPalette(item.id)}
+              >
+                {item.name}
+              </button>
+            ))}
+          </div>
+        );
+      }
+
+      render(
+        <ThemeProvider>
+          <PaletteProbe />
+        </ThemeProvider>
+      );
+
+      expect(screen.getByTestId("active-palette")).toHaveTextContent("cobalt");
+      expect(document.documentElement.getAttribute("data-palette")).toBe("cobalt");
+
+      await user.click(screen.getByRole("button", { name: "Midnight Berry" }));
+      expect(screen.getByTestId("active-palette")).toHaveTextContent("berry");
+      expect(document.documentElement.getAttribute("data-palette")).toBe("berry");
+      expect(localStorage.getItem(PALETTE_STORAGE_KEY)).toBe("berry");
+
+      await user.click(screen.getByRole("button", { name: "Forest & Sage" }));
+      expect(document.documentElement.getAttribute("data-palette")).toBe("forest");
+      expect(localStorage.getItem(PALETTE_STORAGE_KEY)).toBe("forest");
+    });
+  });
+
+  describe("CategoryIcon & HABIT_ICONS", () => {
+    it("renders FontAwesome Solid SVG for categories and custom icon overrides", () => {
+      expect(HABIT_ICONS.length).toBeGreaterThanOrEqual(8);
+
+      const { container, rerender } = render(<CategoryIcon category="Health" />);
+      let svg = container.querySelector("svg");
+      expect(svg).not.toBeNull();
+      expect(svg).toHaveAttribute("data-icon-id", "heart");
+
+      rerender(<CategoryIcon category="Health" icon="dumbbell" />);
+      svg = container.querySelector("svg");
+      expect(svg).toHaveAttribute("data-icon-id", "dumbbell");
+
+      rerender(<CategoryIcon category="UnknownCategory" />);
+      svg = container.querySelector("svg");
+      expect(svg).toHaveAttribute("data-icon-id", "tag");
     });
   });
 

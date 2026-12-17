@@ -20,6 +20,160 @@ describe('server/domain/overview', () => {
     expect(result.bestWeekday).toBeNull()
     expect(result.weekdays).toHaveLength(7)
     expect(result.habits).toEqual([])
+    expect(result.pieBreakdown).toEqual({ completed: 0, skipped: 0, remaining: 0, total: 0 })
+    expect(result.streakSummary).toEqual({
+      todayCompleted: 0,
+      todayScheduled: 0,
+      currentBestStreak: 0,
+      allTimeBestStreak: 0
+    })
+    expect(result.dailySeries).toHaveLength(7)
+    expect(result.dailySeries[0]).toEqual({
+      dateKey: '2026-04-06',
+      completed: 0,
+      skipped: 0,
+      scheduled: 0,
+      rate: 0
+    })
+    expect(result.weeklyRings).toHaveLength(7)
+    expect(result.weeklyRings[0].shortLabel).toBe('Sun')
+  })
+
+  test('computes pieBreakdown, streakSummary, dailySeries, weeklyRings, and supports range=1 + endDateKey', () => {
+    const habits = [
+      {
+        _id: 'h1',
+        name: 'Read',
+        schedule: { type: 'daily' },
+        startDate: '2026-12-01'
+      },
+      {
+        _id: 'h2',
+        name: 'Run',
+        schedule: { type: 'daily' },
+        startDate: '2026-12-01'
+      },
+      {
+        _id: 'h3',
+        name: 'Stretch',
+        schedule: { type: 'daily' },
+        startDate: '2026-12-01'
+      }
+    ]
+
+    // Anchor on Thursday 2026-12-17.
+    // Earlier streak on h1: Dec 10, 11, 12, 13, 14 (5 days), missed Dec 15, done Dec 16 & 17 (current 2, best 5)
+    // h2: skipped Dec 17
+    // h3: pending Dec 17
+    const allCompletions = [
+      { habitId: 'h1', dateKey: '2026-12-10', status: 'done' },
+      { habitId: 'h1', dateKey: '2026-12-11', status: 'done' },
+      { habitId: 'h1', dateKey: '2026-12-12', status: 'done' },
+      { habitId: 'h1', dateKey: '2026-12-13', status: 'done' },
+      { habitId: 'h1', dateKey: '2026-12-14', status: 'done' },
+      { habitId: 'h1', dateKey: '2026-12-16', status: 'done' },
+      { habitId: 'h1', dateKey: '2026-12-17', status: 'done' },
+      { habitId: 'h2', dateKey: '2026-12-17', status: 'skipped' }
+    ]
+
+    const dayResult = computeOverviewStats({
+      habits,
+      completions: allCompletions,
+      allCompletions,
+      range: 1,
+      now: '2026-12-20T12:00:00.000Z',
+      timeZone: 'UTC',
+      endDateKey: '2026-12-17'
+    })
+
+    expect(dayResult.range).toBe(1)
+    expect(dayResult.startDate).toBe('2026-12-17')
+    expect(dayResult.endDate).toBe('2026-12-17')
+    expect(dayResult.pieBreakdown).toEqual({
+      completed: 1,
+      skipped: 1,
+      remaining: 1,
+      total: 3
+    })
+    expect(dayResult.streakSummary).toEqual({
+      todayCompleted: 1,
+      todayScheduled: 2,
+      currentBestStreak: 2,
+      allTimeBestStreak: 5
+    })
+    expect(dayResult.dailySeries).toEqual([
+      {
+        dateKey: '2026-12-17',
+        completed: 1,
+        skipped: 1,
+        scheduled: 2,
+        rate: 50
+      }
+    ])
+    // Sun..Sat week containing Thursday 2026-12-17 is 2026-12-13 .. 2026-12-19
+    expect(dayResult.weeklyRings).toHaveLength(7)
+    expect(dayResult.weeklyRings[0]).toEqual({
+      weekday: 7,
+      shortLabel: 'Sun',
+      dateKey: '2026-12-13',
+      completed: 1,
+      scheduled: 3,
+      rate: 33
+    })
+    expect(dayResult.weeklyRings[4]).toEqual({
+      weekday: 4,
+      shortLabel: 'Thu',
+      dateKey: '2026-12-17',
+      completed: 1,
+      scheduled: 2,
+      rate: 50
+    })
+    expect(dayResult.weeklyRings[6]).toEqual({
+      weekday: 6,
+      shortLabel: 'Sat',
+      dateKey: '2026-12-19',
+      completed: 0,
+      scheduled: 0,
+      rate: 0
+    })
+  })
+
+  test('computes dailySeries across year boundary cleanly', () => {
+    const habits = [
+      {
+        _id: 'h1',
+        name: 'Journal',
+        schedule: { type: 'daily' },
+        startDate: '2026-12-30'
+      }
+    ]
+    const completions = [
+      { habitId: 'h1', dateKey: '2026-12-31', status: 'done' },
+      { habitId: 'h1', dateKey: '2027-01-01', status: 'done' }
+    ]
+
+    const result = computeOverviewStats({
+      habits,
+      completions,
+      range: 7,
+      now: '2027-01-02T12:00:00.000Z',
+      timeZone: 'UTC'
+    })
+
+    expect(result.startDate).toBe('2026-12-27')
+    expect(result.endDate).toBe('2027-01-02')
+    expect(result.dailySeries.map((d) => d.dateKey)).toEqual([
+      '2026-12-27',
+      '2026-12-28',
+      '2026-12-29',
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02'
+    ])
+    expect(result.dailySeries[0].scheduled).toBe(0)
+    expect(result.dailySeries[4].completed).toBe(1)
+    expect(result.dailySeries[5].completed).toBe(1)
   })
 
   test('computes 7/30/90-day completion rate and per-habit adherence with skipped days neutral', () => {

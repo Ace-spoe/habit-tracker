@@ -44,7 +44,7 @@ describe('Stats API v1 (/api/v1/stats)', () => {
     expect(res.body.error.code).toBe('UNAUTHORIZED')
   })
 
-  test('GET /api/v1/stats/overview validates range (7|30|90) with Zod', async () => {
+  test('GET /api/v1/stats/overview validates range (1|7|30|90) and dateKey with Zod', async () => {
     const { agent } = await registerAndLogin('statval', 'statval@example.com')
 
     for (const invalidRange of ['14', '0', 'abc', '365']) {
@@ -53,13 +53,23 @@ describe('Stats API v1 (/api/v1/stats)', () => {
       expect(bad.body.error.code).toBe('VALIDATION_ERROR')
     }
 
+    const badDate = await agent.get('/api/v1/stats/overview?range=1&dateKey=2026-02-30')
+    expect(badDate.status).toBe(400)
+    expect(badDate.body.error.code).toBe('VALIDATION_ERROR')
+
+    const rangeOneRes = await agent.get('/api/v1/stats/overview?range=1&dateKey=2026-12-17')
+    expect(rangeOneRes.status).toBe(200)
+    expect(rangeOneRes.body.range).toBe(1)
+    expect(rangeOneRes.body.startDate).toBe('2026-12-17')
+    expect(rangeOneRes.body.endDate).toBe('2026-12-17')
+
     const defaultRes = await agent.get('/api/v1/stats/overview')
     expect(defaultRes.status).toBe(200)
     expect(defaultRes.body.range).toBe(30)
   })
 
   test('GET /api/v1/stats/overview returns user-scoped stats in user timezone and excludes archived habits', async () => {
-    const { agent: aliceAgent } = await registerAndLogin('alice', 'alice@example.com', 'America/New_York')
+    const { agent: aliceAgent, userId: aliceUserId } = await registerAndLogin('alice', 'alice@example.com', 'America/New_York')
     const { agent: bobAgent } = await registerAndLogin('bob', 'bob@example.com', 'UTC')
 
     const todayNy = toDateKey(new Date(), 'America/New_York')
@@ -88,9 +98,14 @@ describe('Stats API v1 (/api/v1/stats)', () => {
       schedule: { type: 'daily' }
     })
 
-    // Alice completes today and skips yesterday
+    // Alice completes today and has a skipped completion yesterday
     await aliceAgent.put(`/api/v1/habits/${h1Id}/completions/${todayNy}`).send({ status: 'done' })
-    await aliceAgent.put(`/api/v1/habits/${h1Id}/completions/${yesterdayNy}`).send({ status: 'skipped' })
+    await Completion.create({
+      userId: aliceUserId,
+      habitId: h1Id,
+      dateKey: yesterdayNy,
+      status: 'skipped'
+    })
 
     const overviewRes = await aliceAgent.get('/api/v1/stats/overview?range=7')
     expect(overviewRes.status).toBe(200)
@@ -99,8 +114,22 @@ describe('Stats API v1 (/api/v1/stats)', () => {
       timeZone: 'America/New_York',
       overallRate: 100,
       totalCompleted: 1,
-      totalScheduled: 1
+      totalScheduled: 1,
+      pieBreakdown: {
+        completed: 1,
+        skipped: 1,
+        remaining: 0,
+        total: 2
+      },
+      streakSummary: {
+        todayCompleted: 1,
+        todayScheduled: 1,
+        currentBestStreak: 1,
+        allTimeBestStreak: 1
+      }
     })
+    expect(overviewRes.body.dailySeries).toHaveLength(7)
+    expect(overviewRes.body.weeklyRings).toHaveLength(7)
     expect(overviewRes.body.bestWeekday).toBeTruthy()
     expect(overviewRes.body.weekdays).toHaveLength(7)
     expect(overviewRes.body.habits).toHaveLength(1)

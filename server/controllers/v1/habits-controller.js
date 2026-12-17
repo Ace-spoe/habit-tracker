@@ -146,7 +146,7 @@ const getHabits = async (req, res, next) => {
 const createHabit = async (req, res, next) => {
   try {
     const { userId } = req.userInfo
-    const { name, schedule, category, color, minVersion, startDate, reminder } = req.body
+    const { name, schedule, category, icon, color, minVersion, startDate, reminder } = req.body
     const timeZone = await getUserTimeZone(userId)
     const now = new Date()
 
@@ -156,6 +156,7 @@ const createHabit = async (req, res, next) => {
       frequency: SCHEDULE_FREQUENCY_MAP[schedule.type],
       schedule,
       category,
+      icon,
       color,
       minVersion,
       reminder,
@@ -199,7 +200,7 @@ const updateHabit = async (req, res, next) => {
       })
     }
 
-    const { name, schedule, category, color, minVersion, startDate, reminder, archived, archivedAt } = req.body
+    const { name, schedule, category, icon, color, minVersion, startDate, reminder, archived, archivedAt } = req.body
 
     if (name !== undefined) habit.name = name
     if (schedule !== undefined) {
@@ -207,6 +208,7 @@ const updateHabit = async (req, res, next) => {
       habit.frequency = SCHEDULE_FREQUENCY_MAP[schedule.type]
     }
     if (category !== undefined) habit.category = category === null ? undefined : category
+    if (icon !== undefined) habit.icon = icon === null ? undefined : icon
     if (color !== undefined) habit.color = color === null ? undefined : color
     if (minVersion !== undefined) habit.minVersion = minVersion === null ? undefined : minVersion
     if (startDate !== undefined) habit.startDate = startDate

@@ -1,12 +1,14 @@
 import { useAuth } from "../context/AuthContext";
 import { Link, useNavigate } from "react-router-dom";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faLayerGroup, faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
 import { apiClient } from "../lib/apiClient";
 import SyncStatusChip from "./SyncStatusChip";
 import ThemeToggle from "./ui/ThemeToggle";
 
 const LogoIcon = () => (
-  <div className="w-6 h-6 rounded-md bg-accent flex items-center justify-center p-1 shadow-sm">
-    <div className="w-full h-full border-2 border-white rounded-sm transform rotate-45" />
+  <div className="w-8 h-8 rounded-xl bg-accent text-accent-ink flex items-center justify-center shadow-xs">
+    <FontAwesomeIcon icon={faLayerGroup} className="w-4 h-4" aria-hidden="true" />
   </div>
 );
 
@@ -24,34 +26,32 @@ const Nav = () => {
     navigate("/login");
   };
 
-  // Unauthenticated Navigation
+  // Unauthenticated Public Header
   if (!user) {
     return (
-      <header className="sticky top-0 z-30 bg-canvas/95 backdrop-blur-sm w-full">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <header className="sticky top-0 z-30 bg-glass-strong backdrop-blur-md border-b border-border-subtle w-full">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-3">
           <Link
             to="/"
             className="min-h-[44px] min-w-[44px] inline-flex items-center gap-2.5 group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
           >
-            <div className="w-8 h-8 rounded-xl bg-accent flex items-center justify-center p-1 shadow-md shadow-teal-500/20">
-              <div className="w-full h-full border-2 border-white rounded-sm transform rotate-45" />
-            </div>
-            <span className="font-extrabold text-2xl tracking-tight text-ink group-hover:text-accent-text transition-colors">
+            <LogoIcon />
+            <span className="font-semibold text-xl sm:text-2xl tracking-tight text-ink group-hover:text-accent-text transition-colors">
               HabitFlow
             </span>
           </Link>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <ThemeToggle />
             <Link
               to="/login"
-              className="min-h-[44px] inline-flex items-center px-4 py-2 text-xs sm:text-sm font-semibold text-ink-muted hover:text-ink rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
+              className="min-h-[44px] inline-flex items-center px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-ink-muted hover:text-ink rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
             >
               Sign In
             </Link>
             <Link
               to="/register"
-              className="min-h-[44px] inline-flex items-center px-4 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-bold text-xs sm:text-sm rounded-xl transition-all shadow-md shadow-teal-500/20 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
+              className="hf-btn-lively min-h-[44px] inline-flex items-center px-4 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-xs sm:text-sm rounded-xl transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
             >
               Get Started
             </Link>
@@ -61,16 +61,16 @@ const Nav = () => {
     );
   }
 
-  // Authenticated Navigation
+  // Standalone Authenticated Header (preserved for backward-compatible tests/routes)
   return (
-    <header className="sticky top-0 z-30 bg-canvas/95 backdrop-blur-sm border-b border-line">
+    <header className="sticky top-0 z-30 bg-glass-strong backdrop-blur-md border-b border-line">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <Link
           to="/"
           className="min-h-[44px] min-w-[44px] flex items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
         >
           <LogoIcon />
-          <span className="font-bold text-xl tracking-tight text-ink">HabitFlow</span>
+          <span className="font-semibold text-xl tracking-tight text-ink">HabitFlow</span>
         </Link>
 
         <nav
@@ -105,20 +105,11 @@ const Nav = () => {
             }
             className="min-h-[44px] min-w-[44px] inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-muted px-3 py-2 text-xs sm:text-sm font-medium text-ink hover:bg-surface cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 whitespace-nowrap"
           >
-            <svg
-              className="w-4 h-4 shrink-0 text-ink-muted"
+            <FontAwesomeIcon
+              icon={faMagnifyingGlass}
+              className="w-3.5 h-3.5 shrink-0 text-ink-muted"
               aria-hidden="true"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
+            />
             <span>Search / AI</span>
             <kbd
               aria-hidden="true"

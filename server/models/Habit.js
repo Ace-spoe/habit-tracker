@@ -57,6 +57,11 @@ const habitSchema = new mongoose.Schema({
     type: String,
     trim: true
   },
+  icon: {
+    type: String,
+    trim: true,
+    maxlength: 40
+  },
   color: {
     type: String,
     trim: true

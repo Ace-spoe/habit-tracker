@@ -80,7 +80,7 @@ describe('Completions & Stats API v1 (/api/v1/habits/:id/completions & /api/v1/s
     expect(await Completion.countDocuments({ habitId, dateKey: today })).toBe(1)
   })
 
-  test('PUT enforces 7-day backdate window in user.timezone (today and today-7 pass; today-8 and today+1 return 400)', async () => {
+  test('PUT enforces strict today-only window (maxDays=0) in user.timezone (today passes; yesterday and tomorrow return 400)', async () => {
     // 2026-04-08T22:00:00Z is 2026-04-09 01:00 in Europe/Istanbul (UTC+3), still 2026-04-08 in UTC
     jest.useFakeTimers({
       now: new Date('2026-04-08T22:00:00.000Z'),
@@ -111,18 +111,19 @@ describe('Completions & Stats API v1 (/api/v1/habits/:id/completions & /api/v1/s
       .send({ status: 'done' })
     expect(todayPass.status).toBe(200)
 
-    // today - 7 = 2026-04-02 passes
-    const sevenDaysAgoPass = await agent
+    // today - 1 = 2026-04-08 (yesterday) fails with 400 DATE_OUT_OF_WINDOW
+    const yesterdayFail = await agent
+      .put(`/api/v1/habits/${habitId}/completions/2026-04-08`)
+      .send({ status: 'done' })
+    expect(yesterdayFail.status).toBe(400)
+    expect(yesterdayFail.body.error.code).toBe('DATE_OUT_OF_WINDOW')
+
+    // today - 7 = 2026-04-02 fails with 400 DATE_OUT_OF_WINDOW
+    const sevenDaysAgoFail = await agent
       .put(`/api/v1/habits/${habitId}/completions/2026-04-02`)
       .send({ status: 'done' })
-    expect(sevenDaysAgoPass.status).toBe(200)
-
-    // today - 8 = 2026-04-01 fails with 400
-    const eightDaysAgoFail = await agent
-      .put(`/api/v1/habits/${habitId}/completions/2026-04-01`)
-      .send({ status: 'done' })
-    expect(eightDaysAgoFail.status).toBe(400)
-    expect(eightDaysAgoFail.body.error.code).toBe('DATE_OUT_OF_WINDOW')
+    expect(sevenDaysAgoFail.status).toBe(400)
+    expect(sevenDaysAgoFail.body.error.code).toBe('DATE_OUT_OF_WINDOW')
 
     // today + 1 = 2026-04-10 fails with 400
     const futureFail = await agent
@@ -215,10 +216,69 @@ describe('Completions & Stats API v1 (/api/v1/habits/:id/completions & /api/v1/s
     expect([200, 204]).toContain(del2.status)
     expect(await Completion.countDocuments({ habitId, dateKey: today })).toBe(0)
 
-    const tooOld = addDaysToDateKey(today, -8)
-    const delOld = await agent.delete(`/api/v1/habits/${habitId}/completions/${tooOld}`)
-    expect(delOld.status).toBe(400)
-    expect(delOld.body.error.code).toBe('DATE_OUT_OF_WINDOW')
+    const yesterday = addDaysToDateKey(today, -1)
+    const delYesterday = await agent.delete(`/api/v1/habits/${habitId}/completions/${yesterday}`)
+    expect(delYesterday.status).toBe(400)
+    expect(delYesterday.body.error.code).toBe('DATE_OUT_OF_WINDOW')
+
+    const tomorrow = addDaysToDateKey(today, 1)
+    const delTomorrow = await agent.delete(`/api/v1/habits/${habitId}/completions/${tomorrow}`)
+    expect(delTomorrow.status).toBe(400)
+    expect(delTomorrow.body.error.code).toBe('DATE_OUT_OF_WINDOW')
+  })
+
+  test('GET /api/v1/completions?from&to validates range, isolates users, and returns sorted batch with zero DB writes', async () => {
+    const unauth = await request(app).get('/api/v1/completions?from=2026-04-01&to=2026-04-07')
+    expect(unauth.status).toBe(401)
+    expect(unauth.body.error.code).toBe('UNAUTHORIZED')
+
+    const { agent: userA, userId: userAId } = await registerAndLogin('batcha', 'batcha@example.com', 'Asia/Riyadh')
+    const { agent: userB, userId: userBId } = await registerAndLogin('batchb', 'batchb@example.com', 'UTC')
+
+    const hA1 = (await userA.post('/api/v1/habits').send({ name: 'Read', schedule: { type: 'daily' } })).body.data._id
+    const hA2 = (await userA.post('/api/v1/habits').send({ name: 'Walk', schedule: { type: 'daily' } })).body.data._id
+    const hB1 = (await userB.post('/api/v1/habits').send({ name: 'Secret', schedule: { type: 'daily' } })).body.data._id
+
+    await Completion.insertMany([
+      { userId: userAId, habitId: hA2, dateKey: '2026-04-07', status: 'done', note: 'Evening' },
+      { userId: userAId, habitId: hA1, dateKey: '2026-04-02', status: 'skipped' },
+      { userId: userAId, habitId: hA1, dateKey: '2026-03-20', status: 'done' },
+      { userId: userBId, habitId: hB1, dateKey: '2026-04-05', status: 'done' }
+    ])
+
+    const saveSpy = jest.spyOn(Habit.prototype, 'save')
+    const res = await userA.get('/api/v1/completions?from=2026-04-01&to=2026-04-07')
+    expect(res.status).toBe(200)
+    expect(saveSpy).not.toHaveBeenCalled()
+    expect(res.body).toMatchObject({
+      from: '2026-04-01',
+      to: '2026-04-07',
+      timeZone: 'Asia/Riyadh'
+    })
+    expect(res.body.data).toHaveLength(2)
+    expect(res.body.data.map((d) => d.dateKey)).toEqual(['2026-04-02', '2026-04-07'])
+    expect(res.body.data[1]).toMatchObject({
+      habitId: hA2,
+      dateKey: '2026-04-07',
+      status: 'done',
+      note: 'Evening'
+    })
+
+    // Exact 93-day window succeeds; 94-day window fails
+    const ok93 = await userA.get('/api/v1/completions?from=2026-01-01&to=2026-04-03')
+    expect(ok93.status).toBe(200)
+
+    const tooWide = await userA.get('/api/v1/completions?from=2026-01-01&to=2026-04-04')
+    expect(tooWide.status).toBe(400)
+    expect(tooWide.body.error.code).toBe('VALIDATION_ERROR')
+
+    const missingParams = await userA.get('/api/v1/completions?from=2026-04-01')
+    expect(missingParams.status).toBe(400)
+    expect(missingParams.body.error.code).toBe('VALIDATION_ERROR')
+
+    const inverted = await userA.get('/api/v1/completions?from=2026-04-10&to=2026-04-01')
+    expect(inverted.status).toBe(400)
+    expect(inverted.body.error.code).toBe('VALIDATION_ERROR')
   })
 
   test('GET /api/v1/habits/:id/completions?from&to returns range in order with zero DB writes', async () => {
