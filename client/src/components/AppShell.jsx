@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -166,7 +166,7 @@ export default function AppShell({ children, onNewHabit, dueCount: dueCountProp 
     navigate("/login");
   };
 
-  const cachedDueCount = useMemo(() => {
+  const getCachedDueCount = () => {
     if (typeof dueCountProp === "number") return dueCountProp;
     const queries = queryClient.getQueriesData({ queryKey: ["habits", "list"] });
     for (const [, data] of queries) {
@@ -175,7 +175,8 @@ export default function AppShell({ children, onNewHabit, dueCount: dueCountProp 
       }
     }
     return null;
-  }, [dueCountProp, queryClient]);
+  };
+  const cachedDueCount = getCachedDueCount();
 
   const routeTitle = getRouteTitle(location.pathname);
   const initials = getInitials(user?.username);
@@ -235,7 +236,7 @@ export default function AppShell({ children, onNewHabit, dueCount: dueCountProp 
           <button
             type="button"
             onClick={handleNewHabitClick}
-            aria-label="New Habit"
+            aria-label={collapsed ? "New Habit" : undefined}
             className="hf-btn-lively w-full min-h-[44px] px-3.5 rounded-2xl text-xs font-semibold flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-accent-ink cursor-pointer"
           >
             <FontAwesomeIcon icon={faPlus} className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -245,7 +246,8 @@ export default function AppShell({ children, onNewHabit, dueCount: dueCountProp 
           <button
             type="button"
             onClick={handleOpenCommandPalette}
-            aria-label="Command and Search"
+            aria-label={collapsed ? "Command and Search" : undefined}
+            title="Command / Search (Ctrl+K)"
             className="hf-btn-lively w-full min-h-[40px] px-3 rounded-xl text-xs flex items-center justify-between hf-nested-card text-ink-muted hover:text-ink cursor-pointer"
           >
             <span className={`flex items-center gap-2 ${collapsed ? "mx-auto" : ""}`}>
@@ -257,7 +259,10 @@ export default function AppShell({ children, onNewHabit, dueCount: dueCountProp 
               {!collapsed && <span>Command / Search</span>}
             </span>
             {!collapsed && (
-              <kbd className="text-[11px] px-1.5 py-0.5 rounded-md bg-glass border border-border-subtle text-ink-muted font-sans">
+              <kbd
+                aria-hidden="true"
+                className="text-[11px] px-1.5 py-0.5 rounded-md bg-glass border border-border-subtle text-ink-muted font-sans"
+              >
                 Ctrl+K
               </kbd>
             )}

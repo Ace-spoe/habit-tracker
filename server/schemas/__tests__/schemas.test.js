@@ -172,6 +172,27 @@ describe('Zod request schemas', () => {
           from: '2026-04-01'
         }).success
       ).toBe(false)
+
+      expect(
+        getAllCompletionsRangeV1Schema.query.safeParse({
+          from: '2026-02-30',
+          to: '2026-03-01'
+        }).success
+      ).toBe(false)
+
+      expect(
+        getAllCompletionsRangeV1Schema.query.safeParse({
+          from: 'bad',
+          to: '2026-03-01'
+        }).success
+      ).toBe(false)
+
+      expect(
+        getAllCompletionsRangeV1Schema.query.safeParse({
+          from: '2026-03-01',
+          to: '2026-02-30'
+        }).success
+      ).toBe(false)
     })
 
     test('statsOverviewV1Schema accepts range 1|7|30|90 and optional dateKey', () => {

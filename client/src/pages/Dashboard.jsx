@@ -668,7 +668,7 @@ const Dashboard = () => {
 
   return (
     <m.div
-      initial={{ opacity: 0 }}
+      initial={false}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.25 }}
       className="w-full font-sans text-ink"
@@ -742,7 +742,11 @@ const Dashboard = () => {
             {/* Daily Progress Bar */}
             {!showArchived && scheduledTodayTotal > 0 && (
               <div
+                role="progressbar"
                 aria-label="Daily completion progress"
+                aria-valuenow={progressPct}
+                aria-valuemin={0}
+                aria-valuemax={100}
                 className="w-full h-2.5 rounded-full overflow-hidden hf-nested-card"
               >
                 <div

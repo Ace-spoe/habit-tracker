@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Command } from "cmdk";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -24,13 +24,16 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
   const isControlled = typeof controlledOpen === "boolean";
   const open = isControlled ? controlledOpen : internalOpen;
 
-  const setOpen = (next) => {
-    const resolved = typeof next === "function" ? next(open) : next;
-    if (!isControlled) {
-      setInternalOpen(resolved);
-    }
-    onOpenChange?.(resolved);
-  };
+  const setOpen = useCallback(
+    (next) => {
+      const resolved = typeof next === "function" ? next(open) : next;
+      if (!isControlled) {
+        setInternalOpen(resolved);
+      }
+      onOpenChange?.(resolved);
+    },
+    [isControlled, open, onOpenChange]
+  );
 
   const [search, setSearch] = useState("");
   const [aiPrompt, setAiPrompt] = useState("");
@@ -92,7 +95,7 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("habitflow:open-command-palette", handleOpenEvent);
     };
-  });
+  }, [user, setOpen]);
 
   function resetState() {
     setSearch("");

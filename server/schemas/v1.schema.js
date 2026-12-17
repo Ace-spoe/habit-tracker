@@ -176,12 +176,18 @@ const getAllCompletionsRangeV1Schema = {
       from: dateKeySchema,
       to: dateKeySchema
     })
-    .refine((q) => q.from <= q.to, {
+    .refine((q) => !isValidDateKey(q.from) || !isValidDateKey(q.to) || q.from <= q.to, {
       message: '`from` must be on or before `to`'
     })
-    .refine((q) => q.to <= addDaysToDateKey(q.from, 92), {
-      message: 'Date range must not exceed 93 days'
-    })
+    .refine(
+      (q) => {
+        if (!isValidDateKey(q.from) || !isValidDateKey(q.to)) return true
+        return q.to <= addDaysToDateKey(q.from, 92)
+      },
+      {
+        message: 'Date range must not exceed 93 days'
+      }
+    )
 }
 
 const { statsOverviewV1Schema } = require('./stats.schema')

@@ -144,6 +144,27 @@ export const handlers = [
     });
   }),
 
+  http.get("*/api/v1/stats/weekly-review", () => {
+    return HttpResponse.json({
+      startDateKey: "2026-12-11",
+      endDateKey: "2026-12-17",
+      completionRate: 78,
+      completedCount: 14,
+      scheduledCount: 18,
+      longestStreak: 7,
+      bestDay: { label: "Tuesday", completed: 3, rate: 100 },
+      win: "You kept a 7-day streak on Morning Walk.",
+      suggestion: "Keep your morning routine anchored.",
+    });
+  }),
+
+  http.post("*/api/v1/ai/weekly-narrative", () => {
+    return HttpResponse.json({
+      narrative: "",
+      fallback: true,
+    });
+  }),
+
   http.get("*/api/v1/me/activity", () => {
     return HttpResponse.json({
       notifications: [

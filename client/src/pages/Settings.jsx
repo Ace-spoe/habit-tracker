@@ -194,7 +194,7 @@ export default function Settings() {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setTheme(mode.id)}
-                  className={`hf-btn-lively min-h-[44px] px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 border transition-colors cursor-pointer ${
+                  className={`hf-btn-lively min-h-[44px] px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 border cursor-pointer ${
                     isSelected
                       ? "bg-accent text-accent-ink border-accent"
                       : "hf-nested-card text-ink hover:border-line-strong"
@@ -226,7 +226,7 @@ export default function Settings() {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setPalette(pal.id)}
-                  className={`hf-btn-lively min-h-[56px] p-3 rounded-2xl text-left flex items-center gap-3 border transition-colors cursor-pointer ${
+                  className={`hf-btn-lively min-h-[56px] p-3 rounded-2xl text-left flex items-center gap-3 border cursor-pointer ${
                     isSelected
                       ? "bg-accent-soft border-accent-text ring-1 ring-accent-text"
                       : "hf-nested-card hover:border-line-strong"
@@ -284,7 +284,7 @@ export default function Settings() {
               id={timezoneSelectId}
               value={timezone}
               onChange={(e) => setSelectedTimezone(e.target.value)}
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring transition-all"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring transition-[border-color,box-shadow]"
             >
               {timezoneOptions.map((tz) => (
                 <option key={tz} value={tz}>
@@ -297,7 +297,7 @@ export default function Settings() {
           <button
             type="submit"
             disabled={timezoneLoading}
-            className="hf-btn-lively min-h-[44px] px-6 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-sm rounded-xl transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="hf-btn-lively min-h-[44px] px-6 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-sm rounded-xl shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {timezoneLoading ? "Saving..." : "Save Time Zone"}
           </button>
@@ -331,7 +331,7 @@ export default function Settings() {
             type="button"
             onClick={() => handleExport("json")}
             disabled={Boolean(exportLoading)}
-            className="hf-btn-lively min-h-[44px] px-5 py-2.5 hf-nested-card hover:border-line-strong text-ink font-semibold text-sm rounded-xl transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="hf-btn-lively min-h-[44px] px-5 py-2.5 hf-nested-card hover:border-line-strong text-ink font-semibold text-sm rounded-xl cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {exportLoading === "json" ? "Exporting JSON..." : "Export JSON"}
           </button>
@@ -339,7 +339,7 @@ export default function Settings() {
             type="button"
             onClick={() => handleExport("csv")}
             disabled={Boolean(exportLoading)}
-            className="hf-btn-lively min-h-[44px] px-5 py-2.5 hf-nested-card hover:border-line-strong text-ink font-semibold text-sm rounded-xl transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="hf-btn-lively min-h-[44px] px-5 py-2.5 hf-nested-card hover:border-line-strong text-ink font-semibold text-sm rounded-xl cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {exportLoading === "csv" ? "Exporting CSV..." : "Export CSV"}
           </button>

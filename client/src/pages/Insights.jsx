@@ -461,7 +461,7 @@ export default function Insights() {
     : `Window: ${data?.startDate || ""} to ${data?.endDate || ""}`;
 
   return (
-    <main className="w-full py-4 sm:py-6 px-3 sm:px-6 font-sans text-ink">
+    <div className="w-full py-4 sm:py-6 px-3 sm:px-6 font-sans text-ink">
       <div className="max-w-5xl mx-auto space-y-4">
         {/* Hero, Tabs & Granularity Switcher */}
         <section className="rounded-3xl p-4 sm:p-6 hf-glass-card space-y-4">
@@ -766,6 +766,6 @@ export default function Insights() {
           </section>
         )}
       </div>
-    </main>
+    </div>
   );
 }

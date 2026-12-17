@@ -267,7 +267,7 @@ const Profile = () => {
 
   return (
     <m.div
-      initial={{ opacity: 0 }}
+      initial={false}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.35 }}
       className="max-w-3xl mx-auto space-y-5 font-sans text-ink"
@@ -330,7 +330,7 @@ const Profile = () => {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={loading}
-              className="hf-btn-lively min-h-[44px] px-4 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-xs sm:text-sm rounded-xl transition-all shadow-sm inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="hf-btn-lively min-h-[44px] px-4 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-xs sm:text-sm rounded-xl shadow-sm inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <FontAwesomeIcon icon={faUpload} className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Change Profile Picture</span>
@@ -340,7 +340,7 @@ const Profile = () => {
               type="button"
               onClick={handleDeleteProfilePic}
               disabled={loading}
-              className="hf-btn-lively min-h-[44px] px-4 py-2.5 bg-danger-soft hover:opacity-90 text-danger font-semibold text-xs sm:text-sm rounded-xl transition-all border border-danger-line inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="hf-btn-lively min-h-[44px] px-4 py-2.5 bg-danger-soft hover:opacity-90 text-danger font-semibold text-xs sm:text-sm rounded-xl border border-danger-line inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               <FontAwesomeIcon icon={faTrash} className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Remove Picture</span>
@@ -430,7 +430,7 @@ const Profile = () => {
               onChange={(e) =>
                 setFormData({ ...formData, oldPassword: e.target.value })
               }
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink placeholder:text-ink-muted hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring transition-all"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink placeholder:text-ink-muted hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring transition-[border-color,box-shadow]"
             />
           </div>
 
@@ -452,7 +452,7 @@ const Profile = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, newPassword: e.target.value })
                 }
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink placeholder:text-ink-muted hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring transition-all"
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink placeholder:text-ink-muted hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring transition-[border-color,box-shadow]"
               />
             </div>
 
@@ -476,7 +476,7 @@ const Profile = () => {
                     confirmNewPassword: e.target.value,
                   })
                 }
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink placeholder:text-ink-muted hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring transition-all"
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink placeholder:text-ink-muted hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring transition-[border-color,box-shadow]"
               />
             </div>
           </div>
@@ -485,7 +485,7 @@ const Profile = () => {
             <button
               type="submit"
               disabled={passwordLoading}
-              className="hf-btn-lively min-h-[44px] px-6 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-sm rounded-xl transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="hf-btn-lively min-h-[44px] px-6 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-sm rounded-xl shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               {passwordLoading ? "Saving..." : "Save Changes"}
             </button>
@@ -527,7 +527,7 @@ const Profile = () => {
               id={tzSelectId}
               value={timezone}
               onChange={(e) => setSelectedTimezone(e.target.value)}
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring transition-all"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring transition-[border-color,box-shadow]"
             >
               {timezoneOptions.map((tz) => (
                 <option key={tz} value={tz}>
@@ -580,7 +580,7 @@ const Profile = () => {
             type="button"
             onClick={() => handleExport("json")}
             disabled={Boolean(exportLoading)}
-            className="hf-btn-lively min-h-[44px] px-5 py-2.5 hf-nested-card hover:border-line-strong text-ink font-semibold text-sm rounded-xl transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="hf-btn-lively min-h-[44px] px-5 py-2.5 hf-nested-card hover:border-line-strong text-ink font-semibold text-sm rounded-xl cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {exportLoading === "json" ? "Exporting JSON..." : "Export JSON"}
           </button>
@@ -588,7 +588,7 @@ const Profile = () => {
             type="button"
             onClick={() => handleExport("csv")}
             disabled={Boolean(exportLoading)}
-            className="hf-btn-lively min-h-[44px] px-5 py-2.5 hf-nested-card hover:border-line-strong text-ink font-semibold text-sm rounded-xl transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="hf-btn-lively min-h-[44px] px-5 py-2.5 hf-nested-card hover:border-line-strong text-ink font-semibold text-sm rounded-xl cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {exportLoading === "csv" ? "Exporting CSV..." : "Export CSV"}
           </button>
@@ -621,7 +621,7 @@ const Profile = () => {
           <DialogTrigger asChild>
             <button
               type="button"
-              className="hf-btn-lively min-h-[44px] px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm rounded-xl transition-all shadow-sm shrink-0 cursor-pointer"
+              className="hf-btn-lively min-h-[44px] px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm rounded-xl shadow-sm shrink-0 cursor-pointer"
             >
               Delete Account
             </button>

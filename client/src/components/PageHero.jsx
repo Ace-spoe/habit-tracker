@@ -22,7 +22,7 @@ export default function PageHero({
           <p className="text-xs sm:text-sm text-ink-muted mt-1">{subtitle}</p>
         )}
       </div>
-      {rightSlot && <div className="shrink-0">{rightSlot}</div>}
+      {rightSlot && <div className="shrink-0 max-w-full">{rightSlot}</div>}
     </div>
   );
 }

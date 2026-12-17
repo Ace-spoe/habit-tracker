@@ -279,6 +279,14 @@ describe('Completions & Stats API v1 (/api/v1/habits/:id/completions & /api/v1/s
     const inverted = await userA.get('/api/v1/completions?from=2026-04-10&to=2026-04-01')
     expect(inverted.status).toBe(400)
     expect(inverted.body.error.code).toBe('VALIDATION_ERROR')
+
+    const invalidCalendarFrom = await userA.get('/api/v1/completions?from=2026-02-30&to=2026-03-01')
+    expect(invalidCalendarFrom.status).toBe(400)
+    expect(invalidCalendarFrom.body.error.code).toBe('VALIDATION_ERROR')
+
+    const malformedFrom = await userA.get('/api/v1/completions?from=bad&to=2026-03-01')
+    expect(malformedFrom.status).toBe(400)
+    expect(malformedFrom.body.error.code).toBe('VALIDATION_ERROR')
   })
 
   test('GET /api/v1/habits/:id/completions?from&to returns range in order with zero DB writes', async () => {

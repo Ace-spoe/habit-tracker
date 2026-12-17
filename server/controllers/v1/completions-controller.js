@@ -46,7 +46,7 @@ const upsertCompletion = async (req, res, next) => {
       : { $set: { userId, habitId: habit._id, dateKey, status }, $unset: { note: '' } }
 
     const completion = await Completion.findOneAndUpdate(
-      { habitId: habit._id, dateKey },
+      { habitId: habit._id, userId, dateKey },
       update,
       {
         returnDocument: 'after',

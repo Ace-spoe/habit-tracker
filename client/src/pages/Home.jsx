@@ -332,7 +332,7 @@ const Home = () => {
 
             <Link
               to="/login"
-              className="hf-btn-lively w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-7 py-3.5 hf-glass-card text-ink font-semibold text-sm rounded-2xl transition-all"
+              className="hf-btn-lively w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-7 py-3.5 hf-glass-card text-ink font-semibold text-sm rounded-2xl"
             >
               Sign In to Account
             </Link>
@@ -364,7 +364,7 @@ const Home = () => {
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: "-50px" }}
-            className="hf-glass-card rounded-3xl p-8 flex flex-col justify-between hover:border-accent-line transition-all"
+            className="hf-glass-card rounded-3xl p-8 flex flex-col justify-between hover:border-accent-line transition-[transform,border-color,box-shadow]"
           >
             <div>
               <span className="text-2xl font-semibold text-accent-text mb-4 block">
@@ -386,7 +386,7 @@ const Home = () => {
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: "-50px" }}
-            className="hf-glass-card rounded-3xl p-8 flex flex-col justify-between hover:border-accent-line transition-all"
+            className="hf-glass-card rounded-3xl p-8 flex flex-col justify-between hover:border-accent-line transition-[transform,border-color,box-shadow]"
           >
             <div>
               <span className="text-2xl font-semibold text-accent-text mb-4 block">
@@ -408,7 +408,7 @@ const Home = () => {
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: "-50px" }}
-            className="hf-glass-card rounded-3xl p-8 flex flex-col justify-between hover:border-accent-line transition-all"
+            className="hf-glass-card rounded-3xl p-8 flex flex-col justify-between hover:border-accent-line transition-[transform,border-color,box-shadow]"
           >
             <div>
               <span className="text-2xl font-semibold text-accent-text mb-4 block">
