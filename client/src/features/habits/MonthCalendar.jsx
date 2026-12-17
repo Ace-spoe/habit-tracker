@@ -59,19 +59,19 @@ export default function MonthCalendar({
     ? completionsByDate.get(selectedDateKey)
     : null;
   const selectedEditable = selectedDateKey
-    ? isWithinBackdateWindow(selectedDateKey, todayDateKey, 7)
+    ? isWithinBackdateWindow(selectedDateKey, todayDateKey, 0)
     : false;
 
   return (
     <section
       aria-label="Month calendar"
-      className="bg-surface-muted/60 border border-line rounded-2xl p-4 sm:p-5 space-y-4"
+      className="hf-nested-card rounded-2xl p-4 sm:p-5 space-y-4"
     >
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-bold text-ink">Edit Recent Days</h3>
+          <h3 className="text-sm font-bold text-ink">Check-in History</h3>
           <p className="text-[11px] text-ink-subtle">
-            Today and the previous 7 days can be edited.
+            Only today can be edited. Past and future days are read-only.
           </p>
         </div>
 
@@ -144,7 +144,7 @@ export default function MonthCalendar({
           const completion = completionsByDate.get(dateKey);
           const status = completion?.status;
           const hasNote = Boolean(completion?.note);
-          const editable = isWithinBackdateWindow(dateKey, todayDateKey, 7);
+          const editable = isWithinBackdateWindow(dateKey, todayDateKey, 0);
           const isSelected = dateKey === selectedDateKey;
           const isToday = dateKey === todayDateKey;
 
@@ -157,7 +157,7 @@ export default function MonthCalendar({
           const ariaLabel = `${formatDateKeyLabel(
             dateKey
           )} (${dateKey}): ${statusText}${
-            editable ? "" : ", outside 7-day edit window"
+            editable ? "" : ", read-only history"
           }`;
 
           let toneClass =
@@ -226,7 +226,7 @@ export default function MonthCalendar({
           </div>
           {!selectedEditable && (
             <span className="text-[11px] text-ink-subtle">
-              Outside 7-day edit window
+              Read-only history (today only)
             </span>
           )}
         </div>

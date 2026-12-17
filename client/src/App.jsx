@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { LazyMotion, MotionConfig } from "framer-motion";
 import { Toaster, toast } from "sonner";
@@ -14,6 +14,7 @@ import {
 import { createIDBPersister } from "./lib/queryPersister";
 import ProtectedRoute from "./components/ProtectedRoute";
 import PublicRoute from "./components/PublicRoute";
+import AppShell from "./components/AppShell";
 import Nav from "./components/Nav";
 import SlowServerBanner from "./components/SlowServerBanner";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -29,7 +30,10 @@ const Register = lazy(() => import("./pages/Register"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
-const Overview = lazy(() => import("./pages/Overview"));
+const MyHabits = lazy(() => import("./pages/MyHabits"));
+const Calendar = lazy(() => import("./pages/Calendar"));
+const Insights = lazy(() => import("./pages/Insights"));
+const Settings = lazy(() => import("./pages/Settings"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
@@ -50,6 +54,31 @@ const RouteFallback = () => (
     <SkeletonCard />
   </div>
 );
+
+function PublicLayout() {
+  return (
+    <>
+      <Nav />
+      <SlowServerBanner />
+      <Suspense fallback={<RouteFallback />}>
+        <Outlet />
+      </Suspense>
+    </>
+  );
+}
+
+function ProtectedAppLayout() {
+  return (
+    <ProtectedRoute>
+      <AppShell>
+        <SlowServerBanner />
+        <Suspense fallback={<RouteFallback />}>
+          <Outlet />
+        </Suspense>
+      </AppShell>
+    </ProtectedRoute>
+  );
+}
 
 function ThemedToaster() {
   const { resolvedTheme } = useTheme();
@@ -93,99 +122,93 @@ const App = () => {
       <LazyMotion features={loadMotionFeatures}>
         <MotionConfig reducedMotion="user">
           <PersistQueryClientProvider
-        client={queryClient}
-        persistOptions={{
-          persister,
-          maxAge: QUERY_CACHE_MAX_AGE_MS,
-          buster: "v1",
-        }}
-        onSuccess={() => {
-          resumePausedMutationsSafely(queryClient, {
-            onUnauthorized: handleReplayUnauthorized,
-          });
-        }}
-      >
-      <AuthProvider>
-        <OfflineReplayManager onUnauthorized={handleReplayUnauthorized} />
-        <BrowserRouter>
-          <Nav />
-          <SlowServerBanner />
-          <ErrorBoundary>
-            <Suspense fallback={<RouteFallback />}>
-              <Routes>
-                <Route path="/" element={<Home />} />
-                <Route
-                  path="/login"
-                  element={
-                    <PublicRoute>
-                      <Login />
-                    </PublicRoute>
-                  }
-                />
-                <Route
-                  path="/register"
-                  element={
-                    <PublicRoute>
-                      <Register />
-                    </PublicRoute>
-                  }
-                />
-                <Route
-                  path="/forgot-password"
-                  element={
-                    <PublicRoute>
-                      <ForgotPassword />
-                    </PublicRoute>
-                  }
-                />
-                <Route
-                  path="/reset-password"
-                  element={
-                    <PublicRoute>
-                      <ResetPassword />
-                    </PublicRoute>
-                  }
-                />
-                <Route
-                  path="/dashboard"
-                  element={
-                    <ProtectedRoute>
-                      <Dashboard />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/overview"
-                  element={
-                    <ProtectedRoute>
-                      <Overview />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/profile"
-                  element={
-                    <ProtectedRoute>
-                      <Profile />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route path="/privacy" element={<Privacy />} />
-                <Route path="/terms" element={<Terms />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </Suspense>
-          </ErrorBoundary>
-            <ThemedToaster />
-            <Suspense fallback={null}>
-              <CommandPalette />
-            </Suspense>
-            <SwUpdatePrompt />
-            <InstallPrompt />
-            <IosInstallGuide />
-          </BrowserRouter>
-        </AuthProvider>
-      </PersistQueryClientProvider>
+            client={queryClient}
+            persistOptions={{
+              persister,
+              maxAge: QUERY_CACHE_MAX_AGE_MS,
+              buster: "v1",
+            }}
+            onSuccess={() => {
+              resumePausedMutationsSafely(queryClient, {
+                onUnauthorized: handleReplayUnauthorized,
+              });
+            }}
+          >
+            <AuthProvider>
+              <OfflineReplayManager onUnauthorized={handleReplayUnauthorized} />
+              <BrowserRouter>
+                <ErrorBoundary>
+                  <Suspense fallback={<RouteFallback />}>
+                    <Routes>
+                      <Route element={<PublicLayout />}>
+                        <Route path="/" element={<Home />} />
+                        <Route
+                          path="/login"
+                          element={
+                            <PublicRoute>
+                              <Login />
+                            </PublicRoute>
+                          }
+                        />
+                        <Route
+                          path="/register"
+                          element={
+                            <PublicRoute>
+                              <Register />
+                            </PublicRoute>
+                          }
+                        />
+                        <Route
+                          path="/forgot-password"
+                          element={
+                            <PublicRoute>
+                              <ForgotPassword />
+                            </PublicRoute>
+                          }
+                        />
+                        <Route
+                          path="/reset-password"
+                          element={
+                            <PublicRoute>
+                              <ResetPassword />
+                            </PublicRoute>
+                          }
+                        />
+                        <Route path="/privacy" element={<Privacy />} />
+                        <Route path="/terms" element={<Terms />} />
+                        <Route path="*" element={<NotFound />} />
+                      </Route>
+
+                      <Route element={<ProtectedAppLayout />}>
+                        <Route path="/dashboard" element={<Dashboard />} />
+                        <Route path="/habits" element={<MyHabits />} />
+                        <Route path="/calendar" element={<Calendar />} />
+                        <Route path="/insights" element={<Insights />} />
+                        <Route path="/settings" element={<Settings />} />
+                        <Route path="/profile" element={<Profile />} />
+                      </Route>
+
+                      <Route
+                        path="/overview"
+                        element={
+                          <ProtectedRoute>
+                            <Navigate to="/insights" replace />
+                          </ProtectedRoute>
+                        }
+                      />
+                    </Routes>
+                  </Suspense>
+                </ErrorBoundary>
+                <ThemedToaster />
+                <Suspense fallback={null}>
+                  <CommandPalette />
+                </Suspense>
+                <SwUpdatePrompt />
+                <InstallPrompt />
+                <IosInstallGuide />
+              </BrowserRouter>
+            </AuthProvider>
+          </PersistQueryClientProvider>
         </MotionConfig>
       </LazyMotion>
     </ThemeProvider>

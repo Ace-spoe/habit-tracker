@@ -29,6 +29,7 @@ import {
 import Heatmap from "../features/habits/Heatmap";
 import MonthCalendar from "../features/habits/MonthCalendar";
 import NoteDialog from "../features/habits/NoteDialog";
+import CategoryIcon from "../features/habits/CategoryIcon";
 
 function formatStreakUnit(schedule, count) {
   if (schedule.type === "timesPerWeek") {
@@ -209,27 +210,40 @@ export default function HabitDetail({ habit, onClose }) {
       >
         <DialogContent
           showCloseButton={false}
-          className="w-[calc(100%-1.5rem)] max-w-2xl p-5 sm:p-8 max-h-[92vh] space-y-6"
+          className="hf-glass-strong w-[calc(100%-1.5rem)] max-w-2xl p-5 sm:p-8 max-h-[92vh] space-y-6"
         >
           {/* Header */}
           <div className="flex justify-between items-start gap-4">
-            <div>
-              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-accent-text bg-accent-soft border border-accent-line mb-1.5">
-                {formatScheduleLabel(schedule)}
-              </span>
-              <DialogTitle className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
-                {habit.name}
-              </DialogTitle>
-              <DialogDescription className="text-xs text-ink-subtle mt-0.5">
-                12-week history, streaks, and 7-day check-in editor
-              </DialogDescription>
+            <div className="flex items-start gap-3 min-w-0">
+              <div
+                aria-hidden="true"
+                className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 bg-accent-soft text-accent-soft-ink border border-accent-line mt-1"
+                style={habit.color ? { backgroundColor: `${habit.color}22`, color: habit.color } : undefined}
+              >
+                <CategoryIcon
+                  icon={habit.icon}
+                  category={habit.category || "Other"}
+                  className="w-5 h-5"
+                />
+              </div>
+              <div className="min-w-0">
+                <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-accent-text bg-accent-soft border border-accent-line mb-1.5">
+                  {formatScheduleLabel(schedule)}
+                </span>
+                <DialogTitle className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
+                  {habit.name}
+                </DialogTitle>
+                <DialogDescription className="text-xs text-ink-subtle mt-0.5">
+                  12-week history, streaks, and today&apos;s check-in editor
+                </DialogDescription>
+              </div>
             </div>
 
             <DialogClose asChild>
               <button
                 type="button"
                 aria-label="Close habit details"
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-surface-muted hover:bg-surface-muted/80 text-ink-subtle hover:text-ink transition-colors border border-line cursor-pointer"
+                className="hf-btn-lively min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hf-nested-card text-ink-subtle hover:text-ink transition-colors cursor-pointer"
               >
                 <svg
                   className="w-5 h-5"
@@ -251,7 +265,7 @@ export default function HabitDetail({ habit, onClose }) {
 
           {/* Stats Row */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="bg-surface-muted/60 border border-line rounded-2xl p-3.5 text-center">
+            <div className="hf-nested-card rounded-2xl p-3.5 text-center">
               <p className="text-[11px] font-semibold text-ink-subtle mb-0.5">
                 Current Streak
               </p>
@@ -260,7 +274,7 @@ export default function HabitDetail({ habit, onClose }) {
               </p>
             </div>
 
-            <div className="bg-surface-muted/60 border border-line rounded-2xl p-3.5 text-center">
+            <div className="hf-nested-card rounded-2xl p-3.5 text-center">
               <p className="text-[11px] font-semibold text-ink-subtle mb-0.5">
                 Best Streak
               </p>
@@ -269,7 +283,7 @@ export default function HabitDetail({ habit, onClose }) {
               </p>
             </div>
 
-            <div className="bg-surface-muted/60 border border-line rounded-2xl p-3.5 text-center">
+            <div className="hf-nested-card rounded-2xl p-3.5 text-center">
               <p className="text-[11px] font-semibold text-ink-subtle mb-0.5">
                 Completion Rate
               </p>
@@ -283,7 +297,7 @@ export default function HabitDetail({ habit, onClose }) {
           {!isLoading && completions.length === 0 && (
             <EmptyState
               title="No check-ins recorded yet"
-              description="Complete your first check-in today or pick any day in the last 7 days below to start building your streak."
+              description="Complete your first check-in today to start building your streak."
               actionLabel="Check in today"
               onAction={() =>
                 handleSetStatus({
@@ -301,7 +315,7 @@ export default function HabitDetail({ habit, onClose }) {
             todayDateKey={todayDateKey}
             completionsByDate={completionsByDate}
             onSelectDate={(dateKey) => {
-              if (isWithinBackdateWindow(dateKey, todayDateKey, 7)) {
+              if (isWithinBackdateWindow(dateKey, todayDateKey, 0)) {
                 const existing = completionsByDate.get(dateKey);
                 openNoteForDate({
                   dateKey,
@@ -312,7 +326,7 @@ export default function HabitDetail({ habit, onClose }) {
             }}
           />
 
-          {/* Editable Month Calendar (7-day window) */}
+          {/* Editable Month Calendar (Today-only edit window) */}
           <MonthCalendar
             habit={habit}
             todayDateKey={todayDateKey}

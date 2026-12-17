@@ -78,7 +78,7 @@ export function useCreateHabit() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ name, frequency, schedule, minVersion, category, color, reminder }) => {
+    mutationFn: ({ name, frequency, schedule, minVersion, category, color, icon, reminder }) => {
       const payload = {
         name,
         schedule: schedule || scheduleFromFrequency(frequency),
@@ -92,6 +92,9 @@ export function useCreateHabit() {
       if (typeof color === "string" && color.trim() !== "") {
         payload.color = color.trim();
       }
+      if (typeof icon === "string" && icon.trim() !== "") {
+        payload.icon = icon.trim();
+      }
       if (reminder !== undefined) {
         payload.reminder = reminder;
       }
@@ -100,6 +103,8 @@ export function useCreateHabit() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: habitKeys.all });
       queryClient.invalidateQueries({ queryKey: ["stats", "overview"] });
+      queryClient.invalidateQueries({ queryKey: ["completions", "range"] });
+      queryClient.invalidateQueries({ queryKey: ["activity"] });
     },
     onError: (error) => {
       toast.error(error?.message || "Failed to create habit");
@@ -111,7 +116,7 @@ export function useUpdateHabit() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, name, frequency, schedule, minVersion, category, color, archived, archivedAt, reminder }) => {
+    mutationFn: ({ id, name, frequency, schedule, minVersion, category, color, icon, archived, archivedAt, reminder }) => {
       const payload = {};
       if (name !== undefined) payload.name = name;
       if (schedule !== undefined) {
@@ -128,6 +133,9 @@ export function useUpdateHabit() {
       if (color !== undefined) {
         payload.color = color === null || color.trim() === "" ? null : color.trim();
       }
+      if (icon !== undefined) {
+        payload.icon = icon === null || icon.trim() === "" ? null : icon.trim();
+      }
       if (archived !== undefined) payload.archived = archived;
       if (archivedAt !== undefined) payload.archivedAt = archivedAt;
       if (reminder !== undefined) payload.reminder = reminder;
@@ -136,6 +144,8 @@ export function useUpdateHabit() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: habitKeys.all });
       queryClient.invalidateQueries({ queryKey: ["stats", "overview"] });
+      queryClient.invalidateQueries({ queryKey: ["completions", "range"] });
+      queryClient.invalidateQueries({ queryKey: ["activity"] });
     },
     onError: (error) => {
       toast.error(error?.message || "Failed to update habit");
@@ -150,6 +160,9 @@ export function useDeleteHabit() {
     mutationFn: (id) => apiClient.delete(`/api/v1/habits/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: habitKeys.all });
+      queryClient.invalidateQueries({ queryKey: ["stats", "overview"] });
+      queryClient.invalidateQueries({ queryKey: ["completions", "range"] });
+      queryClient.invalidateQueries({ queryKey: ["activity"] });
     },
     onError: (error) => {
       toast.error(error?.message || "Failed to delete habit");
@@ -241,6 +254,8 @@ export function useCheckInHabit() {
     onSettled: (_data, _error, variables) => {
       queryClient.invalidateQueries({ queryKey: habitKeys.lists() });
       queryClient.invalidateQueries({ queryKey: ["stats", "overview"] });
+      queryClient.invalidateQueries({ queryKey: ["completions", "range"] });
+      queryClient.invalidateQueries({ queryKey: ["activity"] });
       if (variables?.habitId) {
         queryClient.invalidateQueries({ queryKey: habitKeys.completions(variables.habitId) });
       }

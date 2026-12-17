@@ -408,5 +408,99 @@ describe("T-08 Schedules and Today view", () => {
         },
       });
     });
+  }, 30000);
+
+  test("supports List/Cards toggle, 7-day rolling strip with interactive Today dot, optional icon picker, and habitflow:new-habit event", async () => {
+    let habits = [
+      {
+        _id: "h-strip",
+        name: "Morning Walk",
+        category: "Health",
+        schedule: { type: "daily" },
+        currentStreak: 2,
+        bestStreak: 5,
+        doneToday: false,
+        skippedToday: false,
+        dueToday: true,
+        periodProgress: null,
+      },
+    ];
+    let createdPayload = null;
+    let putCalled = false;
+
+    server.use(
+      http.get("*/api/v1/auth/me", () =>
+        HttpResponse.json({ success: true, userData: mockUser })
+      ),
+      http.get("*/api/v1/habits", () =>
+        HttpResponse.json({
+          data: habits,
+          pagination: { currentPage: 1, totalPages: 1, totalItems: habits.length, limit: 20 },
+        })
+      ),
+      http.put("*/api/v1/habits/:id/completions/:dateKey", async () => {
+        putCalled = true;
+        habits = habits.map((h) =>
+          h._id === "h-strip" ? { ...h, doneToday: true, currentStreak: 3 } : h
+        );
+        return HttpResponse.json({ message: "Saved", data: { status: "done" } });
+      }),
+      http.post("*/api/v1/habits", async ({ request }) => {
+        createdPayload = await request.json();
+        const created = {
+          _id: "h-icon-1",
+          name: createdPayload.name,
+          icon: createdPayload.icon,
+          schedule: createdPayload.schedule,
+          currentStreak: 0,
+          bestStreak: 0,
+          doneToday: false,
+          skippedToday: false,
+          dueToday: true,
+          periodProgress: null,
+        };
+        habits = [...habits, created];
+        return HttpResponse.json({ message: "Created", data: created }, { status: 201 });
+      })
+    );
+
+    const user = userEvent.setup();
+    renderDashboard();
+
+    await screen.findByRole("button", { name: "Morning Walk", exact: true });
+
+    // List / Cards view mode toggle
+    const listBtn = screen.getByRole("button", { name: /^list$/i });
+    const cardsBtn = screen.getByRole("button", { name: /^cards$/i });
+    expect(listBtn).toHaveAttribute("aria-pressed", "true");
+    await user.click(cardsBtn);
+    expect(cardsBtn).toHaveAttribute("aria-pressed", "true");
+
+    // 7-day rolling strip: interactive Today dot checks in Today
+    const todayDotBtn = screen.getByRole("button", {
+      name: /today status for morning walk/i,
+    });
+    await user.click(todayDotBtn);
+    await waitFor(() => {
+      expect(putCalled).toBe(true);
+    });
+
+    // Global habitflow:new-habit event opens HabitFormDialog with optional icon picker
+    const newHabitEvent = new CustomEvent("habitflow:new-habit", { cancelable: true });
+    window.dispatchEvent(newHabitEvent);
+    expect(newHabitEvent.defaultPrevented).toBe(true);
+
+    const dialog = await screen.findByRole("dialog", { name: /add new habit/i });
+    await user.type(within(dialog).getByLabelText(/habit name/i), "Hydration");
+    await user.click(within(dialog).getByRole("button", { name: /hydration icon/i }));
+    await user.click(within(dialog).getByRole("button", { name: /create habit/i }));
+
+    await waitFor(() => {
+      expect(createdPayload).toEqual({
+        name: "Hydration",
+        schedule: { type: "daily" },
+        icon: "droplet",
+      });
+    });
   });
 });

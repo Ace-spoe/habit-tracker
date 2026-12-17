@@ -63,14 +63,20 @@ const ResetPassword = () => {
       initial={shouldReduceMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.4 }}
-      className="min-h-screen w-full bg-canvas flex items-center justify-center p-4 font-sans text-ink"
+      className="relative min-h-screen w-full bg-canvas flex items-center justify-center p-4 font-sans text-ink overflow-x-hidden"
     >
-      <div className="w-full max-w-md bg-surface rounded-3xl shadow-2xl shadow-teal-900/10 border border-line p-8 sm:p-10">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -top-32 left-1/4 w-[520px] h-[340px] rounded-full blur-[120px] z-0"
+        style={{ background: "var(--hf-glow)" }}
+      />
+
+      <main className="relative z-10 w-full max-w-md hf-glass-card rounded-3xl p-8 sm:p-10">
         <div className="text-center mb-6">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight mb-2">
+          <h1 className="text-2xl sm:text-3xl font-semibold text-ink tracking-tight mb-2">
             Reset password
           </h1>
-          <p className="text-xs sm:text-sm text-ink-subtle">
+          <p className="text-xs sm:text-sm text-ink-muted">
             Choose a new password for your HabitFlow account.
           </p>
         </div>
@@ -92,7 +98,7 @@ const ResetPassword = () => {
             </p>
             <Link
               to="/forgot-password"
-              className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-bold text-sm rounded-xl transition-all"
+              className="hf-btn-lively inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-sm rounded-xl transition-all"
             >
               Request New Link
             </Link>
@@ -105,7 +111,7 @@ const ResetPassword = () => {
             <p className="font-medium">{successMessage}</p>
             <Link
               to="/login"
-              className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-bold text-sm rounded-xl transition-all"
+              className="hf-btn-lively inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-sm rounded-xl transition-all"
             >
               Sign In
             </Link>
@@ -129,7 +135,7 @@ const ResetPassword = () => {
                 onChange={(e) => setPassword(e.target.value)}
                 aria-invalid={err ? "true" : "false"}
                 aria-describedby={err ? errId : undefined}
-                className="w-full min-h-[44px] px-4 py-3 rounded-xl border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface-muted/60 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
+                className="w-full min-h-[44px] px-4 py-3 rounded-xl border border-line text-sm text-ink placeholder:text-ink-muted hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-all"
               />
             </div>
 
@@ -150,20 +156,20 @@ const ResetPassword = () => {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 aria-invalid={err ? "true" : "false"}
                 aria-describedby={err ? errId : undefined}
-                className="w-full min-h-[44px] px-4 py-3 rounded-xl border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface-muted/60 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
+                className="w-full min-h-[44px] px-4 py-3 rounded-xl border border-line text-sm text-ink placeholder:text-ink-muted hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-all"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[44px] py-3 px-4 bg-accent hover:bg-accent-hover text-accent-ink font-bold text-sm rounded-xl transition-all shadow-md shadow-teal-500/20 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="hf-btn-lively w-full min-h-[44px] py-3 px-4 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-sm rounded-xl transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               {loading ? "Resetting..." : "Reset Password"}
             </button>
           </form>
         )}
-      </div>
+      </main>
     </motion.div>
   );
 };
