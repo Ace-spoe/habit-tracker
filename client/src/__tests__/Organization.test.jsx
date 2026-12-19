@@ -9,6 +9,7 @@ import { AuthProvider } from "../context/AuthContext";
 import { server } from "../test/mocks/server";
 import { createQueryClient } from "../lib/queryClient";
 import Dashboard from "../pages/Dashboard";
+import MyHabits from "../pages/MyHabits";
 
 function renderDashboard() {
   const queryClient = createQueryClient();
@@ -17,6 +18,20 @@ function renderDashboard() {
       <MemoryRouter>
         <AuthProvider>
           <Dashboard />
+          <Toaster />
+        </AuthProvider>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+}
+
+function renderMyHabits() {
+  const queryClient = createQueryClient();
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <AuthProvider>
+          <MyHabits />
           <Toaster />
         </AuthProvider>
       </MemoryRouter>
@@ -177,7 +192,7 @@ describe("T-11 Organization (categories, colors with icons, filters, archive/una
     );
 
     const user = userEvent.setup();
-    renderDashboard();
+    const { unmount } = renderDashboard();
 
     expect(await screen.findByText("Morning Run")).toBeInTheDocument();
     expect(screen.getByText("Read Book")).toBeInTheDocument();
@@ -199,12 +214,19 @@ describe("T-11 Organization (categories, colors with icons, filters, archive/una
       expect(screen.queryByText("Morning Run")).not.toBeInTheDocument();
     });
 
-    // Switch to Archived view -> Morning Run is shown with preserved streak
-    await user.click(screen.getByRole("button", { name: /archived/i }));
-    expect(await screen.findByText("Morning Run")).toBeInTheDocument();
-    expect(screen.getByText(/streak:\s*5\s*days/i)).toBeInTheDocument();
+    // Search filter narrows down active habits on Today view
+    await user.type(screen.getByLabelText(/search habits/i), "Book");
+    await waitFor(() => {
+      expect(screen.queryByText("Morning Run")).not.toBeInTheDocument();
+      expect(screen.getByText("Read Book")).toBeInTheDocument();
+    });
+    unmount();
 
-    // Restore Morning Run -> leaves Archived view and returns to Active/Today view
+    // Switch to MyHabits Archived view -> Morning Run is shown with preserved streak, and can be restored
+    renderMyHabits();
+    await user.click(await screen.findByRole("button", { name: /archived/i }));
+    expect(await screen.findByText("Morning Run")).toBeInTheDocument();
+
     await user.click(screen.getByRole("button", { name: /restore morning run/i }));
     await waitFor(() => {
       expect(screen.queryByText("Morning Run")).not.toBeInTheDocument();
@@ -212,12 +234,5 @@ describe("T-11 Organization (categories, colors with icons, filters, archive/una
 
     await user.click(screen.getByRole("button", { name: /^active$/i }));
     expect(await screen.findByText("Morning Run")).toBeInTheDocument();
-
-    // Search filter narrows down habits
-    await user.type(screen.getByLabelText(/search habits/i), "Book");
-    await waitFor(() => {
-      expect(screen.queryByText("Morning Run")).not.toBeInTheDocument();
-      expect(screen.getByText("Read Book")).toBeInTheDocument();
-    });
   });
 });

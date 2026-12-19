@@ -16,13 +16,6 @@ import {
 import PageHero from "../components/PageHero";
 import EmptyState from "../components/ui/EmptyState";
 import { SkeletonCard } from "../components/ui/Skeleton";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../components/ui/Select";
 import CategoryIcon from "../features/habits/CategoryIcon";
 import HabitFormDialog from "../features/habits/HabitFormDialog";
 import HabitStreakOverlay from "../features/habits/HabitStreakOverlay";
@@ -62,8 +55,6 @@ export default function MyHabits() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [category, setCategory] = useState("");
   const [showArchived, setShowArchived] = useState(false);
-  const [sortBy, setSortBy] = useState("createdAt");
-  const [sortOrder, setSortOrder] = useState("asc");
   const [page, setPage] = useState(1);
   const [limit] = useState(12);
 
@@ -94,8 +85,6 @@ export default function MyHabits() {
     search: debouncedSearch,
     category: category || undefined,
     archived: showArchived ? "true" : "false",
-    sortBy,
-    sortOrder,
     page,
     limit,
   });
@@ -228,61 +217,20 @@ export default function MyHabits() {
           title="My Habits"
           subtitle="Search, organize, and tap any habit to open its 12-week streak board"
           rightSlot={
-            <div className="flex flex-wrap items-center gap-2">
-              <div
-                role="group"
-                aria-label="Habit status filter"
-                className="inline-flex rounded-xl p-1 hf-nested-card text-xs font-semibold"
-              >
-                <button
-                  type="button"
-                  aria-pressed={!showArchived}
-                  onClick={() => {
-                    setShowArchived(false);
-                    setOverlayHabitId(null);
-                    setPage(1);
-                  }}
-                  className={`min-h-[36px] px-3 rounded-lg transition-colors cursor-pointer ${
-                    !showArchived
-                      ? "bg-accent text-accent-ink"
-                      : "text-ink-muted hover:text-ink"
-                  }`}
-                >
-                  Active
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={showArchived}
-                  onClick={() => {
-                    setShowArchived(true);
-                    setOverlayHabitId(null);
-                    setPage(1);
-                  }}
-                  className={`min-h-[36px] px-3 rounded-lg transition-colors cursor-pointer ${
-                    showArchived
-                      ? "bg-accent text-accent-ink"
-                      : "text-ink-muted hover:text-ink"
-                  }`}
-                >
-                  Archived
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={openCreateDialog}
-                className="hf-btn-lively min-h-[44px] px-4 sm:px-5 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-bold text-xs sm:text-sm rounded-xl transition-colors shadow-sm inline-flex items-center gap-2 cursor-pointer"
-              >
-                <FontAwesomeIcon icon={faPlus} className="w-4 h-4" aria-hidden="true" />
-                <span>Add New Habit</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={openCreateDialog}
+              className="hf-btn-lively min-h-[44px] px-4 sm:px-5 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-bold text-xs sm:text-sm rounded-xl transition-colors shadow-sm inline-flex items-center gap-2 cursor-pointer"
+            >
+              <FontAwesomeIcon icon={faPlus} className="w-4 h-4" aria-hidden="true" />
+              <span>Add New Habit</span>
+            </button>
           }
         />
 
         {/* Controls Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-border-subtle">
-          <div className="relative flex items-center">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 pt-2 border-t border-border-subtle">
+          <div className="relative flex items-center flex-1 min-w-[200px]">
             <div className="absolute left-3.5 pointer-events-none">
               <SearchIcon />
             </div>
@@ -299,60 +247,60 @@ export default function MyHabits() {
             />
           </div>
 
-          <div>
-            <select
-              aria-label="Filter by category"
-              value={category}
-              onChange={(e) => {
-                setCategory(e.target.value);
-                setPage(1);
-              }}
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-line text-xs hf-nested-card focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-colors text-ink"
-            >
-              <option value="">All Categories</option>
-              {HABIT_CATEGORIES.map((cat) => (
-                <option key={cat.value} value={cat.value}>
-                  {cat.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <select
+            aria-label="Filter by category"
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              setPage(1);
+            }}
+            className="shrink-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-line text-xs hf-nested-card focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-colors text-ink"
+          >
+            <option value="">All Categories</option>
+            {HABIT_CATEGORIES.map((cat) => (
+              <option key={cat.value} value={cat.value}>
+                {cat.label}
+              </option>
+            ))}
+          </select>
 
-          <div>
-            <Select
-              value={sortBy}
-              onValueChange={(value) => {
-                setSortBy(value);
+          <div
+            role="group"
+            aria-label="Habit status filter"
+            className="inline-flex items-center rounded-xl p-1 hf-nested-card text-xs font-semibold shrink-0 whitespace-nowrap"
+          >
+            <button
+              type="button"
+              aria-pressed={!showArchived}
+              onClick={() => {
+                setShowArchived(false);
+                setOverlayHabitId(null);
                 setPage(1);
               }}
+              className={`min-h-[36px] px-3 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                !showArchived
+                  ? "bg-accent text-accent-ink"
+                  : "text-ink-muted hover:text-ink"
+              }`}
             >
-              <SelectTrigger aria-label="Sort by">
-                <SelectValue placeholder="Sort by" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="createdAt">Sort by Creation Date</SelectItem>
-                <SelectItem value="name">Sort by Name</SelectItem>
-                <SelectItem value="streak">Sort by Streak</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div>
-            <Select
-              value={sortOrder}
-              onValueChange={(value) => {
-                setSortOrder(value);
+              Active
+            </button>
+            <button
+              type="button"
+              aria-pressed={showArchived}
+              onClick={() => {
+                setShowArchived(true);
+                setOverlayHabitId(null);
                 setPage(1);
               }}
+              className={`min-h-[36px] px-3 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                showArchived
+                  ? "bg-accent text-accent-ink"
+                  : "text-ink-muted hover:text-ink"
+              }`}
             >
-              <SelectTrigger aria-label="Sort order">
-                <SelectValue placeholder="Sort order" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="asc">Ascending Order</SelectItem>
-                <SelectItem value="desc">Descending Order</SelectItem>
-              </SelectContent>
-            </Select>
+              Archived
+            </button>
           </div>
         </div>
       </div>

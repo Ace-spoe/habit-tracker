@@ -164,6 +164,13 @@ describe("Calendar page", () => {
       await screen.findByRole("region", { name: /month calendar view/i })
     ).toBeInTheDocument();
 
+    // Connected period stepper beside title + Jump to Today disabled on current period
+    const periodNav = screen.getByRole("group", { name: /period navigation/i });
+    expect(within(periodNav).getByRole("button", { name: /previous/i })).toBeInTheDocument();
+    expect(within(periodNav).getByRole("button", { name: /next/i })).toBeInTheDocument();
+    const jumpTodayBtn = screen.getByRole("button", { name: /jump to today/i });
+    expect(jumpTodayBtn).toBeDisabled();
+
     // Week view
     await user.click(screen.getByRole("button", { name: "Week" }));
     expect(
@@ -175,13 +182,15 @@ describe("Calendar page", () => {
     const dayView = await screen.findByRole("complementary", { name: /day view/i });
     expect(within(dayView).getByText(/today · live check-in/i)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /next/i }));
+    await user.click(within(periodNav).getByRole("button", { name: /next/i }));
     expect(await within(dayView).findByText(formatDateKeyLabel(futureKey))).toBeInTheDocument();
     expect(within(dayView).getByText(/upcoming schedule/i)).toBeInTheDocument();
     expect(within(dayView).queryByRole("button", { name: /mark done/i })).not.toBeInTheDocument();
+    expect(jumpTodayBtn).toBeEnabled();
 
-    // Jump Today + Agenda view
-    await user.click(screen.getByRole("button", { name: /^today$/i }));
+    // Jump to Today + Agenda view
+    await user.click(jumpTodayBtn);
+    expect(jumpTodayBtn).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Agenda" }));
     expect(
       await screen.findByRole("region", { name: /agenda calendar view/i })

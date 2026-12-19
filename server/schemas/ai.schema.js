@@ -6,9 +6,15 @@ const weeklyNarrativeSchema = {
   body: z.object({}).optional()
 }
 
+const aiHistoryMessageSchema = z.object({
+  role: z.enum(['user', 'model']),
+  text: z.string().trim().min(1).max(1000)
+})
+
 const aiCommandSchema = {
   body: z.object({
-    prompt: z.string().trim().min(1, 'Prompt is required').max(500, 'Prompt must be 500 characters or less')
+    prompt: z.string().trim().min(1, 'Prompt is required').max(500, 'Prompt must be 500 characters or less'),
+    history: z.array(aiHistoryMessageSchema).max(4, 'Maximum 2 prior follow-up turns allowed').optional()
   })
 }
 

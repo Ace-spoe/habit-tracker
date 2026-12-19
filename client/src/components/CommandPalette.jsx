@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Command } from "cmdk";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -15,6 +15,52 @@ const STARTER_PROMPTS = [
   "Log a habit for today",
   "Suggest a smaller version",
 ];
+
+const MAX_USER_TURNS = 3;
+const MAX_HISTORY_MESSAGES = 4;
+const THREAD_LIMIT_NOTICE =
+  "Thread limit reached (1 question + 2 follow-ups) to keep coaching focused and protect your daily AI quota.";
+
+function buildAiHistory(messages) {
+  return messages
+    .filter((m) => typeof m.text === "string" && m.text.trim().length > 0)
+    .map((m) => ({ role: m.role, text: m.text }))
+    .slice(-MAX_HISTORY_MESSAGES);
+}
+
+function createModelMessage(id, result) {
+  if (result?.type === "proposal") {
+    return {
+      id,
+      role: "model",
+      text:
+        result.summary ||
+        result.message ||
+        (result.args?.habitName
+          ? `Proposed action for "${result.args.habitName}"`
+          : "Proposed an action for your confirmation."),
+      proposal: result,
+      ...(result.stats ? { stats: result.stats } : {}),
+    };
+  }
+
+  if (result?.type === "clarification") {
+    return {
+      id,
+      role: "model",
+      text: result.message || "Could you clarify which habit you meant?",
+      clarification: result,
+      ...(result.stats ? { stats: result.stats } : {}),
+    };
+  }
+
+  return {
+    id,
+    role: "model",
+    text: result?.summary || result?.message || "Done.",
+    ...(result?.stats ? { stats: result.stats } : {}),
+  };
+}
 
 export default function CommandPalette({ open: controlledOpen, onOpenChange, onCreateHabit }) {
   const { user } = useAuth();
@@ -40,7 +86,8 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
   const [mode, setMode] = useState("command"); // "command" | "ai" | "create"
   const [newHabitName, setNewHabitName] = useState("");
   const [newHabitScheduleType, setNewHabitScheduleType] = useState("daily");
-  const [aiResult, setAiResult] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const messageIdRef = useRef(0);
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
@@ -85,7 +132,7 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
             ? "create"
             : "command";
       setMode(requestedMode);
-      setAiResult(null);
+      setMessages([]);
       setOpen(true);
     }
 
@@ -97,13 +144,29 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
     };
   }, [user, setOpen]);
 
+  function nextMessageId() {
+    messageIdRef.current += 1;
+    return `ai-msg-${messageIdRef.current}`;
+  }
+
   function resetState() {
     setSearch("");
     setAiPrompt("");
     setMode("command");
     setNewHabitName("");
     setNewHabitScheduleType("daily");
-    setAiResult(null);
+    setMessages([]);
+  }
+
+  function handleResetConversation() {
+    setMessages([]);
+    setAiPrompt("");
+  }
+
+  function handleDismissProposal(messageId) {
+    setMessages((prev) =>
+      prev.map((m) => (m.id === messageId ? { ...m, proposal: null } : m))
+    );
   }
 
   function handleOpenChange(nextOpen) {
@@ -137,79 +200,51 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
     }
   }
 
+  const userTurnCount = messages.filter((m) => m.role === "user").length;
+  const isThreadLimitReached = userTurnCount >= MAX_USER_TURNS && !aiCommand.isPending;
+  const isAiInputDisabled = aiCommand.isPending || userTurnCount >= MAX_USER_TURNS;
+
   async function handleAskAi(promptText) {
-    if (!aiEnabled || !isOnline) return;
+    if (!aiEnabled || !isOnline || aiCommand.isPending) return;
+    if (userTurnCount >= MAX_USER_TURNS) return;
+
     const raw = promptText ?? (mode === "ai" ? aiPrompt : search);
     const trimmed = raw.trim();
     if (!trimmed) return;
-    if (mode === "ai") {
-      setAiPrompt(trimmed);
+
+    const history = buildAiHistory(messages);
+    const userMessage = {
+      id: nextMessageId(),
+      role: "user",
+      text: trimmed,
+    };
+
+    if (mode !== "ai") {
+      setMode("ai");
+      setSearch("");
     }
-    setAiResult(null);
+    setAiPrompt("");
+    setMessages((prev) => [...prev, userMessage]);
+
     try {
-      const result = await aiCommand.mutateAsync({ prompt: trimmed });
-      setAiResult(result);
+      const result = await aiCommand.mutateAsync({ prompt: trimmed, history });
+      const modelMessage = createModelMessage(nextMessageId(), result);
+      setMessages((prev) => [...prev, modelMessage]);
     } catch (error) {
-      setAiResult({
-        type: "fallback",
-        message: error?.message || "AI command is unavailable right now.",
-      });
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: nextMessageId(),
+          role: "model",
+          text: error?.message || "AI command is unavailable right now.",
+        },
+      ]);
     }
   }
 
   function handleAiFormSubmit(event) {
     event.preventDefault();
     handleAskAi(aiPrompt);
-  }
-
-  function renderAiResult() {
-    if (!aiEnabled || !aiResult) return null;
-
-    const basePrompt = (mode === "ai" ? aiPrompt : search).trim();
-
-    return (
-      <div className="border-t border-border-subtle p-3">
-        {aiResult.type === "proposal" && (
-          <AiConfirmationCard
-            proposal={aiResult}
-            onConfirmed={() => handleOpenChange(false)}
-            onCancel={() => setAiResult(null)}
-          />
-        )}
-
-        {aiResult.type === "clarification" && (
-          <div className="space-y-2 rounded-2xl p-3 hf-nested-card">
-            <p className="text-sm font-medium text-ink">{aiResult.message}</p>
-            {Array.isArray(aiResult.candidates) && aiResult.candidates.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {aiResult.candidates.map((candidate) => (
-                  <button
-                    key={candidate._id}
-                    type="button"
-                    onClick={() =>
-                      handleAskAi(
-                        basePrompt ? `${basePrompt} (${candidate.name})` : candidate.name
-                      )
-                    }
-                    className="inline-flex min-h-[44px] items-center rounded-xl border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-muted transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                  >
-                    {candidate.name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {(aiResult.type === "answer" || aiResult.type === "fallback") && (
-          <div className="rounded-2xl p-3 hf-nested-card">
-            <p className="text-sm text-ink">
-              {aiResult.summary || aiResult.message}
-            </p>
-          </div>
-        )}
-      </div>
-    );
   }
 
   async function handleCreateSubmit(event) {
@@ -243,7 +278,7 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
       onOpenChange={handleOpenChange}
       label="Command palette"
       overlayClassName="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm"
-      contentClassName="fixed left-1/2 top-4 sm:top-[15%] z-50 w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-xl max-h-[85dvh] flex flex-col -translate-x-1/2 overflow-hidden rounded-3xl hf-glass-strong text-ink"
+      contentClassName="fixed left-1/2 top-4 sm:top-[10%] z-50 w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-xl max-h-[85dvh] flex flex-col -translate-x-1/2 overflow-hidden rounded-3xl hf-glass-strong text-ink"
     >
       <Dialog.Title className="sr-only">Command palette</Dialog.Title>
       <Dialog.Description className="sr-only">
@@ -322,7 +357,6 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
               aria-pressed={mode === "command"}
               onClick={() => {
                 setMode("command");
-                setAiResult(null);
               }}
               className={`inline-flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
                 mode === "command"
@@ -338,7 +372,6 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
                 aria-pressed={mode === "ai"}
                 onClick={() => {
                   setMode("ai");
-                  setAiResult(null);
                 }}
                 className={`inline-flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
                   mode === "ai"
@@ -352,59 +385,140 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
           </div>
 
           {mode === "ai" ? (
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex flex-1 min-h-0 flex-col">
               {!aiEnabled ? (
-                <div role="status" className="p-4">
-                  <p className="rounded-xl p-3 text-sm text-ink-muted hf-nested-card">
+                <div role="status" className="p-4 sm:p-5">
+                  <p className="rounded-2xl p-4 text-sm text-ink-muted hf-nested-card">
                     AI assistant is currently disabled or unavailable.
                   </p>
                 </div>
               ) : !isOnline ? (
-                <div role="status" className="p-4">
-                  <p className="rounded-xl p-3 text-sm text-ink-muted hf-nested-card">
+                <div role="status" className="p-4 sm:p-5">
+                  <p className="rounded-2xl p-4 text-sm text-ink-muted hf-nested-card">
                     You are offline. AI commands require an internet connection.
                   </p>
                 </div>
               ) : (
-                <div className="space-y-4 p-4">
-                  <div className="flex flex-wrap gap-2">
-                    {STARTER_PROMPTS.map((chip) => (
-                      <button
-                        key={chip}
-                        type="button"
-                        disabled={aiCommand.isPending}
-                        onClick={() => handleAskAi(chip)}
-                        className="hf-btn-lively inline-flex min-h-[44px] items-center rounded-xl hf-nested-card px-3 py-2 text-xs sm:text-sm font-medium text-ink hover:bg-surface transition-colors motion-reduce:transition-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                <>
+                  <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+                    {messages.length === 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {STARTER_PROMPTS.map((chip) => (
+                          <button
+                            key={chip}
+                            type="button"
+                            disabled={isAiInputDisabled}
+                            onClick={() => handleAskAi(chip)}
+                            className="hf-btn-lively inline-flex min-h-[44px] items-center rounded-xl hf-nested-card px-3.5 py-2 text-xs sm:text-sm font-medium text-ink hover:bg-surface transition-colors motion-reduce:transition-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                          >
+                            {chip}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {messages.length > 0 && (
+                      <div className="space-y-4" aria-label="AI Coach conversation">
+                        {messages.map((msg) =>
+                          msg.role === "user" ? (
+                            <div key={msg.id} className="flex justify-end">
+                              <div className="max-w-[85%] rounded-2xl bg-accent px-4 py-3 text-sm text-accent-ink break-words">
+                                {msg.text}
+                              </div>
+                            </div>
+                          ) : (
+                            <div key={msg.id} className="flex justify-start">
+                              <div className="w-full max-w-[92%] sm:max-w-[88%] space-y-3 rounded-2xl hf-nested-card px-4 py-3 text-sm text-ink break-words">
+                                {msg.text && <p className="leading-relaxed">{msg.text}</p>}
+
+                                {msg.proposal && (
+                                  <AiConfirmationCard
+                                    proposal={msg.proposal}
+                                    onConfirmed={() => handleOpenChange(false)}
+                                    onCancel={() => handleDismissProposal(msg.id)}
+                                  />
+                                )}
+
+                                {msg.clarification &&
+                                  Array.isArray(msg.clarification.candidates) &&
+                                  msg.clarification.candidates.length > 0 && (
+                                    <div className="flex flex-wrap gap-2">
+                                      {msg.clarification.candidates.map((candidate) => (
+                                        <button
+                                          key={candidate._id}
+                                          type="button"
+                                          disabled={isAiInputDisabled}
+                                          onClick={() => handleAskAi(candidate.name)}
+                                          className="inline-flex min-h-[44px] items-center rounded-xl border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-muted transition-colors motion-reduce:transition-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                                        >
+                                          {candidate.name}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  )}
+                              </div>
+                            </div>
+                          )
+                        )}
+
+                        {aiCommand.isPending && (
+                          <div className="flex justify-start" role="status">
+                            <div className="max-w-[85%] rounded-2xl hf-nested-card px-4 py-3 text-sm text-ink-muted">
+                              Thinking…
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {isThreadLimitReached && (
+                      <div
+                        role="status"
+                        className="flex flex-col gap-3 rounded-2xl border border-line bg-surface-muted/60 p-4 text-sm text-ink-muted"
                       >
-                        {chip}
-                      </button>
-                    ))}
+                        <p>{THREAD_LIMIT_NOTICE}</p>
+                        <div>
+                          <button
+                            type="button"
+                            onClick={handleResetConversation}
+                            className="hf-btn-lively inline-flex min-h-[44px] items-center rounded-xl border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-nested transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                          >
+                            Start new conversation
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
-                  <form onSubmit={handleAiFormSubmit} className="flex flex-col sm:flex-row gap-2">
+                  <form
+                    onSubmit={handleAiFormSubmit}
+                    className="flex flex-col sm:flex-row gap-2 border-t border-border-subtle p-4 sm:p-5"
+                  >
                     <input
                       type="text"
                       value={aiPrompt}
-                      onChange={(e) => {
-                        setAiPrompt(e.target.value);
-                        if (aiResult) setAiResult(null);
-                      }}
-                      placeholder="Ask AI to log a habit, check progress, or adjust a goal…"
+                      disabled={isAiInputDisabled}
+                      onChange={(e) => setAiPrompt(e.target.value)}
+                      placeholder={
+                        userTurnCount >= MAX_USER_TURNS
+                          ? "Thread limit reached — start a new conversation"
+                          : messages.length > 0
+                            ? "Ask a follow-up…"
+                            : "Ask AI to log a habit, check progress, or adjust a goal…"
+                      }
                       aria-label="Ask AI prompt"
-                      className="min-h-[44px] flex-1 rounded-xl hf-nested-card px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-focus-ring"
+                      className="min-h-[44px] flex-1 rounded-xl hf-nested-card px-3.5 py-2 text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-focus-ring disabled:opacity-50"
                     />
                     <button
                       type="submit"
-                      disabled={aiCommand.isPending || !aiPrompt.trim()}
+                      disabled={isAiInputDisabled || !aiPrompt.trim()}
                       className="hf-btn-lively inline-flex min-h-[44px] items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover transition-colors motion-reduce:transition-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                     >
                       {aiCommand.isPending ? "Thinking…" : "Send"}
                     </button>
                   </form>
-                </div>
+                </>
               )}
-
-              {renderAiResult()}
             </div>
           ) : (
             <>
@@ -413,7 +527,6 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
                   value={search}
                   onValueChange={(val) => {
                     setSearch(val);
-                    if (aiResult) setAiResult(null);
                   }}
                   placeholder={
                     aiEnabled
@@ -578,8 +691,6 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
                   </Command.Group>
                 )}
               </Command.List>
-
-              {renderAiResult()}
             </>
           )}
         </>

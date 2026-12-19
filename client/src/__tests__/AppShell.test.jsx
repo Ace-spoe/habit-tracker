@@ -64,7 +64,7 @@ describe("AppShell, PageHero, NotificationsPopover, AiCoachFab & CommandPalette"
     );
   });
 
-  it("renders sidebar and mobile bottom navigation links with >= 44px mobile tap targets", async () => {
+  it("renders sticky decluttered sidebar, compact mobile header, 5-tab mobile bottom nav, and AiCoachFab clearance", async () => {
     renderWithProviders(
       <AppShell dueCount={3}>
         <PageHero
@@ -84,7 +84,26 @@ describe("AppShell, PageHero, NotificationsPopover, AiCoachFab & CommandPalette"
     expect(screen.getByRole("heading", { level: 1, name: "Today" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
 
-    const primaryNav = screen.getByRole("navigation", { name: "Primary" });
+    const sidebar = screen.getByLabelText("Sidebar navigation");
+    expect(sidebar.className).toContain("sticky");
+    expect(sidebar.className).toContain("top-3");
+    expect(sidebar.className).toContain("h-[calc(100dvh-1.5rem)]");
+
+    // Decluttered sidebar: no New Habit, Command/Search, or Personal nav group
+    expect(within(sidebar).queryByRole("button", { name: /new habit/i })).not.toBeInTheDocument();
+    expect(within(sidebar).queryByRole("button", { name: /command/i })).not.toBeInTheDocument();
+    expect(within(sidebar).queryByText("Personal")).not.toBeInTheDocument();
+
+    const primaryNav = within(sidebar).getByRole("navigation", { name: "Primary" });
+    const primaryLinks = within(primaryNav).getAllByRole("link");
+    expect(primaryLinks).toHaveLength(4);
+    primaryLinks.forEach((link) => {
+      expect(link.className).toContain("text-sm");
+      const svg = link.querySelector("svg");
+      expect(svg?.getAttribute("class")).toContain("w-5");
+      expect(svg?.getAttribute("class")).toContain("h-5");
+    });
+
     expect(within(primaryNav).getByRole("link", { name: /today/i })).toHaveAttribute(
       "href",
       "/dashboard"
@@ -101,24 +120,53 @@ describe("AppShell, PageHero, NotificationsPopover, AiCoachFab & CommandPalette"
       "href",
       "/insights"
     );
-    expect(within(primaryNav).getByRole("link", { name: /settings/i })).toHaveAttribute(
-      "href",
-      "/settings"
-    );
-    expect(within(primaryNav).getByRole("link", { name: /profile/i })).toHaveAttribute(
+
+    // Sidebar footer keeps Profile, Settings gear beside Profile, Logout, Sync & Notifications
+    expect(within(sidebar).getByRole("link", { name: /alice/i })).toHaveAttribute(
       "href",
       "/profile"
     );
+    expect(within(sidebar).getByRole("link", { name: "Settings" })).toHaveAttribute(
+      "href",
+      "/settings"
+    );
+    expect(within(sidebar).getByRole("button", { name: "Logout" })).toBeInTheDocument();
 
+    // Mobile top header: only Logo+Title, SyncStatusChip, NotificationsPopover, Profile
+    const mobileHeader = screen.getByRole("banner");
+    expect(within(mobileHeader).getByText("Today")).toBeInTheDocument();
+    expect(within(mobileHeader).getByRole("link", { name: "Profile" })).toHaveAttribute(
+      "href",
+      "/profile"
+    );
+    expect(
+      within(mobileHeader).queryByRole("button", { name: /command palette/i })
+    ).not.toBeInTheDocument();
+    expect(within(mobileHeader).queryByRole("button", { name: /new habit/i })).not.toBeInTheDocument();
+    expect(within(mobileHeader).queryByRole("link", { name: "Settings" })).not.toBeInTheDocument();
+    // Only one Logout button (in sidebar, extra mobile Logout strip removed)
+    expect(screen.getAllByRole("button", { name: "Logout" })).toHaveLength(1);
+
+    // Mobile bottom nav: 5-tab grid with Settings and >=44px targets
     const mobileNav = screen.getByRole("navigation", { name: "Mobile navigation" });
+    expect(mobileNav.className).toContain("grid-cols-5");
     const mobileLinks = within(mobileNav).getAllByRole("link");
-    expect(mobileLinks).toHaveLength(4);
+    expect(mobileLinks).toHaveLength(5);
+    expect(within(mobileNav).getByRole("link", { name: "Settings" })).toHaveAttribute(
+      "href",
+      "/settings"
+    );
     mobileLinks.forEach((link) => {
       expect(link.className).toContain("min-h-[44px]");
     });
+
+    // AiCoachFab clears 5-tab mobile bottom nav
+    const aiBtn = screen.getByRole("button", { name: /open ai coach/i });
+    expect(aiBtn.className).toContain("bottom-24");
+    expect(aiBtn.className).toContain("lg:bottom-6");
   });
 
-  it("toggles sidebar collapse via button and Ctrl+B shortcut", async () => {
+  it("toggles Gemini-style sidebar collapse/expand via panel button, hover/focus logo swap, and Ctrl+B", async () => {
     const user = userEvent.setup();
 
     renderWithProviders(
@@ -130,9 +178,29 @@ describe("AppShell, PageHero, NotificationsPopover, AiCoachFab & CommandPalette"
     await screen.findByText("alice");
     const sidebar = screen.getByLabelText("Sidebar navigation");
     expect(sidebar).toHaveAttribute("data-collapsed", "false");
+    expect(sidebar.className).toContain("w-60");
 
-    const collapseBtn = screen.getByRole("button", { name: /collapse sidebar/i });
+    const collapseBtn = within(sidebar).getByRole("button", { name: /collapse sidebar/i });
     await user.click(collapseBtn);
+    expect(sidebar).toHaveAttribute("data-collapsed", "true");
+    expect(sidebar.className).toContain("w-20");
+    expect(localStorage.getItem("habitflow-sidebar-collapsed")).toBe("true");
+
+    // Collapsed logo button swaps to open-sidebar icon (faBars) on hover/focus and expands on click
+    const openBtn = within(sidebar).getByRole("button", { name: "Open sidebar" });
+    expect(openBtn).toHaveAttribute("title", "Open sidebar");
+    expect(openBtn.querySelector("svg")).toHaveAttribute("data-icon", "layer-group");
+
+    await user.hover(openBtn);
+    expect(openBtn.querySelector("svg")).toHaveAttribute("data-icon", "bars");
+    await user.unhover(openBtn);
+    expect(openBtn.querySelector("svg")).toHaveAttribute("data-icon", "layer-group");
+
+    await user.click(openBtn);
+    expect(sidebar).toHaveAttribute("data-collapsed", "false");
+    expect(localStorage.getItem("habitflow-sidebar-collapsed")).toBe("false");
+
+    await user.keyboard("{Control>}b{/Control}");
     expect(sidebar).toHaveAttribute("data-collapsed", "true");
     expect(localStorage.getItem("habitflow-sidebar-collapsed")).toBe("true");
 

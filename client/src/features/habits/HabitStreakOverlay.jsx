@@ -1,14 +1,6 @@
 import { useMemo, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faBoxArchive,
-  faCheck,
-  faFire,
-  faPenToSquare,
-  faRotateLeft,
-  faTrash,
-  faXmark,
-} from "@fortawesome/free-solid-svg-icons";
+import { faCalendarDays, faFire, faXmark } from "@fortawesome/free-solid-svg-icons";
 import {
   Dialog,
   DialogClose,
@@ -28,7 +20,6 @@ import {
 import { useCheckInHabit, useHabitCompletions } from "../../hooks/useHabits";
 import CategoryIcon from "./CategoryIcon";
 import { getColorLabel } from "./categoryConstants";
-import Heatmap from "./Heatmap";
 import NoteDialog from "./NoteDialog";
 import {
   canSkipHabit,
@@ -38,10 +29,10 @@ import {
 
 function formatStreakUnit(schedule, count) {
   if (schedule.type === "timesPerWeek") {
-    return count === 1 ? "week" : "weeks";
+    return count === 1 ? "wk" : "wks";
   }
   if (schedule.type === "timesPerMonth") {
-    return count === 1 ? "month" : "months";
+    return count === 1 ? "mo" : "mos";
   }
   return count === 1 ? "day" : "days";
 }
@@ -100,11 +91,7 @@ function computeMonthlyRate(habit, completionsByDate, todayKey) {
 export default function HabitStreakOverlay({
   habit,
   onClose,
-  onEdit,
-  onArchive,
-  onRestore,
-  onDelete,
-  onToggleComplete,
+  onOpenFullDetail,
 }) {
   const { user } = useAuth();
   const timeZone = user?.timezone || "UTC";
@@ -143,12 +130,20 @@ export default function HabitStreakOverlay({
     return map;
   }, [completions]);
 
-  const recentNotes = useMemo(() => {
-    return completions
-      .filter((c) => typeof c?.note === "string" && c.note.trim().length > 0)
-      .sort((a, b) => (a.dateKey < b.dateKey ? 1 : -1))
-      .slice(0, 3);
-  }, [completions]);
+  const weeks = useMemo(() => {
+    const cols = [];
+    for (let w = 0; w < 12; w += 1) {
+      const col = [];
+      for (let d = 0; d < 7; d += 1) {
+        const offset = w * 7 + d;
+        if (offset < heatmapRange.totalDays) {
+          col.push(addDaysToDateKey(heatmapRange.from, offset));
+        }
+      }
+      cols.push(col);
+    }
+    return cols;
+  }, [heatmapRange]);
 
   if (!habit) return null;
 
@@ -158,9 +153,8 @@ export default function HabitStreakOverlay({
   const bestStreak = habit.bestStreak ?? currentStreak;
   const monthlyRate = computeMonthlyRate(habit, completionsByDate, todayDateKey);
   const colorLabel = getColorLabel(habit.color);
+  const categoryLabel = habit.category || colorLabel || "";
   const isArchived = Boolean(habit.archivedAt);
-  const isDoneToday = Boolean(habit.doneToday);
-  const isSkippedToday = Boolean(habit.skippedToday);
 
   async function handleNoteSubmit({ status, note }) {
     if (!noteState?.dateKey) return;
@@ -189,14 +183,14 @@ export default function HabitStreakOverlay({
       >
         <DialogContent
           showCloseButton={false}
-          className="hf-glass-strong w-[calc(100%-1.5rem)] max-w-2xl p-5 sm:p-7 max-h-[92vh] space-y-5"
+          className="hf-glass-strong w-[calc(100%-1.5rem)] max-w-[420px] p-5 max-h-[92vh] overflow-y-auto space-y-4"
         >
           {/* Header */}
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3 min-w-0">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <div
                 aria-hidden="true"
-                className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 bg-accent-soft text-accent-soft-ink border border-accent-line"
+                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-accent-soft text-accent-soft-ink border border-accent-line"
                 style={
                   habit.color
                     ? { backgroundColor: `${habit.color}22`, color: habit.color }
@@ -206,37 +200,17 @@ export default function HabitStreakOverlay({
                 <CategoryIcon
                   icon={habit.icon}
                   category={habit.category || "Other"}
-                  className="w-5 h-5"
+                  className="w-4 h-4"
                 />
               </div>
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                  <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-accent-text bg-accent-soft border border-accent-line">
-                    {scheduleLabel}
-                  </span>
-                  {(habit.category || colorLabel) && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium text-ink-muted hf-nested-card">
-                      {habit.color && (
-                        <span
-                          aria-hidden="true"
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: habit.color }}
-                        />
-                      )}
-                      <span>{habit.category || colorLabel}</span>
-                    </span>
-                  )}
-                  {isArchived && (
-                    <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-warning bg-warning-soft border border-warning-line">
-                      Archived
-                    </span>
-                  )}
-                </div>
-                <DialogTitle className="text-xl sm:text-2xl font-semibold text-ink tracking-tight truncate">
+                <DialogTitle className="text-base sm:text-lg font-semibold text-ink tracking-tight truncate">
                   {habit.name}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-ink-muted mt-0.5">
-                  12-week streak board, consistency metrics, and quick actions
+                <DialogDescription className="text-xs text-ink-muted truncate mt-0.5">
+                  {scheduleLabel}
+                  {categoryLabel ? ` · ${categoryLabel}` : ""}
+                  {isArchived ? " · Archived" : ""}
                 </DialogDescription>
               </div>
             </div>
@@ -244,7 +218,7 @@ export default function HabitStreakOverlay({
             <DialogClose asChild>
               <button
                 type="button"
-                aria-label="Close streak overlay"
+                aria-label="Close"
                 className="hf-btn-lively min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hf-nested-card text-ink-muted hover:text-ink cursor-pointer shrink-0"
               >
                 <FontAwesomeIcon icon={faXmark} className="w-4 h-4" aria-hidden="true" />
@@ -252,184 +226,164 @@ export default function HabitStreakOverlay({
             </DialogClose>
           </div>
 
-          {/* 3 Compact Stats */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <div className="hf-nested-card rounded-2xl p-3.5 text-center">
+          {/* 3-Column Stat Grid */}
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="hf-nested-card rounded-2xl p-3 text-center">
               <p className="text-[11px] font-medium text-ink-muted mb-0.5">
-                Current Streak
+                Current
               </p>
-              <p className="text-lg font-semibold text-warning inline-flex items-center justify-center gap-1.5">
-                <FontAwesomeIcon icon={faFire} className="w-4 h-4" aria-hidden="true" />
+              <p className="text-sm sm:text-base font-semibold text-warning inline-flex items-center justify-center gap-1">
+                <FontAwesomeIcon icon={faFire} className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>
                   {currentStreak} {formatStreakUnit(schedule, currentStreak)}
                 </span>
               </p>
             </div>
 
-            <div className="hf-nested-card rounded-2xl p-3.5 text-center">
+            <div className="hf-nested-card rounded-2xl p-3 text-center">
               <p className="text-[11px] font-medium text-ink-muted mb-0.5">
-                Best Streak
+                Best
               </p>
-              <p className="text-lg font-semibold text-success">
+              <p className="text-sm sm:text-base font-semibold text-success">
                 {bestStreak} {formatStreakUnit(schedule, bestStreak)}
               </p>
             </div>
 
-            <div className="hf-nested-card rounded-2xl p-3.5 text-center">
+            <div className="hf-nested-card rounded-2xl p-3 text-center">
               <p className="text-[11px] font-medium text-ink-muted mb-0.5">
-                Monthly Rate
+                Rate
               </p>
-              <p className="text-lg font-semibold text-accent-text">
+              <p className="text-sm sm:text-base font-semibold text-accent-text">
                 {isLoading ? "…" : `${monthlyRate}%`}
               </p>
             </div>
           </div>
 
-          {/* 12-week Git-like Streak Board */}
-          <Heatmap
-            todayDateKey={todayDateKey}
-            completionsByDate={completionsByDate}
-            onSelectDate={(dateKey) => {
-              if (!isArchived && isWithinBackdateWindow(dateKey, todayDateKey, 0)) {
-                const existing = completionsByDate.get(dateKey);
-                setNoteError("");
-                setNoteState({
-                  dateKey,
-                  status: existing?.status || "done",
-                  note: existing?.note || "",
-                });
-              }
-            }}
-          />
-
-          {/* Min version & Recent Notes */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="hf-nested-card rounded-2xl p-4 space-y-2 text-xs">
-              <h3 className="font-semibold text-ink">Habit Details</h3>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-ink-muted">Minimum version</span>
-                <span className="font-medium text-ink text-right">
-                  {habit.minVersion || "Not set"}
-                </span>
+          {/* Streak Board (12 Weeks) */}
+          <section
+            aria-label="Streak Board (12 Weeks)"
+            className="hf-nested-card rounded-2xl p-3.5 space-y-2.5"
+          >
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <h3 className="font-semibold text-ink">
+                Streak Board (12 Weeks)
+              </h3>
+              <div
+                className="flex items-center gap-1 text-[11px] text-ink-muted shrink-0"
+                aria-hidden="true"
+              >
+                <span>Less</span>
+                <span
+                  className="w-2.5 h-2.5 rounded-[3px] inline-block"
+                  style={{ backgroundColor: "var(--hf-heat-0)" }}
+                />
+                <span
+                  className="w-2.5 h-2.5 rounded-[3px] inline-block"
+                  style={{ backgroundColor: "var(--hf-heat-1)" }}
+                />
+                <span
+                  className="w-2.5 h-2.5 rounded-[3px] inline-block"
+                  style={{ backgroundColor: "var(--hf-heat-2)" }}
+                />
+                <span
+                  className="w-2.5 h-2.5 rounded-[3px] inline-block"
+                  style={{ backgroundColor: "var(--hf-heat-3)" }}
+                />
+                <span>More</span>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-ink-muted">Reminder</span>
-                <span className="font-medium text-ink">
-                  {habit.reminder?.enabled ? habit.reminder.time : "Off"}
-                </span>
-              </div>
             </div>
 
-            <div className="hf-nested-card rounded-2xl p-4 space-y-2 text-xs">
-              <h3 className="font-semibold text-ink">Recent Notes</h3>
-              {recentNotes.length === 0 ? (
-                <p className="text-ink-muted">No reflection notes logged yet.</p>
-              ) : (
-                <ul className="space-y-1.5">
-                  {recentNotes.map((entry) => (
-                    <li key={entry.dateKey} className="text-ink-muted">
-                      <span className="font-medium text-ink">
-                        {formatDateKeyLabel(entry.dateKey)}:
-                      </span>{" "}
-                      <span>{entry.note}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <div className="grid grid-cols-12 gap-1.5 w-full">
+              {weeks.map((col, weekIdx) => (
+                <div key={weekIdx} className="flex flex-col gap-1.5">
+                  {col.map((dateKey) => {
+                    const entry = completionsByDate.get(dateKey);
+                    const status = entry?.status;
+                    const isFuture = dateKey > todayDateKey;
+                    const isToday = dateKey === todayDateKey;
+                    const isEditableToday =
+                      !isArchived && isWithinBackdateWindow(dateKey, todayDateKey, 0);
+
+                    const statusText = isFuture
+                      ? "Upcoming"
+                      : status === "done"
+                      ? "Completed"
+                      : status === "skipped"
+                      ? "Skipped"
+                      : "Not completed";
+                    const label = `${formatDateKeyLabel(dateKey)}: ${statusText}`;
+
+                    let cellStyle = { backgroundColor: "var(--hf-heat-0)" };
+                    if (status === "done") {
+                      cellStyle = { backgroundColor: "var(--hf-heat-3)" };
+                    } else if (status === "skipped") {
+                      cellStyle = {
+                        backgroundColor: "var(--hf-skip-bg)",
+                        border: "1px solid var(--hf-skip-text)",
+                      };
+                    } else if (isFuture) {
+                      cellStyle = {
+                        backgroundColor: "var(--hf-heat-0)",
+                        opacity: 0.45,
+                      };
+                    }
+
+                    const baseClass = `w-full aspect-square rounded-[4px] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
+                      isToday ? "ring-1 ring-ink ring-offset-1" : ""
+                    }`;
+
+                    if (isEditableToday) {
+                      return (
+                        <button
+                          key={dateKey}
+                          type="button"
+                          title={label}
+                          aria-label={label}
+                          style={cellStyle}
+                          onClick={() => {
+                            setNoteError("");
+                            setNoteState({
+                              dateKey,
+                              status: entry?.status || "done",
+                              note: entry?.note || "",
+                            });
+                          }}
+                          className={`${baseClass} cursor-pointer hover:scale-110`}
+                        />
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={dateKey}
+                        title={label}
+                        aria-label={label}
+                        style={cellStyle}
+                        className={baseClass}
+                      />
+                    );
+                  })}
+                </div>
+              ))}
             </div>
-          </div>
+          </section>
 
-          {/* Quick Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <div className="flex flex-wrap items-center gap-2">
-              {!isArchived && onToggleComplete && (
-                <button
-                  type="button"
-                  onClick={() => onToggleComplete(habit)}
-                  className={`hf-btn-lively min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
-                    isDoneToday
-                      ? "bg-accent-soft text-accent-soft-ink border border-accent-line"
-                      : isSkippedToday
-                      ? "bg-warning-soft text-warning border border-warning-line"
-                      : "bg-accent hover:bg-accent-hover text-accent-ink"
-                  }`}
-                >
-                  <FontAwesomeIcon icon={faCheck} className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>
-                    {isDoneToday
-                      ? "Done Today (Click to Undo)"
-                      : isSkippedToday
-                      ? "Undo Skip"
-                      : "Complete Today"}
-                  </span>
-                </button>
-              )}
-
-              {onEdit && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onEdit(habit);
-                  }}
-                  className="hf-btn-lively min-h-[44px] px-4 py-2 rounded-xl hf-nested-card text-xs font-semibold text-ink hover:border-accent-line inline-flex items-center gap-2 cursor-pointer"
-                >
-                  <FontAwesomeIcon icon={faPenToSquare} className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Edit</span>
-                </button>
-              )}
-
-              {!isArchived && onArchive && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onArchive(habit);
-                  }}
-                  className="hf-btn-lively min-h-[44px] px-4 py-2 rounded-xl hf-nested-card text-xs font-semibold text-ink-muted hover:text-warning inline-flex items-center gap-2 cursor-pointer"
-                >
-                  <FontAwesomeIcon icon={faBoxArchive} className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Archive</span>
-                </button>
-              )}
-
-              {isArchived && onRestore && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onRestore(habit);
-                  }}
-                  className="hf-btn-lively min-h-[44px] px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-accent-ink text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
-                >
-                  <FontAwesomeIcon icon={faRotateLeft} className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Restore</span>
-                </button>
-              )}
-
-              {onDelete && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onDelete(habit._id);
-                  }}
-                  className="hf-btn-lively min-h-[44px] px-4 py-2 rounded-xl bg-danger-soft border border-danger-line text-danger text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
-                >
-                  <FontAwesomeIcon icon={faTrash} className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Delete</span>
-                </button>
-              )}
-            </div>
-
-            <DialogClose asChild>
+          {/* Footer */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted pt-0.5">
+            <p className="truncate">
+              <span className="font-medium text-ink">Minimum version:</span>{" "}
+              <span>{habit.minVersion || "Not set"}</span>
+            </p>
+            {onOpenFullDetail && (
               <button
                 type="button"
-                className="hf-btn-lively min-h-[44px] px-5 py-2 rounded-xl hf-nested-card text-xs font-semibold text-ink cursor-pointer"
+                onClick={() => onOpenFullDetail(habit._id)}
+                className="min-h-[28px] px-2 py-1 rounded-lg text-xs font-medium text-accent-text hover:bg-accent-soft inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
               >
-                Close
+                <FontAwesomeIcon icon={faCalendarDays} className="w-3 h-3" aria-hidden="true" />
+                <span>Full calendar</span>
               </button>
-            </DialogClose>
+            )}
           </div>
         </DialogContent>
       </Dialog>

@@ -3,18 +3,15 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
+  faBars,
   faCalendarDays,
   faChartColumn,
-  faChevronLeft,
-  faChevronRight,
   faCircleCheck,
   faGear,
   faLayerGroup,
   faListCheck,
-  faMagnifyingGlass,
-  faPlus,
   faRightFromBracket,
-  faUser,
+  faTableColumns,
 } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "../context/AuthContext";
 import { apiClient } from "../lib/apiClient";
@@ -55,18 +52,14 @@ const WORKSPACE_LINKS = [
   },
 ];
 
-const PERSONAL_LINKS = [
+const MOBILE_NAV_LINKS = [
+  ...WORKSPACE_LINKS,
   {
     to: "/settings",
     label: "Settings",
+    mobileLabel: "Settings",
     icon: faGear,
     match: (path) => path === "/settings",
-  },
-  {
-    to: "/profile",
-    label: "Profile",
-    icon: faUser,
-    match: (path) => path === "/profile",
   },
 ];
 
@@ -90,7 +83,7 @@ function getInitials(username) {
   return clean.slice(0, 2).toUpperCase();
 }
 
-export default function AppShell({ children, onNewHabit, dueCount: dueCountProp }) {
+export default function AppShell({ children, dueCount: dueCountProp }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -103,8 +96,12 @@ export default function AppShell({ children, onNewHabit, dueCount: dueCountProp 
       return false;
     }
   });
+  const [logoHovered, setLogoHovered] = useState(false);
+  const [logoFocused, setLogoFocused] = useState(false);
 
   const toggleSidebar = useCallback(() => {
+    setLogoHovered(false);
+    setLogoFocused(false);
     setCollapsed((prev) => {
       const next = !prev;
       try {
@@ -131,30 +128,6 @@ export default function AppShell({ children, onNewHabit, dueCount: dueCountProp 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [toggleSidebar]);
-
-  const handleOpenCommandPalette = () => {
-    window.dispatchEvent(
-      new CustomEvent("habitflow:open-command-palette", {
-        detail: { mode: "command" },
-      })
-    );
-  };
-
-  const handleNewHabitClick = () => {
-    if (typeof onNewHabit === "function") {
-      onNewHabit();
-      return;
-    }
-    const customEvent = new CustomEvent("habitflow:new-habit", { cancelable: true });
-    const notPrevented = window.dispatchEvent(customEvent);
-    if (notPrevented) {
-      window.dispatchEvent(
-        new CustomEvent("habitflow:open-command-palette", {
-          detail: { mode: "create" },
-        })
-      );
-    }
-  };
 
   const handleLogout = async () => {
     try {
@@ -195,155 +168,103 @@ export default function AppShell({ children, onNewHabit, dueCount: dueCountProp 
       <aside
         aria-label="Sidebar navigation"
         data-collapsed={collapsed ? "true" : "false"}
-        className={`hidden lg:flex flex-col shrink-0 m-3 mr-0 rounded-3xl hf-glass-card relative z-10 transition-[width] duration-200 ${
+        className={`hidden lg:flex flex-col shrink-0 m-3 mr-0 rounded-3xl hf-glass-card sticky top-3 h-[calc(100dvh-1.5rem)] z-10 transition-[width] duration-200 ${
           collapsed ? "w-20" : "w-60"
         }`}
       >
-        {/* Brand + Collapse Toggle */}
-        <div className="h-14 px-3.5 flex items-center justify-between border-b border-border-subtle">
-          <Link
-            to="/dashboard"
-            className="flex items-center gap-2.5 min-w-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-          >
-            <div className="w-8 h-8 rounded-xl bg-accent text-accent-ink flex items-center justify-center shrink-0 shadow-xs">
-              <FontAwesomeIcon icon={faLayerGroup} className="w-4 h-4" aria-hidden="true" />
-            </div>
-            {!collapsed && (
-              <span className="text-base font-semibold tracking-tight text-ink truncate">
-                HabitFlow
-              </span>
-            )}
-          </Link>
-
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            aria-expanded={!collapsed}
-            title={collapsed ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)"}
-            className="hf-btn-lively min-w-[32px] min-h-[32px] p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-nested cursor-pointer"
-          >
-            <FontAwesomeIcon
-              icon={collapsed ? faChevronRight : faChevronLeft}
-              className="w-3.5 h-3.5"
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-
-        {/* Primary Actions: + New Habit & Ctrl+K */}
-        <div className="p-3 space-y-2">
-          <button
-            type="button"
-            onClick={handleNewHabitClick}
-            aria-label={collapsed ? "New Habit" : undefined}
-            className="hf-btn-lively w-full min-h-[44px] px-3.5 rounded-2xl text-xs font-semibold flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-accent-ink cursor-pointer"
-          >
-            <FontAwesomeIcon icon={faPlus} className="w-4 h-4 shrink-0" aria-hidden="true" />
-            {!collapsed && <span>New Habit</span>}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleOpenCommandPalette}
-            aria-label={collapsed ? "Command and Search" : undefined}
-            title="Command / Search (Ctrl+K)"
-            className="hf-btn-lively w-full min-h-[40px] px-3 rounded-xl text-xs flex items-center justify-between hf-nested-card text-ink-muted hover:text-ink cursor-pointer"
-          >
-            <span className={`flex items-center gap-2 ${collapsed ? "mx-auto" : ""}`}>
-              <FontAwesomeIcon
-                icon={faMagnifyingGlass}
-                className="w-3.5 h-3.5 shrink-0"
-                aria-hidden="true"
-              />
-              {!collapsed && <span>Command / Search</span>}
-            </span>
-            {!collapsed && (
-              <kbd
-                aria-hidden="true"
-                className="text-[11px] px-1.5 py-0.5 rounded-md bg-glass border border-border-subtle text-ink-muted font-sans"
+        {/* Brand + Gemini-style Collapse/Expand Toggle */}
+        <div
+          className={`h-14 px-3.5 flex items-center border-b border-border-subtle ${
+            collapsed ? "justify-center" : "justify-between"
+          }`}
+        >
+          {collapsed ? (
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              onMouseEnter={() => setLogoHovered(true)}
+              onMouseLeave={() => setLogoHovered(false)}
+              onFocus={() => setLogoFocused(true)}
+              onBlur={() => setLogoFocused(false)}
+              aria-label="Open sidebar"
+              aria-expanded={false}
+              title="Open sidebar"
+              className="group hf-btn-lively min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
+            >
+              <div className="w-8 h-8 rounded-xl bg-accent text-accent-ink flex items-center justify-center shrink-0 shadow-xs">
+                <FontAwesomeIcon
+                  icon={logoHovered || logoFocused ? faBars : faLayerGroup}
+                  className="w-4 h-4"
+                  aria-hidden="true"
+                />
+              </div>
+            </button>
+          ) : (
+            <>
+              <Link
+                to="/dashboard"
+                className="flex items-center gap-2.5 min-w-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
-                Ctrl+K
-              </kbd>
-            )}
-          </button>
+                <div className="w-8 h-8 rounded-xl bg-accent text-accent-ink flex items-center justify-center shrink-0 shadow-xs">
+                  <FontAwesomeIcon icon={faLayerGroup} className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <span className="text-base font-semibold tracking-tight text-ink truncate">
+                  HabitFlow
+                </span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                aria-label="Collapse sidebar"
+                aria-expanded={true}
+                title="Collapse sidebar (Ctrl+B)"
+                className="hf-btn-lively min-w-[36px] min-h-[36px] p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-nested cursor-pointer flex items-center justify-center"
+              >
+                <FontAwesomeIcon
+                  icon={faTableColumns}
+                  className="w-4 h-4"
+                  aria-hidden="true"
+                />
+              </button>
+            </>
+          )}
         </div>
 
         {/* Navigation Links */}
-        <nav aria-label="Primary" className="flex-1 px-3 py-1 space-y-4 overflow-y-auto">
-          <div>
-            {!collapsed && (
-              <div className="px-2.5 mb-1.5 text-[11px] font-medium uppercase tracking-wider text-ink-muted">
-                Workspace
-              </div>
-            )}
-            <div className="space-y-1">
-              {WORKSPACE_LINKS.map((item) => {
-                const isActive = item.match(location.pathname);
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    title={collapsed ? item.label : undefined}
-                    className={`hf-btn-lively w-full min-h-[44px] px-3 rounded-xl text-xs font-medium flex items-center justify-between border transition-colors ${
-                      isActive
-                        ? "bg-accent-soft text-accent-soft-ink border-line"
-                        : "border-transparent text-ink-muted hover:text-ink hover:bg-nested"
-                    }`}
-                  >
-                    <span className={`flex items-center gap-2.5 ${collapsed ? "mx-auto" : ""}`}>
-                      <FontAwesomeIcon
-                        icon={item.icon}
-                        className="w-4 h-4 shrink-0"
-                        aria-hidden="true"
-                      />
-                      {!collapsed && <span>{item.label}</span>}
-                    </span>
-                    {!collapsed && item.to === "/dashboard" && cachedDueCount !== null && (
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-accent text-accent-ink">
-                        {cachedDueCount}
-                      </span>
-                    )}
-                  </NavLink>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            {!collapsed && (
-              <div className="px-2.5 mb-1.5 text-[11px] font-medium uppercase tracking-wider text-ink-muted">
-                Personal
-              </div>
-            )}
-            <div className="space-y-1">
-              {PERSONAL_LINKS.map((item) => {
-                const isActive = item.match(location.pathname);
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    title={collapsed ? item.label : undefined}
-                    className={`hf-btn-lively w-full min-h-[44px] px-3 rounded-xl text-xs font-medium flex items-center gap-2.5 border transition-colors ${
-                      isActive
-                        ? "bg-accent-soft text-accent-soft-ink border-line"
-                        : "border-transparent text-ink-muted hover:text-ink hover:bg-nested"
-                    }`}
-                  >
-                    <FontAwesomeIcon
-                      icon={item.icon}
-                      className={`w-4 h-4 shrink-0 ${collapsed ? "mx-auto" : ""}`}
-                      aria-hidden="true"
-                    />
-                    {!collapsed && <span>{item.label}</span>}
-                  </NavLink>
-                );
-              })}
-            </div>
-          </div>
+        <nav aria-label="Primary" className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
+          {WORKSPACE_LINKS.map((item) => {
+            const isActive = item.match(location.pathname);
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                title={collapsed ? item.label : undefined}
+                className={`hf-btn-lively w-full min-h-[44px] px-3 rounded-xl text-sm font-medium flex items-center justify-between border transition-colors ${
+                  isActive
+                    ? "bg-accent-soft text-accent-soft-ink border-line"
+                    : "border-transparent text-ink-muted hover:text-ink hover:bg-nested"
+                }`}
+              >
+                <span className={`flex items-center gap-3 ${collapsed ? "mx-auto" : ""}`}>
+                  <FontAwesomeIcon
+                    icon={item.icon}
+                    className="w-5 h-5 shrink-0"
+                    aria-hidden="true"
+                  />
+                  {!collapsed && <span>{item.label}</span>}
+                </span>
+                {!collapsed && item.to === "/dashboard" && cachedDueCount !== null && (
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-accent text-accent-ink">
+                    {cachedDueCount}
+                  </span>
+                )}
+              </NavLink>
+            );
+          })}
         </nav>
 
-        {/* Sidebar Footer: Sync, Notifications, User Profile, Logout */}
+        {/* Sidebar Footer: Sync, Notifications, User Profile + Settings, Logout */}
         <div className="p-3 space-y-2.5 border-t border-border-subtle">
           <div
             className={`flex items-center gap-2 ${
@@ -354,34 +275,51 @@ export default function AppShell({ children, onNewHabit, dueCount: dueCountProp 
             <NotificationsPopover align="start" />
           </div>
 
-          <Link
-            to="/profile"
-            className={`flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-nested transition-colors ${
-              collapsed ? "justify-center" : ""
+          <div
+            className={`flex items-center gap-1.5 ${
+              collapsed ? "flex-col" : "justify-between"
             }`}
           >
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt={user?.username || "Profile"}
-                className="w-8 h-8 rounded-full object-cover shrink-0 border border-line"
-              />
-            ) : (
-              <div className="w-8 h-8 rounded-full font-semibold text-xs flex items-center justify-center shrink-0 bg-accent text-accent-ink">
-                {initials}
-              </div>
-            )}
-            {!collapsed && (
-              <div className="min-w-0 flex-1">
-                <div className="text-xs font-medium text-ink truncate">
-                  {user?.username || "Account"}
+            <Link
+              to="/profile"
+              aria-label={collapsed ? "Profile" : undefined}
+              title="Profile"
+              className={`flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-nested transition-colors ${
+                collapsed ? "justify-center" : "flex-1 min-w-0"
+              }`}
+            >
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={user?.username || "Profile"}
+                  className="w-8 h-8 rounded-full object-cover shrink-0 border border-line"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-full font-semibold text-xs flex items-center justify-center shrink-0 bg-accent text-accent-ink">
+                  {initials}
                 </div>
-                <div className="text-[11px] text-ink-muted truncate">
-                  {user?.timezone || "UTC"}
+              )}
+              {!collapsed && (
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-medium text-ink truncate">
+                    {user?.username || "Account"}
+                  </div>
+                  <div className="text-[11px] text-ink-muted truncate">
+                    {user?.timezone || "UTC"}
+                  </div>
                 </div>
-              </div>
-            )}
-          </Link>
+              )}
+            </Link>
+
+            <Link
+              to="/settings"
+              aria-label="Settings"
+              title="Settings"
+              className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-ink-muted hover:text-ink hover:bg-nested transition-colors shrink-0"
+            >
+              <FontAwesomeIcon icon={faGear} className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </div>
 
           <button
             type="button"
@@ -416,36 +354,10 @@ export default function AppShell({ children, onNewHabit, dueCount: dueCountProp 
             </span>
           </Link>
 
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={handleOpenCommandPalette}
-              aria-label="Open command palette"
-              title="Command Palette (Ctrl+K)"
-              className="w-9 min-h-[44px] rounded-xl hf-nested-card flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer"
-            >
-              <FontAwesomeIcon icon={faMagnifyingGlass} className="w-4 h-4" aria-hidden="true" />
-            </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <SyncStatusChip />
 
             <NotificationsPopover triggerClassName="w-9 !min-w-[36px]" align="end" />
-
-            <button
-              type="button"
-              onClick={handleNewHabitClick}
-              aria-label="New Habit"
-              className="hf-btn-lively min-h-[44px] px-2.5 rounded-xl text-xs font-semibold bg-accent hover:bg-accent-hover text-accent-ink cursor-pointer whitespace-nowrap"
-            >
-              + New
-            </button>
-
-            <Link
-              to="/settings"
-              aria-label="Settings"
-              title="Settings"
-              className="w-9 min-h-[44px] rounded-xl hf-nested-card flex items-center justify-center text-ink-muted hover:text-ink"
-            >
-              <FontAwesomeIcon icon={faGear} className="w-4 h-4" aria-hidden="true" />
-            </Link>
 
             <Link
               to="/profile"
@@ -466,19 +378,6 @@ export default function AppShell({ children, onNewHabit, dueCount: dueCountProp 
           </div>
         </header>
 
-        {/* Mobile Sync & Quick Logout Strip (< lg) */}
-        <div className="lg:hidden flex items-center justify-between gap-2 px-3 pt-2">
-          <SyncStatusChip />
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="min-h-[32px] px-2.5 rounded-lg text-xs font-medium text-ink-muted hover:text-danger inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <FontAwesomeIcon icon={faRightFromBracket} className="w-3 h-3" aria-hidden="true" />
-            <span>Logout</span>
-          </button>
-        </div>
-
         <main className="flex-1 min-w-0 p-3 sm:p-5 pb-24 lg:pb-8">
           <div className="max-w-7xl mx-auto w-full">{children}</div>
         </main>
@@ -487,9 +386,9 @@ export default function AppShell({ children, onNewHabit, dueCount: dueCountProp 
       {/* Mobile Fixed Bottom Nav (< lg) */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] inset-x-2 z-20 rounded-2xl hf-glass-strong grid grid-cols-4 px-1 py-1"
+        className="lg:hidden fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] inset-x-2 z-20 rounded-2xl hf-glass-strong grid grid-cols-5 px-1 py-1"
       >
-        {WORKSPACE_LINKS.map((item) => {
+        {MOBILE_NAV_LINKS.map((item) => {
           const isActive = item.match(location.pathname);
           return (
             <NavLink

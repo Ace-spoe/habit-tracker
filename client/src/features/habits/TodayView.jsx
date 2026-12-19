@@ -1,5 +1,6 @@
-import { useContext, useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { motion, MotionConfigContext, useReducedMotion } from "framer-motion";
+import { useContext } from "react";
 import CategoryIcon from "./CategoryIcon";
 import { getColorLabel } from "./categoryConstants";
 import { SkeletonCard } from "../../components/ui/Skeleton";
@@ -16,9 +17,16 @@ import {
   groupHabitsForToday,
 } from "./scheduleUtils";
 
-const PlusIcon = () => (
-  <svg className="w-4 h-4" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+const ChevronDownIcon = ({ rotated = false }) => (
+  <svg
+    className={`w-4 h-4 transition-transform duration-200 ${rotated ? "rotate-180" : ""}`}
+    aria-hidden="true"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    strokeWidth={2}
+  >
+    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
   </svg>
 );
 
@@ -451,8 +459,6 @@ export default function TodayView({
   habits,
   loading = false,
   todayDateKey,
-  onQuickAdd,
-  isQuickAdding = false,
   onSelectHabit,
   onInspectHabit,
   selectedHabitId = null,
@@ -465,12 +471,10 @@ export default function TodayView({
   onSkipHabit,
   onOpenNote,
 }) {
-  const [quickName, setQuickName] = useState("");
-  const [quickError, setQuickError] = useState("");
   const [announcement, setAnnouncement] = useState("");
   const [lastAnimatedHabitId, setLastAnimatedHabitId] = useState(null);
-  const quickInputId = useId();
-  const quickErrorId = useId();
+  const [completedOpen, setCompletedOpen] = useState(true);
+  const [showNotScheduled, setShowNotScheduled] = useState(false);
 
   const rollingDays = useMemo(
     () => buildRollingSevenDays(todayDateKey),
@@ -497,22 +501,6 @@ export default function TodayView({
 
   const { dueToday, done, notToday } = groupHabitsForToday(habits, todayDateKey);
 
-  async function handleQuickAddSubmit(e) {
-    e.preventDefault();
-    const trimmed = quickName.trim();
-    if (trimmed.length < 2) {
-      setQuickError("Enter at least 2 characters to quick add a habit");
-      return;
-    }
-    setQuickError("");
-    try {
-      await onQuickAdd(trimmed);
-      setQuickName("");
-    } catch (error) {
-      setQuickError(error?.message || "Failed to add habit");
-    }
-  }
-
   if (loading) {
     return (
       <div
@@ -527,81 +515,44 @@ export default function TodayView({
     );
   }
 
-  const sections = [
-    {
-      key: "dueToday",
-      title: "Due today",
-      headingId: "today-due-heading",
-      items: dueToday,
-      emptyText: "Nothing left due today.",
-    },
-    {
-      key: "done",
-      title: "Done",
-      headingId: "today-done-heading",
-      items: done,
-      emptyText: "No habits completed or skipped yet today.",
-    },
-    {
-      key: "notToday",
-      title: "Not today",
-      headingId: "today-not-today-heading",
-      items: notToday,
-      emptyText: "All habits are scheduled for today.",
-    },
-  ];
-
   const listLayoutClass =
     viewMode === "card"
       ? "grid grid-cols-1 md:grid-cols-2 gap-3.5"
       : "space-y-3";
+
+  function renderHabitList(items, sectionKey) {
+    return (
+      <div className={listLayoutClass}>
+        {items.map((item) => (
+          <HabitCard
+            key={item._id}
+            item={item}
+            sectionKey={sectionKey}
+            viewMode={viewMode}
+            isSelected={selectedHabitId === item._id}
+            rollingDays={rollingDays}
+            todayDateKey={todayDateKey}
+            completionsByHabitDate={completionsByHabitDate}
+            animateToday={lastAnimatedHabitId === item._id}
+            onInspect={onInspectHabit}
+            onSelect={onSelectHabit}
+            onEdit={onEditHabit}
+            onArchive={onArchiveHabit}
+            onDelete={onDeleteHabit}
+            onToggleComplete={handleToggleComplete}
+            onSkip={handleSkip}
+            onOpenNote={onOpenNote}
+          />
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {announcement}
       </div>
-
-      {/* Quick Add */}
-      <form
-        onSubmit={handleQuickAddSubmit}
-        noValidate
-        className="hf-nested-card rounded-2xl p-3.5 sm:p-4"
-      >
-        <div className="flex flex-col sm:flex-row gap-2.5">
-          <div className="flex-1">
-            <label htmlFor={quickInputId} className="sr-only">
-              Quick add habit
-            </label>
-            <input
-              id={quickInputId}
-              type="text"
-              placeholder="Quick add a daily habit..."
-              value={quickName}
-              aria-invalid={Boolean(quickError)}
-              aria-describedby={quickError ? quickErrorId : undefined}
-              onChange={(e) => {
-                setQuickName(e.target.value);
-                if (quickError) setQuickError("");
-              }}
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={isQuickAdding}
-            className="hf-btn-lively min-h-[44px] px-5 py-2.5 bg-accent hover:bg-accent-hover disabled:opacity-60 text-accent-ink font-bold text-xs rounded-xl transition-colors inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
-          >
-            <PlusIcon />
-            <span>{isQuickAdding ? "Adding..." : "Quick Add"}</span>
-          </button>
-        </div>
-        {quickError && (
-          <p id={quickErrorId} role="alert" className="mt-2 text-xs font-medium text-danger">
-            {quickError}
-          </p>
-        )}
-      </form>
 
       {/* 7-day rolling column header in List mode */}
       {viewMode === "list" && rollingDays.length > 0 && (
@@ -623,56 +574,109 @@ export default function TodayView({
         </div>
       )}
 
-      {/* Grouped Sections */}
-      {sections.map((section) => (
-        <section
-          key={section.key}
-          aria-labelledby={section.headingId}
-          className="space-y-3"
+      {/* Due Today (Expanded at top) */}
+      <section aria-labelledby="today-due-heading" className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2
+            id="today-due-heading"
+            className="text-xs font-extrabold uppercase tracking-wider text-ink-muted"
+          >
+            Due Today
+          </h2>
+          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold hf-nested-card text-ink-muted">
+            {dueToday.length}
+          </span>
+        </div>
+
+        {dueToday.length === 0 ? (
+          <p className="text-xs text-ink-subtle hf-nested-card rounded-xl px-4 py-3">
+            Nothing left due today.
+          </p>
+        ) : (
+          renderHabitList(dueToday, "dueToday")
+        )}
+      </section>
+
+      {/* Completed Today (Collapsible Accordion) */}
+      <section aria-labelledby="today-completed-heading" className="space-y-3">
+        <button
+          type="button"
+          aria-expanded={completedOpen}
+          aria-controls="today-completed-panel"
+          onClick={() => setCompletedOpen((prev) => !prev)}
+          className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl hf-nested-card hover:border-accent-line transition-colors cursor-pointer"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
             <h2
-              id={section.headingId}
+              id="today-completed-heading"
               className="text-xs font-extrabold uppercase tracking-wider text-ink-muted"
             >
-              {section.title}
+              Completed Today
             </h2>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold hf-nested-card text-ink-muted">
-              {section.items.length}
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-surface border border-line text-ink-muted">
+              {done.length}
             </span>
           </div>
+          <ChevronDownIcon rotated={completedOpen} />
+        </button>
 
-          {section.items.length === 0 ? (
-            <p className="text-xs text-ink-subtle hf-nested-card rounded-xl px-4 py-3">
-              {section.emptyText}
-            </p>
-          ) : (
-            <div className={listLayoutClass}>
-              {section.items.map((item) => (
-                <HabitCard
-                  key={item._id}
-                  item={item}
-                  sectionKey={section.key}
-                  viewMode={viewMode}
-                  isSelected={selectedHabitId === item._id}
-                  rollingDays={rollingDays}
-                  todayDateKey={todayDateKey}
-                  completionsByHabitDate={completionsByHabitDate}
-                  animateToday={lastAnimatedHabitId === item._id}
-                  onInspect={onInspectHabit}
-                  onSelect={onSelectHabit}
-                  onEdit={onEditHabit}
-                  onArchive={onArchiveHabit}
-                  onDelete={onDeleteHabit}
-                  onToggleComplete={handleToggleComplete}
-                  onSkip={handleSkip}
-                  onOpenNote={onOpenNote}
-                />
-              ))}
-            </div>
+        {completedOpen && (
+          <div id="today-completed-panel">
+            {done.length === 0 ? (
+              <p className="text-xs text-ink-subtle hf-nested-card rounded-xl px-4 py-3">
+                No habits completed or skipped yet today.
+              </p>
+            ) : (
+              renderHabitList(done, "done")
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Not Scheduled Today (Hidden behind toggle by default) */}
+      {notToday.length > 0 && (
+        <div className="space-y-3 pt-1">
+          <button
+            type="button"
+            aria-expanded={showNotScheduled}
+            aria-controls="today-not-scheduled-panel"
+            onClick={() => setShowNotScheduled((prev) => !prev)}
+            className="w-full min-h-[44px] px-4 py-2.5 rounded-xl hf-nested-card hover:border-accent-line text-xs font-semibold text-ink-muted hover:text-ink flex items-center justify-between gap-2 transition-colors cursor-pointer"
+          >
+            <span>
+              {showNotScheduled
+                ? `Hide ${notToday.length} ${
+                    notToday.length === 1 ? "habit" : "habits"
+                  } not scheduled today`
+                : `Show ${notToday.length} ${
+                    notToday.length === 1 ? "habit" : "habits"
+                  } not scheduled today`}
+            </span>
+            <ChevronDownIcon rotated={showNotScheduled} />
+          </button>
+
+          {showNotScheduled && (
+            <section
+              id="today-not-scheduled-panel"
+              aria-labelledby="today-not-today-heading"
+              className="space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <h2
+                  id="today-not-today-heading"
+                  className="text-xs font-extrabold uppercase tracking-wider text-ink-muted"
+                >
+                  Not Scheduled Today
+                </h2>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold hf-nested-card text-ink-muted">
+                  {notToday.length}
+                </span>
+              </div>
+              {renderHabitList(notToday, "notToday")}
+            </section>
           )}
-        </section>
-      ))}
+        </div>
+      )}
     </div>
   );
 }

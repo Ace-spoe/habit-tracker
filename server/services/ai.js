@@ -364,7 +364,7 @@ function createAiService({ client: injectedClient = null, logger = defaultLogger
     }
   }
 
-  async function runCommand({ userId, prompt, timeZone = 'UTC', now = new Date(), reqLogger = null }) {
+  async function runCommand({ userId, prompt, history = [], timeZone = 'UTC', now = new Date(), reqLogger = null }) {
     const gate = await checkGate({ userId, timeZone, now })
     if (!gate.allowed) {
       return {
@@ -386,16 +386,31 @@ function createAiService({ client: injectedClient = null, logger = defaultLogger
       category: h.category || undefined
     }))
 
+    const currentPayload = JSON.stringify({
+      todayDateKey: todayKey,
+      timeZone,
+      untrustedUserHabits: safeHabitsContext,
+      untrustedUserPrompt: prompt
+    })
+
+    const contents = Array.isArray(history) && history.length > 0
+      ? [
+          ...history.map((msg) => ({
+            role: msg.role,
+            parts: [{ text: msg.text }]
+          })),
+          {
+            role: 'user',
+            parts: [{ text: currentPayload }]
+          }
+        ]
+      : currentPayload
+
     try {
       const client = resolveClient(gate.config)
       const response = await client.models.generateContent({
         model: gate.config.model,
-        contents: JSON.stringify({
-          todayDateKey: todayKey,
-          timeZone,
-          untrustedUserHabits: safeHabitsContext,
-          untrustedUserPrompt: prompt
-        }),
+        contents,
         config: {
           systemInstruction: BASE_SYSTEM_INSTRUCTION,
           tools: [{ functionDeclarations: FUNCTION_DECLARATIONS }],

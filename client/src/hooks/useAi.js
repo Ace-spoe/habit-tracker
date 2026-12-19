@@ -24,7 +24,8 @@ export function useWeeklyNarrative() {
 
 export function useAiCommand() {
   return useMutation({
-    mutationFn: ({ prompt }) => apiClient.post("/api/v1/ai/command", { prompt }),
+    mutationFn: ({ prompt, history }) =>
+      apiClient.post("/api/v1/ai/command", { prompt, history }),
   });
 }
 

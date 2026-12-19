@@ -141,15 +141,27 @@ describe("MyHabits page and HabitStreakOverlay", () => {
     expect(screen.getByText("Weekend Guitar")).toBeInTheDocument();
     expect(screen.getByText("Not today")).toBeInTheDocument();
 
-    // Open HabitStreakOverlay by clicking View Streak
-    await user.click(screen.getByRole("button", { name: /view streak for morning walk/i }));
+    // Sort controls removed; clean 3-control bar present
+    expect(screen.queryByLabelText(/sort by/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/sort order/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/search habits/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/filter by category/i)).toBeInTheDocument();
+    const statusFilter = screen.getByRole("group", { name: /habit status filter/i });
+    expect(within(statusFilter).getByRole("button", { name: /^active$/i })).toBeInTheDocument();
+    expect(within(statusFilter).getByRole("button", { name: /^archived$/i })).toBeInTheDocument();
+
+    // Open HabitStreakOverlay by clicking the habit card
+    const morningWalkCard = screen.getByText("Morning Walk").closest("article");
+    await user.click(morningWalkCard);
     const overlay = await screen.findByRole("dialog", { name: /morning walk/i });
-    expect(within(overlay).getByRole("region", { name: /12-week heatmap/i })).toBeInTheDocument();
-    expect(within(overlay).getByText(/current streak/i)).toBeInTheDocument();
-    expect(within(overlay).getByText(/best streak/i)).toBeInTheDocument();
-    expect(within(overlay).getByText(/monthly rate/i)).toBeInTheDocument();
+    expect(within(overlay).getByRole("region", { name: /streak board \(12 weeks\)/i })).toBeInTheDocument();
+    expect(within(overlay).getByText(/^current$/i)).toBeInTheDocument();
+    expect(within(overlay).getByText(/^best$/i)).toBeInTheDocument();
+    expect(within(overlay).getByText(/^rate$/i)).toBeInTheDocument();
     expect(within(overlay).getByText("10 min outside")).toBeInTheDocument();
-    expect(await within(overlay).findByText("Felt focused today")).toBeInTheDocument();
+    expect(
+      await within(overlay).findByRole("button", { name: /: completed$/i })
+    ).toBeInTheDocument();
 
     // Dismiss overlay via Close button
     await user.click(within(overlay).getByRole("button", { name: /^close$/i }));

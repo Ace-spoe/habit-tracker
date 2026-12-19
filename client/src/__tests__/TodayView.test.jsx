@@ -39,7 +39,7 @@ function getTodayIsoWeekday() {
 }
 
 describe("T-08 Schedules and Today view", () => {
-  test("groups habits into Due today, Done, and Not today, and supports quick add", async () => {
+  test("groups habits into Due Today, Completed Today, and Not Scheduled Today behind toggle", async () => {
     const todayWeekday = getTodayIsoWeekday();
     const offWeekday = todayWeekday === 7 ? 1 : todayWeekday + 1;
 
@@ -90,7 +90,6 @@ describe("T-08 Schedules and Today view", () => {
       },
     ];
 
-    let createdPayload = null;
     server.use(
       http.get("*/api/v1/auth/me", () =>
         HttpResponse.json({ success: true, userData: mockUser })
@@ -100,52 +99,30 @@ describe("T-08 Schedules and Today view", () => {
           data: habits,
           pagination: { currentPage: 1, totalPages: 1, totalItems: habits.length, limit: 10 },
         })
-      ),
-      http.post("*/api/v1/habits", async ({ request }) => {
-        createdPayload = await request.json();
-        const newHabit = {
-          _id: "h-quick",
-          name: createdPayload.name,
-          schedule: createdPayload.schedule,
-          currentStreak: 0,
-          bestStreak: 0,
-          doneToday: false,
-          skippedToday: false,
-          dueToday: true,
-          periodProgress: null,
-        };
-        habits.push(newHabit);
-        return HttpResponse.json({ message: "Created", data: newHabit }, { status: 201 });
-      })
+      )
     );
 
     const user = userEvent.setup();
     renderDashboard();
 
     const dueSection = await screen.findByRole("region", { name: /due today/i });
-    const doneSection = screen.getByRole("region", { name: /^done/i });
-    const notTodaySection = screen.getByRole("region", { name: /not today/i });
+    const doneSection = screen.getByRole("region", { name: /completed today/i });
 
     expect(within(dueSection).getByText("Drink Water")).toBeInTheDocument();
     expect(within(doneSection).getByText("Read 20 Pages")).toBeInTheDocument();
+
+    // Not scheduled today is hidden by default behind toggle
+    expect(screen.queryByText("Guitar Practice")).not.toBeInTheDocument();
+    expect(screen.queryByText("Gym Sessions")).not.toBeInTheDocument();
+
+    const showNotScheduledBtn = screen.getByRole("button", {
+      name: /show 2 habits not scheduled today/i,
+    });
+    await user.click(showNotScheduledBtn);
+
+    const notTodaySection = screen.getByRole("region", { name: /not scheduled today/i });
     expect(within(notTodaySection).getByText("Guitar Practice")).toBeInTheDocument();
     expect(within(notTodaySection).getByText("Gym Sessions")).toBeInTheDocument();
-
-    // Quick add
-    const quickInput = screen.getByLabelText(/quick add habit/i);
-    await user.type(quickInput, "Stretch");
-    await user.click(screen.getByRole("button", { name: /quick add/i }));
-
-    await waitFor(() => {
-      expect(createdPayload).toEqual({
-        name: "Stretch",
-        schedule: { type: "daily" },
-      });
-    });
-
-    await waitFor(() => {
-      expect(within(screen.getByRole("region", { name: /due today/i })).getByText("Stretch")).toBeInTheDocument();
-    });
   });
 
   test("skip action is rendered and works for daily and weekdays only, not timesPerWeek or timesPerMonth", async () => {
@@ -246,7 +223,7 @@ describe("T-08 Schedules and Today view", () => {
     });
 
     await waitFor(() => {
-      const doneSection = screen.getByRole("region", { name: /^done/i });
+      const doneSection = screen.getByRole("region", { name: /completed today/i });
       expect(within(doneSection).getByText("Daily Meditate")).toBeInTheDocument();
       expect(within(doneSection).getByText(/skipped today/i)).toBeInTheDocument();
     });

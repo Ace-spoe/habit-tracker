@@ -11,7 +11,6 @@ import {
   faRotateLeft,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
-import PageHero from "../components/PageHero";
 import EmptyState from "../components/ui/EmptyState";
 import { SkeletonCard } from "../components/ui/Skeleton";
 import CategoryIcon from "../features/habits/CategoryIcon";
@@ -323,6 +322,25 @@ export default function Calendar() {
   const isSelectedToday = isWithinBackdateWindow(activeSelected, todayDateKey, 0);
   const isSelectedPast = activeSelected < todayDateKey;
 
+  const isViewingCurrentPeriod = useMemo(() => {
+    const todayParts = parseDateKeyParts(todayDateKey);
+    if (mode === "month") {
+      return (
+        Boolean(todayParts) &&
+        anchorParts.year === todayParts.year &&
+        anchorParts.month === todayParts.month &&
+        activeSelected === todayDateKey
+      );
+    }
+    if (mode === "week") {
+      return weekDays.includes(todayDateKey) && activeSelected === todayDateKey;
+    }
+    if (mode === "day") {
+      return activeSelected === todayDateKey;
+    }
+    return activeAnchor === todayDateKey && activeSelected === todayDateKey;
+  }, [mode, todayDateKey, anchorParts.year, anchorParts.month, activeSelected, weekDays, activeAnchor]);
+
   function handleNavigate(direction) {
     if (mode === "month") {
       const next = shiftMonthDateKey(activeAnchor, direction);
@@ -515,69 +533,88 @@ export default function Calendar() {
       <div className="max-w-7xl mx-auto space-y-4">
         {/* Hero & Controls */}
         <section className="rounded-3xl p-4 sm:p-6 hf-glass-card space-y-4">
-          <PageHero
-            eyebrow="Schedule & History"
-            title={periodTitle}
-            subtitle="Inspect scheduled habits across Month, Week, Day, and Agenda"
-            rightSlot={
-              <div
-                role="group"
-                aria-label="Calendar view mode"
-                className="inline-flex flex-wrap rounded-xl p-1 hf-nested-card text-xs font-medium gap-1"
-              >
-                {MODES.map((m) => {
-                  const active = mode === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        setMode(m.id);
-                        if (m.id === "day") {
-                          setAnchorDateKey(activeSelected);
-                        }
-                      }}
-                      className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                        active
-                          ? "bg-accent text-accent-ink shadow-sm"
-                          : "text-ink-muted hover:text-ink"
-                      }`}
-                    >
-                      {m.label}
-                    </button>
-                  );
-                })}
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-1">
+            <div className="min-w-0">
+              <div className="text-xs font-medium uppercase tracking-wider text-accent-text mb-1">
+                Schedule &amp; History
               </div>
-            }
-          />
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink">
+                  {periodTitle}
+                </h1>
+                <div
+                  role="group"
+                  aria-label="Period navigation"
+                  className="inline-flex items-center rounded-xl hf-nested-card border border-line overflow-hidden shrink-0"
+                >
+                  <button
+                    type="button"
+                    aria-label="Previous"
+                    onClick={() => handleNavigate(-1)}
+                    className="hf-btn-lively min-w-[44px] min-h-[44px] px-3 text-ink-muted hover:text-ink hover:bg-surface-muted/60 inline-flex items-center justify-center cursor-pointer transition-colors"
+                  >
+                    <FontAwesomeIcon icon={faChevronLeft} aria-hidden="true" className="w-3.5 h-3.5" />
+                  </button>
+                  <span aria-hidden="true" className="w-px h-5 bg-border-subtle" />
+                  <button
+                    type="button"
+                    aria-label="Next"
+                    onClick={() => handleNavigate(1)}
+                    className="hf-btn-lively min-w-[44px] min-h-[44px] px-3 text-ink-muted hover:text-ink hover:bg-surface-muted/60 inline-flex items-center justify-center cursor-pointer transition-colors"
+                  >
+                    <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+              <p className="text-xs sm:text-sm text-ink-muted mt-1">
+                Inspect scheduled habits across Month, Week, Day, and Agenda
+              </p>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Calendar view mode"
+              className="inline-flex flex-wrap rounded-xl p-1 hf-nested-card text-xs font-medium gap-1 shrink-0 max-w-full"
+            >
+              {MODES.map((m) => {
+                const active = mode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setMode(m.id);
+                      if (m.id === "day") {
+                        setAnchorDateKey(activeSelected);
+                      }
+                    }}
+                    className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                      active
+                        ? "bg-accent text-accent-ink shadow-sm"
+                        : "text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border-subtle">
-            <div className="inline-flex items-center gap-1.5">
-              <button
-                type="button"
-                aria-label="Previous"
-                onClick={() => handleNavigate(-1)}
-                className="hf-btn-lively min-w-[44px] min-h-[44px] px-3 rounded-xl hf-nested-card text-ink-muted hover:text-ink inline-flex items-center justify-center cursor-pointer"
-              >
-                <FontAwesomeIcon icon={faChevronLeft} aria-hidden="true" className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={handleJumpToday}
-                className="hf-btn-lively min-h-[44px] px-4 rounded-xl hf-nested-card text-xs font-semibold text-ink hover:text-accent-text cursor-pointer"
-              >
-                Today
-              </button>
-              <button
-                type="button"
-                aria-label="Next"
-                onClick={() => handleNavigate(1)}
-                className="hf-btn-lively min-w-[44px] min-h-[44px] px-3 rounded-xl hf-nested-card text-ink-muted hover:text-ink inline-flex items-center justify-center cursor-pointer"
-              >
-                <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleJumpToday}
+              disabled={isViewingCurrentPeriod}
+              className={`min-h-[44px] px-4 rounded-full text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
+                isViewingCurrentPeriod
+                  ? "hf-nested-card text-ink-subtle opacity-60 cursor-default"
+                  : "hf-btn-lively bg-accent-soft text-accent-soft-ink border border-accent-line hover:bg-accent hover:text-accent-ink cursor-pointer"
+              }`}
+            >
+              Jump to Today
+            </button>
 
             <div className="flex items-center gap-2 min-w-[170px]">
               {completionsLoading && (

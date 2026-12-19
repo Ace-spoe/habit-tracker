@@ -16,7 +16,7 @@ export default function AiCoachFab({ className = "" }) {
       onClick={handleOpenAi}
       aria-label="Open AI Coach"
       title="Open HabitFlow AI Coach"
-      className={`hf-btn-lively fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-30 min-h-[44px] min-w-[44px] px-3.5 lg:px-4 rounded-full flex items-center justify-center gap-2 text-xs font-semibold bg-accent hover:bg-accent-hover text-accent-ink shadow-lg cursor-pointer ${className}`}
+      className={`hf-btn-lively fixed bottom-24 lg:bottom-6 right-4 lg:right-6 z-30 min-h-[44px] min-w-[44px] px-3.5 lg:px-4 rounded-full flex items-center justify-center gap-2 text-xs font-semibold bg-accent hover:bg-accent-hover text-accent-ink shadow-lg cursor-pointer ${className}`}
     >
       <FontAwesomeIcon
         icon={faWandMagicSparkles}
