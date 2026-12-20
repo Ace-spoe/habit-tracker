@@ -17,6 +17,8 @@ import {
   groupHabitsForToday,
 } from "./scheduleUtils";
 
+const DUE_PAGE_SIZE = 5;
+
 const ChevronDownIcon = ({ rotated = false }) => (
   <svg
     className={`w-4 h-4 transition-transform duration-200 ${rotated ? "rotate-180" : ""}`}
@@ -475,6 +477,7 @@ export default function TodayView({
   const [lastAnimatedHabitId, setLastAnimatedHabitId] = useState(null);
   const [completedOpen, setCompletedOpen] = useState(true);
   const [showNotScheduled, setShowNotScheduled] = useState(false);
+  const [duePage, setDuePage] = useState(1);
 
   const rollingDays = useMemo(
     () => buildRollingSevenDays(todayDateKey),
@@ -593,7 +596,43 @@ export default function TodayView({
             Nothing left due today.
           </p>
         ) : (
-          renderHabitList(dueToday, "dueToday")
+          (() => {
+            const totalDuePages = Math.max(1, Math.ceil(dueToday.length / DUE_PAGE_SIZE));
+            const safeDuePage = Math.min(duePage, totalDuePages);
+            const startIdx = (safeDuePage - 1) * DUE_PAGE_SIZE;
+            const paginatedDueToday = dueToday.slice(startIdx, startIdx + DUE_PAGE_SIZE);
+
+            return (
+              <>
+                {renderHabitList(paginatedDueToday, "dueToday")}
+                {totalDuePages > 1 && (
+                  <div className="flex items-center justify-between gap-2 pt-2 text-xs">
+                    <button
+                      type="button"
+                      disabled={safeDuePage <= 1}
+                      onClick={() => setDuePage((prev) => Math.max(1, prev - 1))}
+                      className="min-h-[36px] px-3 rounded-xl hf-nested-card text-ink-muted hover:text-ink disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed inline-flex items-center gap-1"
+                    >
+                      Prev
+                    </button>
+                    <span className="text-ink-muted font-medium">
+                      Page {safeDuePage} of {totalDuePages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={safeDuePage >= totalDuePages}
+                      onClick={() =>
+                        setDuePage((prev) => Math.min(totalDuePages, prev + 1))
+                      }
+                      className="min-h-[36px] px-3 rounded-xl hf-nested-card text-ink-muted hover:text-ink disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed inline-flex items-center gap-1"
+                    >
+                      Next
+                    </button>
+                  </div>
+                )}
+              </>
+            );
+          })()
         )}
       </section>
 

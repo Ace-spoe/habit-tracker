@@ -301,7 +301,7 @@ const Dashboard = () => {
       transition={{ duration: 0.25 }}
       className="w-full font-sans text-ink"
     >
-      <div className="max-w-4xl mx-auto space-y-5 min-w-0">
+      <div className="max-w-5xl mx-auto w-full space-y-5 min-w-0">
         {/* Top Hero & Filter Controls */}
         <div className="hf-glass-card rounded-3xl p-4 sm:p-6 space-y-5">
           <PageHero

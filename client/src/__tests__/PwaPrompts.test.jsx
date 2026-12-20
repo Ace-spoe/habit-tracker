@@ -17,6 +17,7 @@ describe("T-13 PWA Prompts", () => {
   const originalStandalone = navigator.standalone;
 
   beforeEach(() => {
+    window.localStorage.clear();
     mockUseRegisterSW.mockReset();
     mockUseRegisterSW.mockReturnValue({
       needRefresh: [false, vi.fn()],
@@ -90,8 +91,12 @@ describe("T-13 PWA Prompts", () => {
 
       await user.click(installBtn);
       expect(promptMock).toHaveBeenCalledTimes(1);
+      expect(window.localStorage.getItem("habitflow-pwa-installed")).toBe("true");
+      expect(screen.queryByRole("button", { name: /^install$/i })).not.toBeInTheDocument();
 
-      // Re-dispatch to test dismiss
+      // Fresh mount to test dismiss persistence
+      window.localStorage.clear();
+      const { unmount: unmountDismiss } = render(<InstallPrompt />);
       const event2 = new Event("beforeinstallprompt", { cancelable: true });
       event2.prompt = vi.fn();
       event2.userChoice = Promise.resolve({ outcome: "dismissed" });
@@ -102,20 +107,26 @@ describe("T-13 PWA Prompts", () => {
       const dismissBtn = screen.getByRole("button", { name: /^not now$/i });
       await user.click(dismissBtn);
       expect(screen.queryByRole("button", { name: /^install$/i })).not.toBeInTheDocument();
+      expect(window.localStorage.getItem("habitflow-pwa-install-dismissed")).toBe("true");
 
-      // Re-dispatch and fire appinstalled
+      // Stays suppressed on subsequent beforeinstallprompt once dismissed
       const event3 = new Event("beforeinstallprompt", { cancelable: true });
       event3.prompt = vi.fn();
       event3.userChoice = Promise.resolve({ outcome: "accepted" });
       act(() => {
         window.dispatchEvent(event3);
       });
-      expect(screen.getByRole("button", { name: /^install$/i })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^install$/i })).not.toBeInTheDocument();
+      unmountDismiss();
 
+      // Fresh mount also persists suppression when appinstalled fires
+      window.localStorage.clear();
+      const { unmount } = render(<InstallPrompt />);
       act(() => {
         fireEvent(window, new Event("appinstalled"));
       });
-      expect(screen.queryByRole("button", { name: /^install$/i })).not.toBeInTheDocument();
+      expect(window.localStorage.getItem("habitflow-pwa-installed")).toBe("true");
+      unmount();
     });
   });
 

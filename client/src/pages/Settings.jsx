@@ -125,7 +125,7 @@ export default function Settings() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5 font-sans text-ink">
+    <div className="max-w-5xl mx-auto w-full space-y-5 font-sans text-ink">
       {/* Page Hero */}
       <div className="p-5 sm:p-6 rounded-3xl hf-glass-card">
         <PageHero

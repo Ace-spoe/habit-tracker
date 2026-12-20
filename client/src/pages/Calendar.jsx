@@ -44,6 +44,7 @@ const MODES = [
 ];
 
 const WEEKDAY_HEADERS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const INSPECTOR_PAGE_SIZE = 5;
 
 function formatShortDayHeader(dateKey) {
   const parts = parseDateKeyParts(dateKey);
@@ -230,6 +231,7 @@ export default function Calendar() {
   const [categoryFilter, setCategoryFilter] = useState("");
   const [noteState, setNoteState] = useState(null);
   const [noteError, setNoteError] = useState("");
+  const [inspectorPage, setInspectorPage] = useState(1);
 
   const activeAnchor = anchorDateKey || todayDateKey;
   const activeSelected = selectedDateKey || todayDateKey;
@@ -364,10 +366,12 @@ export default function Calendar() {
   function handleJumpToday() {
     setAnchorDateKey(todayDateKey);
     setSelectedDateKey(todayDateKey);
+    setInspectorPage(1);
   }
 
   function handleSelectDay(dateKey) {
     setSelectedDateKey(dateKey);
+    setInspectorPage(1);
     if (mode === "day") {
       setAnchorDateKey(dateKey);
     }
@@ -469,12 +473,12 @@ export default function Calendar() {
         )}
 
         {isSelectedToday && (
-          <div className="flex flex-wrap items-center gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-1.5 pt-1">
             <button
               type="button"
               disabled={checkInMutation.isPending}
               onClick={() => handleTodayCheckIn(habit, completion)}
-              className={`hf-btn-lively min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+              className={`hf-btn-lively min-h-[36px] px-2.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 ${
                 isDone || isSkipped
                   ? "bg-accent-soft text-accent-soft-ink border border-accent-line"
                   : "bg-accent hover:bg-accent-hover text-accent-ink"
@@ -499,7 +503,7 @@ export default function Calendar() {
                 type="button"
                 disabled={checkInMutation.isPending}
                 onClick={() => handleTodaySkip(habit)}
-                className="hf-btn-lively min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold border border-warning-line bg-warning-soft text-warning inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                className="hf-btn-lively min-h-[36px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-warning-line bg-warning-soft text-warning inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
               >
                 <FontAwesomeIcon icon={faForward} aria-hidden="true" className="w-3 h-3" />
                 <span>Skip</span>
@@ -517,7 +521,7 @@ export default function Calendar() {
                   note: completion?.note || "",
                 });
               }}
-              className="hf-btn-lively min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold border border-line bg-surface hover:bg-surface-muted text-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              className="hf-btn-lively min-h-[36px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-line bg-surface hover:bg-surface-muted text-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             >
               <FontAwesomeIcon icon={faNoteSticky} aria-hidden="true" className="w-3 h-3" />
               <span>{completion?.note ? "Edit Note" : "Add Note"}</span>
@@ -529,16 +533,16 @@ export default function Calendar() {
   }
 
   return (
-    <div className="w-full py-4 sm:py-6 px-3 sm:px-6 font-sans text-ink">
-      <div className="max-w-7xl mx-auto space-y-4">
+    <div className="w-full font-sans text-ink">
+      <div className="max-w-5xl mx-auto w-full space-y-4">
         {/* Hero & Controls */}
-        <section className="rounded-3xl p-4 sm:p-6 hf-glass-card space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-1">
+        <section className="rounded-3xl p-4 sm:p-5 hf-glass-card">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0">
               <div className="text-xs font-medium uppercase tracking-wider text-accent-text mb-1">
                 Schedule &amp; History
               </div>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink">
                   {periodTitle}
                 </h1>
@@ -551,7 +555,7 @@ export default function Calendar() {
                     type="button"
                     aria-label="Previous"
                     onClick={() => handleNavigate(-1)}
-                    className="hf-btn-lively min-w-[44px] min-h-[44px] px-3 text-ink-muted hover:text-ink hover:bg-surface-muted/60 inline-flex items-center justify-center cursor-pointer transition-colors"
+                    className="hf-btn-lively min-w-[40px] min-h-[40px] px-2.5 text-ink-muted hover:text-ink hover:bg-surface-muted/60 inline-flex items-center justify-center cursor-pointer transition-colors"
                   >
                     <FontAwesomeIcon icon={faChevronLeft} aria-hidden="true" className="w-3.5 h-3.5" />
                   </button>
@@ -560,81 +564,83 @@ export default function Calendar() {
                     type="button"
                     aria-label="Next"
                     onClick={() => handleNavigate(1)}
-                    className="hf-btn-lively min-w-[44px] min-h-[44px] px-3 text-ink-muted hover:text-ink hover:bg-surface-muted/60 inline-flex items-center justify-center cursor-pointer transition-colors"
+                    className="hf-btn-lively min-w-[40px] min-h-[40px] px-2.5 text-ink-muted hover:text-ink hover:bg-surface-muted/60 inline-flex items-center justify-center cursor-pointer transition-colors"
                   >
                     <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" className="w-3.5 h-3.5" />
                   </button>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleJumpToday}
+                  disabled={isViewingCurrentPeriod}
+                  className={`min-h-[40px] px-3.5 rounded-full text-xs font-semibold transition-colors inline-flex items-center gap-1.5 shrink-0 ${
+                    isViewingCurrentPeriod
+                      ? "hf-nested-card text-ink-subtle opacity-60 cursor-default"
+                      : "hf-btn-lively bg-accent-soft text-accent-soft-ink border border-accent-line hover:bg-accent hover:text-accent-ink cursor-pointer"
+                  }`}
+                >
+                  Jump to Today
+                </button>
               </div>
               <p className="text-xs sm:text-sm text-ink-muted mt-1">
                 Inspect scheduled habits across Month, Week, Day, and Agenda
               </p>
             </div>
 
-            <div
-              role="group"
-              aria-label="Calendar view mode"
-              className="inline-flex flex-wrap rounded-xl p-1 hf-nested-card text-xs font-medium gap-1 shrink-0 max-w-full"
-            >
-              {MODES.map((m) => {
-                const active = mode === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      setMode(m.id);
-                      if (m.id === "day") {
-                        setAnchorDateKey(activeSelected);
-                      }
-                    }}
-                    className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                      active
-                        ? "bg-accent text-accent-ink shadow-sm"
-                        : "text-ink-muted hover:text-ink"
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border-subtle">
-            <button
-              type="button"
-              onClick={handleJumpToday}
-              disabled={isViewingCurrentPeriod}
-              className={`min-h-[44px] px-4 rounded-full text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
-                isViewingCurrentPeriod
-                  ? "hf-nested-card text-ink-subtle opacity-60 cursor-default"
-                  : "hf-btn-lively bg-accent-soft text-accent-soft-ink border border-accent-line hover:bg-accent hover:text-accent-ink cursor-pointer"
-              }`}
-            >
-              Jump to Today
-            </button>
-
-            <div className="flex items-center gap-2 min-w-[170px]">
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               {completionsLoading && (
                 <span className="text-[11px] font-medium text-ink-muted shrink-0">
                   Syncing...
                 </span>
               )}
-              <select
-                aria-label="Filter by category"
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl hf-nested-card text-xs font-medium text-ink focus:outline-none focus:ring-2 focus:ring-focus-ring"
+              <div
+                role="group"
+                aria-label="Calendar view mode"
+                className="inline-flex flex-wrap rounded-xl p-1 hf-nested-card text-xs font-medium gap-1 shrink-0 max-w-full"
               >
-                <option value="">All Categories</option>
-                {HABIT_CATEGORIES.map((cat) => (
-                  <option key={cat.value} value={cat.value}>
-                    {cat.label}
-                  </option>
-                ))}
-              </select>
+                {MODES.map((m) => {
+                  const active = mode === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        setMode(m.id);
+                        if (m.id === "day") {
+                          setAnchorDateKey(activeSelected);
+                        }
+                      }}
+                      className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? "bg-accent text-accent-ink shadow-sm"
+                          : "text-ink-muted hover:text-ink"
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="min-w-[160px]">
+                <select
+                  aria-label="Filter by category"
+                  value={categoryFilter}
+                  onChange={(e) => {
+                    setCategoryFilter(e.target.value);
+                    setInspectorPage(1);
+                  }}
+                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl hf-nested-card text-xs font-medium text-ink focus:outline-none focus:ring-2 focus:ring-focus-ring"
+                >
+                  <option value="">All Categories</option>
+                  {HABIT_CATEGORIES.map((cat) => (
+                    <option key={cat.value} value={cat.value}>
+                      {cat.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
         </section>
@@ -1032,9 +1038,58 @@ export default function Calendar() {
                 </p>
               )}
 
-              <ul className="space-y-2.5">
-                {habits.map((habit) => renderDayInspectorCard(habit))}
-              </ul>
+              {(() => {
+                const totalInspectorPages = Math.max(
+                  1,
+                  Math.ceil(habits.length / INSPECTOR_PAGE_SIZE)
+                );
+                const safeInspectorPage = Math.min(inspectorPage, totalInspectorPages);
+                const startIdx = (safeInspectorPage - 1) * INSPECTOR_PAGE_SIZE;
+                const paginatedHabits = habits.slice(
+                  startIdx,
+                  startIdx + INSPECTOR_PAGE_SIZE
+                );
+
+                return (
+                  <>
+                    <ul className="space-y-2.5">
+                      {paginatedHabits.map((habit) => renderDayInspectorCard(habit))}
+                    </ul>
+
+                    {totalInspectorPages > 1 && (
+                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-border-subtle text-xs">
+                        <button
+                          type="button"
+                          disabled={safeInspectorPage <= 1}
+                          onClick={() =>
+                            setInspectorPage((prev) => Math.max(1, prev - 1))
+                          }
+                          className="min-h-[36px] px-3 rounded-xl hf-nested-card text-ink-muted hover:text-ink disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed inline-flex items-center gap-1"
+                        >
+                          <FontAwesomeIcon icon={faChevronLeft} className="w-3 h-3" aria-hidden="true" />
+                          <span>Prev</span>
+                        </button>
+                        <span className="text-ink-muted font-medium">
+                          Page {safeInspectorPage} of {totalInspectorPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safeInspectorPage >= totalInspectorPages}
+                          onClick={() =>
+                            setInspectorPage((prev) =>
+                              Math.min(totalInspectorPages, prev + 1)
+                            )
+                          }
+                          className="min-h-[36px] px-3 rounded-xl hf-nested-card text-ink-muted hover:text-ink disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed inline-flex items-center gap-1"
+                        >
+                          <span>Next</span>
+                          <FontAwesomeIcon icon={faChevronRight} className="w-3 h-3" aria-hidden="true" />
+                        </button>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </aside>
           </div>
         )}

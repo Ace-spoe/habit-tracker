@@ -114,8 +114,8 @@ describe("Profile page", () => {
       screen.getByRole("button", { name: /upload profile picture/i })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /change profile picture/i })
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: /change profile picture/i })
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /remove picture/i })
     ).toBeInTheDocument();

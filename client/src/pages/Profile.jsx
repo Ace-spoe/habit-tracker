@@ -9,7 +9,6 @@ import {
   faPlus,
   faTrash,
   faTriangleExclamation,
-  faUpload,
 } from "@fortawesome/free-solid-svg-icons";
 import {
   Dialog,
@@ -270,7 +269,7 @@ const Profile = () => {
       initial={false}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.35 }}
-      className="max-w-3xl mx-auto space-y-5 font-sans text-ink"
+      className="max-w-5xl mx-auto w-full space-y-5 font-sans text-ink"
     >
       {/* Glassmorphic Account Header Card */}
       <section className="p-5 sm:p-6 rounded-3xl hf-glass-card">
@@ -326,16 +325,6 @@ const Profile = () => {
           </div>
 
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={loading}
-              className="hf-btn-lively min-h-[44px] px-4 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-xs sm:text-sm rounded-xl shadow-sm inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-            >
-              <FontAwesomeIcon icon={faUpload} className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Change Profile Picture</span>
-            </button>
-
             <button
               type="button"
               onClick={handleDeleteProfilePic}

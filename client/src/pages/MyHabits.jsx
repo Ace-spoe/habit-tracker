@@ -208,7 +208,7 @@ export default function MyHabits() {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.25 }}
-      className="max-w-6xl mx-auto w-full space-y-5 font-sans text-ink"
+      className="max-w-5xl mx-auto w-full space-y-5 font-sans text-ink"
     >
       {/* Hero + Filter Bar */}
       <div className="hf-glass-card rounded-3xl p-5 sm:p-6 space-y-5">

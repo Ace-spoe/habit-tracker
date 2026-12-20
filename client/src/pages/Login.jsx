@@ -12,6 +12,8 @@ const Login = () => {
   });
 
   const [err, setErr] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorVersion, setErrorVersion] = useState(0);
   const emailId = useId();
   const passwordId = useId();
 
@@ -81,6 +83,10 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
+    setErr("");
+    setIsSubmitting(true);
 
     try {
       const response = await apiClient.post("/api/v1/auth/login", formData);
@@ -90,6 +96,7 @@ const Login = () => {
         meData = await apiClient.get("/api/v1/auth/me");
       } catch (meErr) {
         if (meErr?.status === 401) {
+          setErrorVersion((v) => v + 1);
           setErr("Your browser is blocking cookies for this site.");
           return;
         }
@@ -99,11 +106,14 @@ const Login = () => {
       login(meData.userData || response.userData);
       navigate("/dashboard");
     } catch (error) {
+      setErrorVersion((v) => v + 1);
       if (error?.code === "NETWORK_ERROR") {
         setErr("Unable to connect. Please check your internet connection.");
       } else {
-        setErr(error?.message || "Login failed");
+        setErr(error?.message || "Something went wrong. Please try again.");
       }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -137,6 +147,7 @@ const Login = () => {
             {/* Error Display */}
             {err && (
               <motion.div
+                key={errorVersion}
                 initial={shouldReduceMotion ? false : { opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 role="alert"
@@ -200,9 +211,16 @@ const Login = () => {
 
               <button
                 type="submit"
-                className="hf-btn-lively w-full min-h-[44px] py-3.5 px-4 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-sm rounded-xl transition-all shadow-sm mt-2 cursor-pointer"
+                disabled={isSubmitting}
+                className="hf-btn-lively w-full min-h-[44px] py-3.5 px-4 bg-accent hover:bg-accent-hover disabled:opacity-65 disabled:cursor-not-allowed text-accent-ink font-semibold text-sm rounded-xl transition-all shadow-sm mt-2 cursor-pointer inline-flex items-center justify-center gap-2"
               >
-                Sign In
+                {isSubmitting && (
+                  <span
+                    aria-hidden="true"
+                    className="w-4 h-4 rounded-full border-2 border-accent-ink/30 border-t-accent-ink animate-spin"
+                  />
+                )}
+                <span>{isSubmitting ? "Signing in..." : "Sign In"}</span>
               </button>
             </form>
 

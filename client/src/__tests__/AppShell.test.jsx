@@ -85,9 +85,9 @@ describe("AppShell, PageHero, NotificationsPopover, AiCoachFab & CommandPalette"
     expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
 
     const sidebar = screen.getByLabelText("Sidebar navigation");
-    expect(sidebar.className).toContain("sticky");
-    expect(sidebar.className).toContain("top-3");
-    expect(sidebar.className).toContain("h-[calc(100dvh-1.5rem)]");
+    expect(sidebar.className).toContain("lg:fixed");
+    expect(sidebar.className).toContain("lg:top-3");
+    expect(sidebar.className).toContain("lg:bottom-3");
 
     // Decluttered sidebar: no New Habit, Command/Search, or Personal nav group
     expect(within(sidebar).queryByRole("button", { name: /new habit/i })).not.toBeInTheDocument();
@@ -98,10 +98,10 @@ describe("AppShell, PageHero, NotificationsPopover, AiCoachFab & CommandPalette"
     const primaryLinks = within(primaryNav).getAllByRole("link");
     expect(primaryLinks).toHaveLength(4);
     primaryLinks.forEach((link) => {
-      expect(link.className).toContain("text-sm");
+      expect(link.className).toContain("text-base");
       const svg = link.querySelector("svg");
-      expect(svg?.getAttribute("class")).toContain("w-5");
-      expect(svg?.getAttribute("class")).toContain("h-5");
+      expect(svg?.getAttribute("class")).toContain("w-8");
+      expect(svg?.getAttribute("class")).toContain("h-8");
     });
 
     expect(within(primaryNav).getByRole("link", { name: /today/i })).toHaveAttribute(
@@ -178,12 +178,12 @@ describe("AppShell, PageHero, NotificationsPopover, AiCoachFab & CommandPalette"
     await screen.findByText("alice");
     const sidebar = screen.getByLabelText("Sidebar navigation");
     expect(sidebar).toHaveAttribute("data-collapsed", "false");
-    expect(sidebar.className).toContain("w-60");
+    expect(sidebar.className).toContain("w-64");
 
     const collapseBtn = within(sidebar).getByRole("button", { name: /collapse sidebar/i });
     await user.click(collapseBtn);
     expect(sidebar).toHaveAttribute("data-collapsed", "true");
-    expect(sidebar.className).toContain("w-20");
+    expect(sidebar.className).toContain("w-24");
     expect(localStorage.getItem("habitflow-sidebar-collapsed")).toBe("true");
 
     // Collapsed logo button swaps to open-sidebar icon (faBars) on hover/focus and expands on click
