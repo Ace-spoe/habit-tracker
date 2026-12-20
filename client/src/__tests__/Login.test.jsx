@@ -120,4 +120,48 @@ describe("Login page", () => {
       expect(screen.getByText("Invalid Email or password")).toBeInTheDocument();
     });
   });
+
+  test("clears previous error and shows loading state while resubmitting", async () => {
+    let resolveSecond;
+    let callCount = 0;
+
+    server.use(
+      http.post("*/api/v1/auth/login", async () => {
+        callCount += 1;
+        if (callCount === 1) {
+          return new HttpResponse(null, { status: 502 });
+        }
+        await new Promise((resolve) => {
+          resolveSecond = resolve;
+        });
+        return new HttpResponse(null, { status: 502 });
+      })
+    );
+
+    const user = userEvent.setup();
+    renderLogin();
+
+    fireEvent.change(screen.getByPlaceholderText("name@example.com"), {
+      target: { value: "alice@example.com" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("••••••••"), {
+      target: { value: "Password123!" },
+    });
+
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+    expect(
+      await screen.findByText("Unable to reach the server right now. Please try again in a moment.")
+    ).toBeInTheDocument();
+
+    // Resubmit: old error clears immediately and button shows Signing in...
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /signing in/i })).toBeDisabled();
+
+    resolveSecond();
+    expect(
+      await screen.findByText("Unable to reach the server right now. Please try again in a moment.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /sign in/i })).toBeEnabled();
+  });
 });

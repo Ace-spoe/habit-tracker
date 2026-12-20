@@ -9,6 +9,36 @@ export const HABIT_CATEGORIES = [
   { value: "Other", label: "Other" },
 ];
 
+export const HABIT_ICONS = [
+  { id: "heart", label: "Heart" },
+  { id: "bolt", label: "Energy" },
+  { id: "book-open", label: "Reading" },
+  { id: "sun", label: "Morning" },
+  { id: "check-double", label: "Tasks" },
+  { id: "palette", label: "Creative" },
+  { id: "users", label: "Social" },
+  { id: "dumbbell", label: "Strength" },
+  { id: "droplet", label: "Hydration" },
+  { id: "brain", label: "Focus" },
+  { id: "moon", label: "Sleep" },
+  { id: "laptop-code", label: "Coding" },
+  { id: "music", label: "Music" },
+  { id: "leaf", label: "Nature" },
+  { id: "fire", label: "Streak" },
+  { id: "tag", label: "General" },
+];
+
+export const CATEGORY_DEFAULT_ICON = {
+  Health: "heart",
+  Fitness: "bolt",
+  Learning: "book-open",
+  Mindfulness: "sun",
+  Productivity: "check-double",
+  Creative: "palette",
+  Social: "users",
+  Other: "tag",
+};
+
 export const HABIT_COLORS = [
   { value: "#0D9488", label: "Teal" },
   { value: "#4F46E5", label: "Indigo" },

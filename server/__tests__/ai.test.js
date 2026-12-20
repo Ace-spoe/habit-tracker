@@ -439,4 +439,46 @@ describe('AI Layer v1 (/api/v1/ai)', () => {
     expect(fallbackSizing.body.reason).toBe('AI_DISABLED')
     expect(fallbackSizing.body.minVersionSuggestion).toContain('Read a book')
   })
+
+  test('POST /api/v1/ai/command accepts up to 4 history messages (2 prior turns) and rejects >4', async () => {
+    const { agent } = await registerAndLogin('hist', 'hist@example.com')
+
+    const mockGenerateContent = jest.fn().mockResolvedValue({
+      text: 'Try a 10-minute version today.',
+      usageMetadata: { promptTokenCount: 55, candidatesTokenCount: 15, totalTokenCount: 70 }
+    })
+    setClientForTest({ models: { generateContent: mockGenerateContent } })
+
+    const validHistory = [
+      { role: 'user', text: 'How was my week?' },
+      { role: 'model', text: 'You completed 75% of your habits.' },
+      { role: 'user', text: 'I feel tired today.' },
+      { role: 'model', text: 'Consider doing your minimum version.' }
+    ]
+
+    const okRes = await agent.post('/api/v1/ai/command').send({
+      prompt: 'Suggest a smaller version for reading',
+      history: validHistory
+    })
+    expect(okRes.status).toBe(200)
+    expect(okRes.body.type).toBe('answer')
+    expect(okRes.body.summary).toContain('10-minute')
+
+    const callArg = mockGenerateContent.mock.calls[0][0]
+    expect(Array.isArray(callArg.contents)).toBe(true)
+    expect(callArg.contents.length).toBe(5)
+    expect(callArg.contents[0]).toEqual({ role: 'user', parts: [{ text: 'How was my week?' }] })
+    expect(callArg.contents[1]).toEqual({ role: 'model', parts: [{ text: 'You completed 75% of your habits.' }] })
+    expect(callArg.contents[4].role).toBe('user')
+
+    const tooLongRes = await agent.post('/api/v1/ai/command').send({
+      prompt: 'One more question',
+      history: [
+        ...validHistory,
+        { role: 'user', text: 'Extra turn' }
+      ]
+    })
+    expect(tooLongRes.status).toBe(400)
+    expect(tooLongRes.body.error).toBeDefined()
+  })
 })

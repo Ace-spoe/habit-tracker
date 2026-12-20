@@ -32,11 +32,11 @@ const upsertCompletion = async (req, res, next) => {
     }
 
     const timeZone = await getUserTimeZone(userId)
-    if (!isWithinBackdateWindow(dateKey, new Date(), timeZone, 7)) {
+    if (!isWithinBackdateWindow(dateKey, new Date(), timeZone, 0)) {
       return res.status(400).json({
         error: {
           code: 'DATE_OUT_OF_WINDOW',
-          message: 'dateKey must be today or within the previous 7 days'
+          message: 'dateKey must be today'
         }
       })
     }
@@ -46,7 +46,7 @@ const upsertCompletion = async (req, res, next) => {
       : { $set: { userId, habitId: habit._id, dateKey, status }, $unset: { note: '' } }
 
     const completion = await Completion.findOneAndUpdate(
-      { habitId: habit._id, dateKey },
+      { habitId: habit._id, userId, dateKey },
       update,
       {
         returnDocument: 'after',
@@ -76,11 +76,11 @@ const deleteCompletion = async (req, res, next) => {
     }
 
     const timeZone = await getUserTimeZone(userId)
-    if (!isWithinBackdateWindow(dateKey, new Date(), timeZone, 7)) {
+    if (!isWithinBackdateWindow(dateKey, new Date(), timeZone, 0)) {
       return res.status(400).json({
         error: {
           code: 'DATE_OUT_OF_WINDOW',
-          message: 'dateKey must be today or within the previous 7 days'
+          message: 'dateKey must be today'
         }
       })
     }
@@ -126,8 +126,36 @@ const getCompletions = async (req, res, next) => {
   }
 }
 
+const getAllCompletions = async (req, res, next) => {
+  try {
+    const { userId } = req.userInfo
+    const { from, to } = req.query
+
+    const [timeZone, completions] = await Promise.all([
+      getUserTimeZone(userId),
+      Completion.find({
+        userId,
+        dateKey: { $gte: from, $lte: to }
+      })
+        .select('_id habitId dateKey status note')
+        .sort({ dateKey: 1, createdAt: 1 })
+        .lean()
+    ])
+
+    res.status(200).json({
+      from,
+      to,
+      timeZone,
+      data: completions
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
 module.exports = {
   upsertCompletion,
   deleteCompletion,
-  getCompletions
+  getCompletions,
+  getAllCompletions
 }

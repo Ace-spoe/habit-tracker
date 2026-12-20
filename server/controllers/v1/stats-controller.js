@@ -2,13 +2,13 @@ const Habit = require('../../models/Habit')
 const Completion = require('../../models/Completion')
 const { computeOverviewStats } = require('../../domain/overview')
 const { computeWeeklyReview } = require('../../domain/weeklyReview')
-const { toDateKey, addDaysToDateKey } = require('../../domain/dates')
+const { toDateKey } = require('../../domain/dates')
 const { getUserTimeZone } = require('./habit-helpers')
 
 const getOverview = async (req, res, next) => {
   try {
     const { userId } = req.userInfo
-    const { range } = req.query
+    const { range, dateKey } = req.query
     const now = new Date()
 
     const [timeZone, habits] = await Promise.all([
@@ -19,7 +19,7 @@ const getOverview = async (req, res, next) => {
     ])
 
     const todayKey = toDateKey(now, timeZone)
-    const startKey = addDaysToDateKey(todayKey, -(range - 1))
+    const endKey = dateKey || todayKey
     const habitIds = habits.map((h) => h._id)
 
     const completions =
@@ -27,7 +27,7 @@ const getOverview = async (req, res, next) => {
         ? await Completion.find({
             userId,
             habitId: { $in: habitIds },
-            dateKey: { $gte: startKey, $lte: todayKey }
+            dateKey: { $lte: endKey }
           })
             .select('habitId dateKey status')
             .lean()
@@ -36,9 +36,11 @@ const getOverview = async (req, res, next) => {
     const overview = computeOverviewStats({
       habits,
       completions,
+      allCompletions: completions,
       range,
       now,
-      timeZone
+      timeZone,
+      endDateKey: dateKey
     })
 
     res.status(200).json(overview)

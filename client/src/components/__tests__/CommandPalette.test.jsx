@@ -208,6 +208,7 @@ describe("CommandPalette", () => {
       } else {
         delete navigator.onLine;
       }
+      window.dispatchEvent(new Event("online"));
     });
 
     test("opens via habitflow:open-command-palette event in command mode by default and AI mode when requested", async () => {
@@ -371,6 +372,142 @@ describe("CommandPalette", () => {
       await user.click(trigger);
 
       expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    });
+
+    test("caps Ask AI thread at 1 question + 2 follow-ups, preserves earlier proposals, shows limit notice, and resets on Start new conversation", async () => {
+      const user = userEvent.setup();
+      const postBodies = [];
+      let callIndex = 0;
+
+      let aiStatusResolved = false;
+
+      server.use(
+        http.get("*/api/v1/habits", () => HttpResponse.json({ data: sampleHabits })),
+        http.get("*/api/v1/ai/status", () => {
+          aiStatusResolved = true;
+          return HttpResponse.json({ enabled: true });
+        }),
+        http.post("*/api/v1/ai/command", async ({ request }) => {
+          const body = await request.json();
+          postBodies.push(body);
+          callIndex += 1;
+
+          if (callIndex === 1) {
+            return HttpResponse.json({
+              type: "proposal",
+              tool: "completeHabit",
+              summary: "I can log Meditate for today.",
+              args: {
+                habitId: "h1",
+                habitName: "Meditate",
+                dateKey: "2026-12-19",
+              },
+            });
+          }
+
+          if (callIndex === 2) {
+            return HttpResponse.json({
+              type: "answer",
+              summary: "You completed 4 of 5 days this week.",
+            });
+          }
+
+          if (callIndex === 3) {
+            return HttpResponse.json({
+              type: "answer",
+              summary: "Try 2 minutes of breathing before bed.",
+            });
+          }
+
+          return HttpResponse.json({
+            type: "answer",
+            summary: "Fresh thread response.",
+          });
+        })
+      );
+
+      renderPalette();
+      await waitFor(() => {
+        expect(screen.getByText("Dashboard Page")).toBeInTheDocument();
+        expect(aiStatusResolved).toBe(true);
+      });
+
+      act(() => {
+        window.dispatchEvent(
+          new CustomEvent("habitflow:open-command-palette", { detail: { mode: "ai" } })
+        );
+      });
+
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog).toHaveClass("max-w-xl");
+
+      await screen.findByRole("button", { name: "Ask AI" }, { timeout: 3000 });
+      const promptInput = await screen.findByLabelText("Ask AI prompt");
+
+      // Turn 1: initial question (proposal)
+      await user.type(promptInput, "Log Meditate today");
+      await user.click(screen.getByRole("button", { name: "Send" }));
+
+      expect(await screen.findByText('Mark "Meditate" as done')).toBeInTheDocument();
+      expect(postBodies[0]).toEqual({
+        prompt: "Log Meditate today",
+        history: [],
+      });
+
+      // Turn 2: follow-up 1 (answer) - earlier proposal remains visible
+      await user.type(promptInput, "How was my week?");
+      await user.click(screen.getByRole("button", { name: "Send" }));
+
+      expect(await screen.findByText("You completed 4 of 5 days this week.")).toBeInTheDocument();
+      expect(screen.getByText('Mark "Meditate" as done')).toBeInTheDocument();
+      expect(postBodies[1]).toEqual({
+        prompt: "How was my week?",
+        history: [
+          { role: "user", text: "Log Meditate today" },
+          { role: "model", text: "I can log Meditate for today." },
+        ],
+      });
+
+      // Turn 3: follow-up 2 (answer) - reaches 3 user turns cap
+      await user.type(promptInput, "Any tip for tonight?");
+      await user.click(screen.getByRole("button", { name: "Send" }));
+
+      expect(await screen.findByText("Try 2 minutes of breathing before bed.")).toBeInTheDocument();
+      expect(postBodies[2]).toEqual({
+        prompt: "Any tip for tonight?",
+        history: [
+          { role: "user", text: "Log Meditate today" },
+          { role: "model", text: "I can log Meditate for today." },
+          { role: "user", text: "How was my week?" },
+          { role: "model", text: "You completed 4 of 5 days this week." },
+        ],
+      });
+
+      // Limit notice shown and follow-up submission disabled
+      expect(
+        await screen.findByText(
+          "Thread limit reached (1 question + 2 follow-ups) to keep coaching focused and protect your daily AI quota."
+        )
+      ).toBeInTheDocument();
+      expect(promptInput).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+
+      // Reset thread via "Start new conversation"
+      const resetButton = screen.getByRole("button", { name: "Start new conversation" });
+      expect(resetButton).toHaveClass("min-h-[44px]");
+      await user.click(resetButton);
+
+      expect(promptInput).toBeEnabled();
+      expect(screen.queryByText("Try 2 minutes of breathing before bed.")).not.toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: "How was my week?" })).toBeInTheDocument();
+
+      // New thread starts with empty history
+      await user.click(screen.getByRole("button", { name: "How was my week?" }));
+      expect(await screen.findByText("Fresh thread response.")).toBeInTheDocument();
+      expect(postBodies[3]).toEqual({
+        prompt: "How was my week?",
+        history: [],
+      });
     });
   });
 });

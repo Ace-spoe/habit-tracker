@@ -6,6 +6,12 @@ const {
   habitIdParamSchema
 } = require('../habit.schema')
 const { changePasswordSchema } = require('../user.schema')
+const {
+  createHabitV1Schema,
+  updateHabitV1Schema,
+  getAllCompletionsRangeV1Schema,
+  statsOverviewV1Schema
+} = require('../v1.schema')
 
 describe('Zod request schemas', () => {
   describe('auth.schema', () => {
@@ -112,6 +118,93 @@ describe('Zod request schemas', () => {
           oldPassword: 'oldPassword1',
           newPassword: 'short'
         }).success
+      ).toBe(false)
+    })
+  })
+
+  describe('v1.schema & stats.schema', () => {
+    test('createHabitV1Schema and updateHabitV1Schema support optional icon (max 40)', () => {
+      const created = createHabitV1Schema.body.safeParse({
+        name: 'Read',
+        schedule: { type: 'daily' },
+        icon: '  book-open  '
+      })
+      expect(created.success).toBe(true)
+      expect(created.data.icon).toBe('book-open')
+
+      expect(
+        createHabitV1Schema.body.safeParse({
+          name: 'Read',
+          schedule: { type: 'daily' },
+          icon: 'a'.repeat(41)
+        }).success
+      ).toBe(false)
+
+      const cleared = updateHabitV1Schema.body.safeParse({ icon: null })
+      expect(cleared.success).toBe(true)
+      expect(cleared.data.icon).toBeNull()
+    })
+
+    test('getAllCompletionsRangeV1Schema validates from, to, order, and max 93-day window', () => {
+      expect(
+        getAllCompletionsRangeV1Schema.query.safeParse({
+          from: '2026-01-01',
+          to: '2026-04-03'
+        }).success
+      ).toBe(true)
+
+      expect(
+        getAllCompletionsRangeV1Schema.query.safeParse({
+          from: '2026-01-01',
+          to: '2026-04-04'
+        }).success
+      ).toBe(false)
+
+      expect(
+        getAllCompletionsRangeV1Schema.query.safeParse({
+          from: '2026-04-10',
+          to: '2026-04-01'
+        }).success
+      ).toBe(false)
+
+      expect(
+        getAllCompletionsRangeV1Schema.query.safeParse({
+          from: '2026-04-01'
+        }).success
+      ).toBe(false)
+
+      expect(
+        getAllCompletionsRangeV1Schema.query.safeParse({
+          from: '2026-02-30',
+          to: '2026-03-01'
+        }).success
+      ).toBe(false)
+
+      expect(
+        getAllCompletionsRangeV1Schema.query.safeParse({
+          from: 'bad',
+          to: '2026-03-01'
+        }).success
+      ).toBe(false)
+
+      expect(
+        getAllCompletionsRangeV1Schema.query.safeParse({
+          from: '2026-03-01',
+          to: '2026-02-30'
+        }).success
+      ).toBe(false)
+    })
+
+    test('statsOverviewV1Schema accepts range 1|7|30|90 and optional dateKey', () => {
+      const parsed = statsOverviewV1Schema.query.safeParse({
+        range: '1',
+        dateKey: '2026-12-17'
+      })
+      expect(parsed.success).toBe(true)
+      expect(parsed.data).toEqual({ range: 1, dateKey: '2026-12-17' })
+
+      expect(
+        statsOverviewV1Schema.query.safeParse({ range: '1', dateKey: '2026-02-30' }).success
       ).toBe(false)
     })
   })

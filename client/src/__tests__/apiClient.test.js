@@ -70,4 +70,16 @@ describe("apiClient", () => {
       setUnauthorizedHandler(null);
     }
   });
+
+  test("maps empty 502 responses to a friendly user-facing message", async () => {
+    server.use(
+      http.post("*/api/v1/auth/login", () => new HttpResponse(null, { status: 502 }))
+    );
+
+    await expect(apiClient.post("/api/v1/auth/login", {})).rejects.toMatchObject({
+      name: "ApiError",
+      status: 502,
+      message: "Unable to reach the server right now. Please try again in a moment.",
+    });
+  });
 });

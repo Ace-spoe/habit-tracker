@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   Dialog,
   DialogClose,
@@ -180,6 +180,22 @@ export default function NoteDialog({
   serverError = "",
 }) {
   const previousFocusRef = useRef(null);
+  const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (!open && wasOpenRef.current) {
+      const target = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (target && target.isConnected) {
+        setTimeout(() => {
+          if (target.isConnected) {
+            target.focus();
+          }
+        }, 20);
+      }
+    }
+    wasOpenRef.current = open;
+  }, [open]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -187,15 +203,16 @@ export default function NoteDialog({
         showCloseButton={false}
         className="z-[60] p-6 sm:p-7"
         onOpenAutoFocus={() => {
-          if (document.activeElement instanceof HTMLElement) {
+          if (
+            document.activeElement instanceof HTMLElement &&
+            document.activeElement !== document.body
+          ) {
             previousFocusRef.current = document.activeElement;
           }
         }}
         onCloseAutoFocus={(e) => {
           if (previousFocusRef.current && previousFocusRef.current.isConnected) {
             e.preventDefault();
-            previousFocusRef.current.focus();
-            previousFocusRef.current = null;
           }
         }}
       >

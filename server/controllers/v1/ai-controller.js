@@ -31,11 +31,12 @@ const weeklyNarrative = async (req, res, next) => {
 const command = async (req, res, next) => {
   try {
     const { userId } = req.userInfo
-    const { prompt } = req.body
+    const { prompt, history } = req.body
     const timeZone = await getUserTimeZone(userId)
     const result = await aiService.runCommand({
       userId,
       prompt,
+      history,
       timeZone,
       now: new Date(),
       reqLogger: req.log

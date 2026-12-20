@@ -8,7 +8,7 @@ import {
 } from "../../components/ui/Dialog";
 import { WEEKDAYS, getEffectiveSchedule } from "./scheduleUtils";
 import CategoryIcon from "./CategoryIcon";
-import { HABIT_CATEGORIES, HABIT_COLORS } from "./categoryConstants";
+import { HABIT_CATEGORIES, HABIT_COLORS, HABIT_ICONS } from "./categoryConstants";
 
 const SCHEDULE_OPTIONS = [
   { type: "daily", label: "Daily", description: "Every day" },
@@ -26,6 +26,7 @@ function getInitialFormState(habit) {
       minVersion: "",
       category: "",
       color: "",
+      icon: "",
       scheduleType: "daily",
       days: [],
       weekTarget: "3",
@@ -41,6 +42,7 @@ function getInitialFormState(habit) {
     minVersion: habit.minVersion || "",
     category: habit.category || "",
     color: habit.color || "",
+    icon: habit.icon || "",
     scheduleType: schedule.type || "daily",
     days: schedule.type === "weekdays" && Array.isArray(schedule.days) ? [...schedule.days] : [],
     weekTarget: schedule.type === "timesPerWeek" ? String(schedule.target ?? 3) : "3",
@@ -60,6 +62,7 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
   const [minVersion, setMinVersion] = useState(initial.minVersion);
   const [category, setCategory] = useState(initial.category);
   const [color, setColor] = useState(initial.color);
+  const [icon, setIcon] = useState(initial.icon);
   const [scheduleType, setScheduleType] = useState(initial.scheduleType);
   const [days, setDays] = useState(initial.days);
   const [weekTarget, setWeekTarget] = useState(initial.weekTarget);
@@ -167,6 +170,7 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
     const hadMinVersion = Boolean(habit?.minVersion);
     const hadCategory = Boolean(habit?.category);
     const hadColor = Boolean(habit?.color);
+    const hadIcon = Boolean(habit?.icon);
     const hadReminder = Boolean(habit?.reminder?.enabled);
     const reminderPayload = reminderEnabled
       ? {
@@ -184,6 +188,7 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
       minVersion: trimmedMin || (isEdit && hadMinVersion ? null : undefined),
       category: category || (isEdit && hadCategory ? null : undefined),
       color: color || (isEdit && hadColor ? null : undefined),
+      icon: icon || (isEdit && hadIcon ? null : undefined),
       ...(reminderPayload !== undefined ? { reminder: reminderPayload } : {}),
     });
   }
@@ -203,19 +208,32 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
         <label htmlFor={nameId} className="block text-xs font-semibold text-ink-muted mb-1.5">
           Habit Name
         </label>
-        <input
-          id={nameId}
-          type="text"
-          placeholder="e.g. Read 20 pages"
-          value={name}
-          aria-invalid={Boolean(errors.name)}
-          aria-describedby={errors.name ? nameErrorId : undefined}
-          onChange={(e) => {
-            setName(e.target.value);
-            if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
-          }}
-          className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface-muted/60 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-colors"
-        />
+        <div className="flex items-center gap-3">
+          <div
+            aria-hidden="true"
+            className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 bg-accent-soft text-accent-soft-ink border border-accent-line"
+            style={color ? { backgroundColor: `${color}22`, color } : undefined}
+          >
+            <CategoryIcon
+              icon={icon || undefined}
+              category={category || "Other"}
+              className="w-5 h-5"
+            />
+          </div>
+          <input
+            id={nameId}
+            type="text"
+            placeholder="e.g. Read 20 pages"
+            value={name}
+            aria-invalid={Boolean(errors.name)}
+            aria-describedby={errors.name ? nameErrorId : undefined}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+            }}
+            className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl border border-border-subtle text-sm text-ink placeholder:text-ink-subtle hf-nested-card focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-colors"
+          />
+        </div>
         {errors.name && (
           <p id={nameErrorId} role="alert" className="mt-1.5 text-xs font-medium text-danger">
             {errors.name}
@@ -444,6 +462,45 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
         </div>
       </fieldset>
 
+      <div className="space-y-2">
+        <p className="text-xs font-semibold text-ink-muted">Icon (optional)</p>
+        <div role="group" aria-label="Icon (optional)" className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            aria-label="Default icon"
+            aria-pressed={icon === ""}
+            onClick={() => setIcon("")}
+            className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 ${
+              icon === ""
+                ? "bg-accent-soft border-accent-line text-accent-text"
+                : "bg-surface-muted/60 border-line text-ink-muted hover:bg-surface-muted"
+            }`}
+          >
+            <span>Auto</span>
+          </button>
+          {HABIT_ICONS.map((item) => {
+            const selected = icon === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={`${item.label} icon`}
+                aria-pressed={selected}
+                onClick={() => setIcon(item.id)}
+                className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 ${
+                  selected
+                    ? "bg-accent-soft border-accent-line text-accent-text"
+                    : "bg-surface-muted/60 border-line text-ink-muted hover:bg-surface-muted"
+                }`}
+              >
+                <CategoryIcon icon={item.id} className="w-3.5 h-3.5 shrink-0" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <fieldset className="space-y-2">
         <legend className="text-xs font-semibold text-ink-muted">Color (optional)</legend>
         <div className="flex flex-wrap gap-2">
@@ -635,7 +692,7 @@ export default function HabitFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="p-6 sm:p-8"
+        className="hf-glass-strong p-6 sm:p-8"
         onOpenAutoFocus={() => {
           if (document.activeElement instanceof HTMLElement) {
             previousFocusRef.current = document.activeElement;

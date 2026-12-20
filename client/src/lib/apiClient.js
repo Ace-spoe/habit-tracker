@@ -69,20 +69,33 @@ export class ApiError extends Error {
   }
 }
 
+function getFriendlyStatusMessage(status) {
+  if (!status) return "Unable to connect to the internet. Please check your connection and try again.";
+  if (status === 401) return "Your session expired or your credentials are incorrect. Please sign in again.";
+  if (status === 403) return "You don't have permission to do that.";
+  if (status === 404) return "We couldn't find what you were looking for. Please try again.";
+  if (status === 429) return "Too many attempts. Please wait a moment and try again.";
+  if (status === 502 || status === 503 || status === 504) {
+    return "Unable to reach the server right now. Please try again in a moment.";
+  }
+  if (status >= 500) return "Something went wrong on our end. Please try again shortly.";
+  return "Something went wrong. Please try again.";
+}
+
 function normalizeErrorPayload(payload, status) {
   if (payload && typeof payload === "object" && payload.error && typeof payload.error === "object") {
-    const { code = "REQUEST_FAILED", message = "Something went wrong", details } = payload.error;
+    const { code = "REQUEST_FAILED", message = getFriendlyStatusMessage(status), details } = payload.error;
     return { status, code, message, details };
   }
 
-  if (payload && typeof payload === "object" && typeof payload.message === "string") {
+  if (payload && typeof payload === "object" && typeof payload.message === "string" && payload.message.trim()) {
     return { status, code: "REQUEST_FAILED", message: payload.message };
   }
 
   return {
     status,
     code: status === 401 ? "UNAUTHORIZED" : "REQUEST_FAILED",
-    message: status ? `Request failed with status ${status}` : "Unable to connect to the internet",
+    message: getFriendlyStatusMessage(status),
   };
 }
 

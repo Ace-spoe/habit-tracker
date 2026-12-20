@@ -351,9 +351,9 @@ test.describe("T-18 Accessibility (WCAG 2.2 AA)", () => {
     const habitDetailTrigger = page.getByRole("button", { name: "Morning Run", exact: true });
     await habitDetailTrigger.focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("region", { name: /12-week heatmap/i })).toBeVisible();
+    await expect(page.getByRole("region", { name: /streak board \(12 weeks\)|12-week heatmap/i })).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("region", { name: /12-week heatmap/i })).toBeHidden();
+    await expect(page.getByRole("region", { name: /streak board \(12 weeks\)|12-week heatmap/i })).toBeHidden();
 
     // 6. Focus-not-obscured check behind sticky header (if sticky)
     await page.evaluate(() => window.scrollTo(0, 300));

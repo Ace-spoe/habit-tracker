@@ -14,7 +14,7 @@ const SwUpdatePrompt = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:max-w-sm z-50 rounded-2xl border border-accent-line bg-surface p-4 shadow-lg shadow-slate-900/10"
+      className="fixed top-[calc(env(safe-area-inset-top)+4.5rem)] left-3 right-3 lg:top-auto lg:bottom-20 lg:left-auto lg:right-6 lg:max-w-sm z-50 rounded-2xl hf-glass-strong border border-accent-line p-4 shadow-lg"
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-2">

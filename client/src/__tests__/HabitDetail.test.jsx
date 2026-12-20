@@ -188,10 +188,10 @@ describe("T-09 Notes and the history view", () => {
     expect(screen.getByText(/completion rate/i)).toBeInTheDocument();
   });
 
-  test("HabitDetail month calendar allows editing within 7-day window (done/skipped/clear) and disables outside window", async () => {
+  test("HabitDetail month calendar enforces strict Today-only editing (done/skipped/clear) and disables past and future days", async () => {
     const todayKey = getTodayDateKey("UTC");
+    const yesterdayKey = shiftUtcDateKey(todayKey, -1);
     const threeDaysAgoKey = shiftUtcDateKey(todayKey, -3);
-    const tenDaysAgoKey = shiftUtcDateKey(todayKey, -10);
     const tomorrowKey = shiftUtcDateKey(todayKey, 1);
 
     const habit = {
@@ -204,9 +204,7 @@ describe("T-09 Notes and the history view", () => {
       skippedToday: false,
     };
 
-    let completions = [
-      { _id: "c-1", habitId: "h-cal", dateKey: todayKey, status: "done" },
-    ];
+    let completions = [];
     const requests = [];
 
     server.use(
@@ -237,18 +235,25 @@ describe("T-09 Notes and the history view", () => {
 
     const calendar = await screen.findByRole("region", { name: /month calendar/i });
 
-    // Day inside 7-day window is enabled
-    const editableBtn = within(calendar).getByRole("button", {
-      name: new RegExp(threeDaysAgoKey),
+    // Today is enabled
+    const todayBtn = within(calendar).getByRole("button", {
+      name: new RegExp(todayKey),
     });
-    expect(editableBtn).not.toBeDisabled();
+    expect(todayBtn).not.toBeDisabled();
 
-    // Day outside 7-day window (if in current month) is disabled
-    if (tenDaysAgoKey.slice(0, 7) === todayKey.slice(0, 7)) {
-      const oldBtn = within(calendar).getByRole("button", {
-        name: new RegExp(tenDaysAgoKey),
+    // Past days (yesterday, 3 days ago) in current month are disabled
+    if (yesterdayKey.slice(0, 7) === todayKey.slice(0, 7)) {
+      const yesterdayBtn = within(calendar).getByRole("button", {
+        name: new RegExp(yesterdayKey),
       });
-      expect(oldBtn).toBeDisabled();
+      expect(yesterdayBtn).toBeDisabled();
+    }
+
+    if (threeDaysAgoKey.slice(0, 7) === todayKey.slice(0, 7)) {
+      const threeDaysAgoBtn = within(calendar).getByRole("button", {
+        name: new RegExp(threeDaysAgoKey),
+      });
+      expect(threeDaysAgoBtn).toBeDisabled();
     }
 
     // Future day (if in current month) is disabled
@@ -259,25 +264,25 @@ describe("T-09 Notes and the history view", () => {
       expect(futureBtn).toBeDisabled();
     }
 
-    // Select 3 days ago and mark skipped
-    await user.click(editableBtn);
+    // Select Today and mark skipped
+    await user.click(todayBtn);
     await user.click(within(calendar).getByRole("button", { name: /^skip$/i }));
 
     await waitFor(() => {
       expect(requests).toContainEqual({
         method: "PUT",
-        dateKey: threeDaysAgoKey,
+        dateKey: todayKey,
         body: { status: "skipped" },
       });
     });
 
-    // Clear that day
+    // Clear Today
     await user.click(within(calendar).getByRole("button", { name: /^clear$/i }));
 
     await waitFor(() => {
       expect(requests).toContainEqual({
         method: "DELETE",
-        dateKey: threeDaysAgoKey,
+        dateKey: todayKey,
       });
     });
   });

@@ -39,7 +39,7 @@ function getTodayIsoWeekday() {
 }
 
 describe("T-08 Schedules and Today view", () => {
-  test("groups habits into Due today, Done, and Not today, and supports quick add", async () => {
+  test("groups habits into Due Today, Completed Today, and Not Scheduled Today behind toggle", async () => {
     const todayWeekday = getTodayIsoWeekday();
     const offWeekday = todayWeekday === 7 ? 1 : todayWeekday + 1;
 
@@ -90,7 +90,6 @@ describe("T-08 Schedules and Today view", () => {
       },
     ];
 
-    let createdPayload = null;
     server.use(
       http.get("*/api/v1/auth/me", () =>
         HttpResponse.json({ success: true, userData: mockUser })
@@ -100,52 +99,30 @@ describe("T-08 Schedules and Today view", () => {
           data: habits,
           pagination: { currentPage: 1, totalPages: 1, totalItems: habits.length, limit: 10 },
         })
-      ),
-      http.post("*/api/v1/habits", async ({ request }) => {
-        createdPayload = await request.json();
-        const newHabit = {
-          _id: "h-quick",
-          name: createdPayload.name,
-          schedule: createdPayload.schedule,
-          currentStreak: 0,
-          bestStreak: 0,
-          doneToday: false,
-          skippedToday: false,
-          dueToday: true,
-          periodProgress: null,
-        };
-        habits.push(newHabit);
-        return HttpResponse.json({ message: "Created", data: newHabit }, { status: 201 });
-      })
+      )
     );
 
     const user = userEvent.setup();
     renderDashboard();
 
     const dueSection = await screen.findByRole("region", { name: /due today/i });
-    const doneSection = screen.getByRole("region", { name: /^done/i });
-    const notTodaySection = screen.getByRole("region", { name: /not today/i });
+    const doneSection = screen.getByRole("region", { name: /completed today/i });
 
     expect(within(dueSection).getByText("Drink Water")).toBeInTheDocument();
     expect(within(doneSection).getByText("Read 20 Pages")).toBeInTheDocument();
+
+    // Not scheduled today is hidden by default behind toggle
+    expect(screen.queryByText("Guitar Practice")).not.toBeInTheDocument();
+    expect(screen.queryByText("Gym Sessions")).not.toBeInTheDocument();
+
+    const showNotScheduledBtn = screen.getByRole("button", {
+      name: /show 2 habits not scheduled today/i,
+    });
+    await user.click(showNotScheduledBtn);
+
+    const notTodaySection = screen.getByRole("region", { name: /not scheduled today/i });
     expect(within(notTodaySection).getByText("Guitar Practice")).toBeInTheDocument();
     expect(within(notTodaySection).getByText("Gym Sessions")).toBeInTheDocument();
-
-    // Quick add
-    const quickInput = screen.getByLabelText(/quick add habit/i);
-    await user.type(quickInput, "Stretch");
-    await user.click(screen.getByRole("button", { name: /quick add/i }));
-
-    await waitFor(() => {
-      expect(createdPayload).toEqual({
-        name: "Stretch",
-        schedule: { type: "daily" },
-      });
-    });
-
-    await waitFor(() => {
-      expect(within(screen.getByRole("region", { name: /due today/i })).getByText("Stretch")).toBeInTheDocument();
-    });
   });
 
   test("skip action is rendered and works for daily and weekdays only, not timesPerWeek or timesPerMonth", async () => {
@@ -246,7 +223,7 @@ describe("T-08 Schedules and Today view", () => {
     });
 
     await waitFor(() => {
-      const doneSection = screen.getByRole("region", { name: /^done/i });
+      const doneSection = screen.getByRole("region", { name: /completed today/i });
       expect(within(doneSection).getByText("Daily Meditate")).toBeInTheDocument();
       expect(within(doneSection).getByText(/skipped today/i)).toBeInTheDocument();
     });
@@ -406,6 +383,100 @@ describe("T-08 Schedules and Today view", () => {
           name: "Evening Tea",
           schedule: { type: "timesPerWeek", target: 5 },
         },
+      });
+    });
+  }, 30000);
+
+  test("supports List/Cards toggle, 7-day rolling strip with interactive Today dot, optional icon picker, and habitflow:new-habit event", async () => {
+    let habits = [
+      {
+        _id: "h-strip",
+        name: "Morning Walk",
+        category: "Health",
+        schedule: { type: "daily" },
+        currentStreak: 2,
+        bestStreak: 5,
+        doneToday: false,
+        skippedToday: false,
+        dueToday: true,
+        periodProgress: null,
+      },
+    ];
+    let createdPayload = null;
+    let putCalled = false;
+
+    server.use(
+      http.get("*/api/v1/auth/me", () =>
+        HttpResponse.json({ success: true, userData: mockUser })
+      ),
+      http.get("*/api/v1/habits", () =>
+        HttpResponse.json({
+          data: habits,
+          pagination: { currentPage: 1, totalPages: 1, totalItems: habits.length, limit: 20 },
+        })
+      ),
+      http.put("*/api/v1/habits/:id/completions/:dateKey", async () => {
+        putCalled = true;
+        habits = habits.map((h) =>
+          h._id === "h-strip" ? { ...h, doneToday: true, currentStreak: 3 } : h
+        );
+        return HttpResponse.json({ message: "Saved", data: { status: "done" } });
+      }),
+      http.post("*/api/v1/habits", async ({ request }) => {
+        createdPayload = await request.json();
+        const created = {
+          _id: "h-icon-1",
+          name: createdPayload.name,
+          icon: createdPayload.icon,
+          schedule: createdPayload.schedule,
+          currentStreak: 0,
+          bestStreak: 0,
+          doneToday: false,
+          skippedToday: false,
+          dueToday: true,
+          periodProgress: null,
+        };
+        habits = [...habits, created];
+        return HttpResponse.json({ message: "Created", data: created }, { status: 201 });
+      })
+    );
+
+    const user = userEvent.setup();
+    renderDashboard();
+
+    await screen.findByRole("button", { name: "Morning Walk", exact: true });
+
+    // List / Cards view mode toggle
+    const listBtn = screen.getByRole("button", { name: /^list$/i });
+    const cardsBtn = screen.getByRole("button", { name: /^cards$/i });
+    expect(listBtn).toHaveAttribute("aria-pressed", "true");
+    await user.click(cardsBtn);
+    expect(cardsBtn).toHaveAttribute("aria-pressed", "true");
+
+    // 7-day rolling strip: interactive Today dot checks in Today
+    const todayDotBtn = screen.getByRole("button", {
+      name: /today status for morning walk/i,
+    });
+    await user.click(todayDotBtn);
+    await waitFor(() => {
+      expect(putCalled).toBe(true);
+    });
+
+    // Global habitflow:new-habit event opens HabitFormDialog with optional icon picker
+    const newHabitEvent = new CustomEvent("habitflow:new-habit", { cancelable: true });
+    window.dispatchEvent(newHabitEvent);
+    expect(newHabitEvent.defaultPrevented).toBe(true);
+
+    const dialog = await screen.findByRole("dialog", { name: /add new habit/i });
+    await user.type(within(dialog).getByLabelText(/habit name/i), "Hydration");
+    await user.click(within(dialog).getByRole("button", { name: /hydration icon/i }));
+    await user.click(within(dialog).getByRole("button", { name: /create habit/i }));
+
+    await waitFor(() => {
+      expect(createdPayload).toEqual({
+        name: "Hydration",
+        schedule: { type: "daily" },
+        icon: "droplet",
       });
     });
   });
