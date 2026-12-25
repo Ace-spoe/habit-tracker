@@ -354,8 +354,7 @@ describe("CommandPalette", () => {
       expect(await screen.findByText(/offline/i)).toBeInTheDocument();
     });
 
-    test("authenticated Nav renders Search / AI button (>= 44px target) that opens CommandPalette", async () => {
-      const user = userEvent.setup();
+    test("Nav does not render the legacy authenticated bar when signed in", async () => {
       server.use(
         http.get("*/api/v1/habits", () => HttpResponse.json({ data: sampleHabits })),
         http.get("*/api/v1/ai/status", () => HttpResponse.json({ enabled: true }))
@@ -366,12 +365,9 @@ describe("CommandPalette", () => {
         expect(screen.getByText("Dashboard Page")).toBeInTheDocument();
       });
 
-      const trigger = await screen.findByRole("button", { name: /search.*ai/i });
-      expect(trigger).toHaveClass("min-h-[44px]");
-
-      await user.click(trigger);
-
-      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /go to today/i })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /search.*ai/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^logout$/i })).not.toBeInTheDocument();
     });
 
     test("caps Ask AI thread at 1 question + 2 follow-ups, preserves earlier proposals, shows limit notice, and resets on Start new conversation", async () => {

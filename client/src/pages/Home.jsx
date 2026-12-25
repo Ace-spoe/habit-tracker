@@ -113,7 +113,7 @@ const Home = () => {
       />
 
       {/* Hero Section */}
-      <main className="relative z-10 w-full max-w-7xl mx-auto px-6 py-8 sm:py-12 flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-16">
+      <main className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-12 flex flex-col-reverse lg:flex-row items-center justify-between gap-8 lg:gap-16">
         {/* Left Side: Animated Bar Chart & Floating Stats Cards */}
         <div className="w-full lg:w-1/2 flex justify-center items-center relative">
           {/* Background Ambient Orbs */}
@@ -158,8 +158,8 @@ const Home = () => {
           />
 
           {/* Chart Wrapper Container */}
-          <div className="relative w-full max-w-lg hf-glass-card p-8 sm:p-10 rounded-3xl flex flex-col items-center overflow-visible">
-            {/* Floating Card 1: Left Spring Bounce */}
+          <div className="relative w-full max-w-lg hf-glass-card p-4 sm:p-8 lg:p-10 rounded-3xl flex flex-col items-center overflow-visible">
+            {/* Floating Card 1: Desktop/Tablet Spring Bounce */}
             <motion.div
               initial={shouldReduceMotion ? false : { x: -90, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
@@ -169,22 +169,22 @@ const Home = () => {
                 damping: 14,
                 delay: 0.6,
               }}
-              className="absolute -top-5 -left-4 sm:-left-8 hf-glass-strong px-4 py-3 rounded-2xl flex items-center gap-3 z-20"
+              className="hidden sm:flex absolute -top-5 -left-8 hf-glass-strong px-4 py-3 rounded-2xl items-center gap-3 z-20"
             >
               <div className="p-2 bg-accent-soft rounded-xl border border-accent-line">
                 <CheckCircleIcon />
               </div>
               <div>
-                <p className="text-[10px] font-semibold text-ink-muted uppercase tracking-wider">
+                <p className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider">
                   Weekly Score
                 </p>
-                <p className="text-xs sm:text-sm font-bold text-ink">
+                <p className="text-sm font-bold text-ink">
                   87% Completed
                 </p>
               </div>
             </motion.div>
 
-            {/* Floating Card 2: Right Spring Bounce */}
+            {/* Floating Card 2: Desktop/Tablet Spring Bounce */}
             <motion.div
               initial={shouldReduceMotion ? false : { x: 90, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
@@ -194,30 +194,30 @@ const Home = () => {
                 damping: 14,
                 delay: 0.7,
               }}
-              className="absolute -bottom-5 -right-4 sm:-right-8 hf-glass-strong px-4 py-3 rounded-2xl flex items-center gap-3 z-20"
+              className="hidden sm:flex absolute -bottom-5 -right-8 hf-glass-strong px-4 py-3 rounded-2xl items-center gap-3 z-20"
             >
               <div className="p-2 bg-warning-soft rounded-xl border border-warning-line">
                 <FlameIcon />
               </div>
               <div>
-                <p className="text-[10px] font-semibold text-ink-muted uppercase tracking-wider">
+                <p className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider">
                   Current Momentum
                 </p>
-                <p className="text-xs sm:text-sm font-bold text-ink">
+                <p className="text-sm font-bold text-ink">
                   14 Days Active Streak
                 </p>
               </div>
             </motion.div>
 
-            {/* Main Frosted Glass Card */}
-            <div className="w-full hf-nested-card rounded-2xl p-6 sm:p-8 relative z-10">
-              <div className="flex justify-between items-center mb-6 gap-2">
+            {/* Main Frosted Glass Card (flat padding on mobile to prevent cramped bars) */}
+            <div className="w-full sm:hf-nested-card rounded-2xl p-0 sm:p-8 relative z-10">
+              <div className="flex justify-between items-start sm:items-center mb-4 sm:mb-6 gap-2">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-semibold text-ink text-base sm:text-lg">
+                    <h3 className="font-semibold text-ink text-sm sm:text-lg">
                       Weekly Habit Performance
                     </h3>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-accent-text bg-accent-soft border border-accent-line">
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider text-accent-text bg-accent-soft border border-accent-line">
                       Sample preview
                     </span>
                   </div>
@@ -225,7 +225,7 @@ const Home = () => {
                     Illustrative consistency preview
                   </p>
                 </div>
-                <div className="flex items-center gap-2 text-xs text-ink-muted font-medium shrink-0">
+                <div className="flex items-center gap-1.5 text-xs text-ink-muted font-medium shrink-0 whitespace-nowrap">
                   <span
                     className="w-2.5 h-2.5 rounded-full bg-accent animate-pulse"
                     aria-hidden="true"
@@ -234,15 +234,37 @@ const Home = () => {
                 </div>
               </div>
 
+              {/* Mobile Inline Stats Strip (replaces overlapping floating pills) */}
+              <div className="grid grid-cols-2 gap-2.5 mb-4 sm:hidden">
+                <div className="hf-nested-card rounded-xl px-3 py-2.5 flex items-center gap-2">
+                  <div className="p-1.5 bg-accent-soft rounded-lg border border-accent-line shrink-0">
+                    <CheckCircleIcon />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium text-ink-muted truncate">Weekly Score</p>
+                    <p className="text-sm font-bold text-ink">87%</p>
+                  </div>
+                </div>
+                <div className="hf-nested-card rounded-xl px-3 py-2.5 flex items-center gap-2">
+                  <div className="p-1.5 bg-warning-soft rounded-lg border border-warning-line shrink-0">
+                    <FlameIcon />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium text-ink-muted truncate">Active Streak</p>
+                    <p className="text-sm font-bold text-ink">14 Days</p>
+                  </div>
+                </div>
+              </div>
+
               {/* Bar Chart Container */}
               <div
                 role="img"
                 aria-label="Sample weekly habit consistency chart showing illustrative daily completion percentages"
-                className="relative h-52 w-full flex flex-col justify-between pt-2"
+                className="relative h-44 sm:h-52 w-full flex flex-col justify-between pt-2"
               >
                 {[100, 80, 60, 40, 20, 0].map((val) => (
-                  <div key={val} aria-hidden="true" className="w-full flex items-center gap-3">
-                    <span className="text-[10px] font-medium text-ink-muted w-5 text-right">
+                  <div key={val} aria-hidden="true" className="w-full flex items-center gap-2.5 sm:gap-3">
+                    <span className="text-[11px] font-medium text-ink-muted w-6 text-right shrink-0">
                       {val}
                     </span>
                     <div className="flex-1 border-b border-line" />
@@ -254,7 +276,7 @@ const Home = () => {
                   variants={barContainerVariants}
                   initial="hidden"
                   animate="visible"
-                  className="absolute inset-0 pl-8 flex items-end justify-between pr-3 pb-4"
+                  className="absolute inset-0 pl-8 sm:pl-9 pr-1 sm:pr-3 pb-4 grid grid-cols-7 gap-2 sm:gap-3 items-end"
                 >
                   {chartData.map((bar, idx) => (
                     <div
@@ -274,12 +296,12 @@ const Home = () => {
                           duration: 0.8,
                           ease: "easeOut",
                         }}
-                        className="w-5 sm:w-7 rounded-t-lg bg-accent shadow-sm"
+                        className="w-full max-w-[28px] rounded-t-lg bg-accent shadow-sm"
                         style={{
                           opacity: bar.highlighted ? 1 : 0.78,
                         }}
                       />
-                      <span className="absolute -bottom-5 text-[10px] font-semibold text-ink-muted">
+                      <span className="absolute -bottom-5 text-[11px] font-semibold text-ink-muted">
                         {bar.day}
                       </span>
                     </div>
@@ -305,7 +327,7 @@ const Home = () => {
 
           <motion.h1
             variants={heroItemVariants}
-            className="text-4xl sm:text-5xl lg:text-6xl font-semibold text-ink tracking-tight leading-[1.15]"
+            className="text-[30px] sm:text-5xl lg:text-6xl font-semibold text-ink tracking-tight leading-[1.18]"
           >
             Build Better Habits,{" "}
             <span className="text-accent-text">Every Single Day</span>
@@ -313,18 +335,18 @@ const Home = () => {
 
           <motion.p
             variants={heroItemVariants}
-            className="text-sm sm:text-base text-ink-muted max-w-lg mx-auto lg:mx-0 leading-relaxed font-normal"
+            className="text-base text-ink-muted max-w-lg mx-auto lg:mx-0 leading-[1.6] font-normal"
           >
             Track your daily consistency, analyze long-term growth patterns, and transform small daily actions into permanent life changes with HabitFlow.
           </motion.p>
 
           <motion.div
             variants={heroItemVariants}
-            className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2"
+            className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 sm:gap-4 pt-1"
           >
             <Link
               to="/register"
-              className="hf-btn-lively w-full sm:w-auto min-h-[44px] px-7 py-3.5 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-sm rounded-2xl transition-all shadow-md flex items-center justify-center gap-2"
+              className="hf-btn-lively w-full sm:w-auto min-h-[44px] px-7 py-3 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-base sm:text-sm rounded-2xl transition-all shadow-md flex items-center justify-center gap-2"
             >
               Start Free Today
               <ArrowRightIcon />
@@ -332,7 +354,7 @@ const Home = () => {
 
             <Link
               to="/login"
-              className="hf-btn-lively w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-7 py-3.5 hf-glass-card text-ink font-semibold text-sm rounded-2xl"
+              className="hf-btn-lively w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-7 py-3 hf-glass-card text-ink font-semibold text-base sm:text-sm rounded-2xl"
             >
               Sign In to Account
             </Link>

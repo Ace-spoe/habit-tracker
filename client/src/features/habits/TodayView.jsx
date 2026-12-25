@@ -314,7 +314,7 @@ function HabitCard({
             <button
               type="button"
               onClick={() => onSelect(item._id)}
-              className="text-left min-h-[24px] text-base font-bold text-ink hover:text-accent-text transition-colors line-clamp-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 cursor-pointer"
+              className="text-left min-h-[24px] text-sm leading-5 sm:text-base font-medium sm:font-bold text-ink hover:text-accent-text transition-colors line-clamp-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 cursor-pointer"
             >
               {item.name}
             </button>
@@ -406,7 +406,7 @@ function HabitCard({
               ? { duration: 0 }
               : { duration: 0.22, ease: "easeOut" }
           }
-          className={`hf-btn-lively flex-1 min-w-[140px] min-h-[44px] py-2.5 px-4 rounded-xl font-bold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer ${
+          className={`hf-btn-lively flex-1 min-w-[140px] min-h-[44px] py-2.5 px-4 rounded-xl font-semibold sm:font-bold text-sm sm:text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer ${
             isCompletedToday
               ? "bg-accent-soft text-accent-text border border-accent-line hover:bg-danger-soft hover:text-danger hover:border-danger-line"
               : isSkippedToday
@@ -434,7 +434,7 @@ function HabitCard({
             type="button"
             onClick={() => onSkip(item)}
             aria-label={`Skip ${item.name} today`}
-            className="hf-btn-lively min-h-[44px] px-3.5 py-2.5 rounded-xl border border-line bg-surface hover:bg-warning-soft hover:border-warning-line text-ink-muted hover:text-warning font-semibold text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            className="hf-btn-lively min-h-[44px] px-3.5 py-2.5 rounded-xl border border-line bg-surface hover:bg-warning-soft hover:border-warning-line text-ink-muted hover:text-warning font-semibold text-sm sm:text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
             <SkipIcon />
             <span>Skip</span>
@@ -446,7 +446,7 @@ function HabitCard({
             type="button"
             onClick={() => onOpenNote(item)}
             aria-label={`Add or edit note for ${item.name}`}
-            className="hf-btn-lively min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface hover:bg-accent-soft hover:border-accent-line text-ink-muted hover:text-accent-text font-semibold text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            className="hf-btn-lively min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface hover:bg-accent-soft hover:border-accent-line text-ink-muted hover:text-accent-text font-semibold text-sm sm:text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
             <NoteIcon />
             <span>Note</span>
@@ -582,7 +582,7 @@ export default function TodayView({
         <div className="flex items-center justify-between">
           <h2
             id="today-due-heading"
-            className="text-xs font-extrabold uppercase tracking-wider text-ink-muted"
+            className="text-sm sm:text-xs font-semibold sm:font-extrabold sm:uppercase sm:tracking-wider text-ink sm:text-ink-muted"
           >
             Due Today
           </h2>
@@ -648,7 +648,7 @@ export default function TodayView({
           <div className="flex items-center gap-2">
             <h2
               id="today-completed-heading"
-              className="text-xs font-extrabold uppercase tracking-wider text-ink-muted"
+              className="text-sm sm:text-xs font-semibold sm:font-extrabold sm:uppercase sm:tracking-wider text-ink sm:text-ink-muted"
             >
               Completed Today
             </h2>
@@ -680,7 +680,7 @@ export default function TodayView({
             aria-expanded={showNotScheduled}
             aria-controls="today-not-scheduled-panel"
             onClick={() => setShowNotScheduled((prev) => !prev)}
-            className="w-full min-h-[44px] px-4 py-2.5 rounded-xl hf-nested-card hover:border-accent-line text-xs font-semibold text-ink-muted hover:text-ink flex items-center justify-between gap-2 transition-colors cursor-pointer"
+            className="w-full min-h-[44px] px-4 py-2.5 rounded-xl hf-nested-card hover:border-accent-line text-sm sm:text-xs font-semibold text-ink-muted hover:text-ink flex items-center justify-between gap-2 transition-colors cursor-pointer"
           >
             <span>
               {showNotScheduled
@@ -703,7 +703,7 @@ export default function TodayView({
               <div className="flex items-center justify-between">
                 <h2
                   id="today-not-today-heading"
-                  className="text-xs font-extrabold uppercase tracking-wider text-ink-muted"
+                  className="text-sm sm:text-xs font-semibold sm:font-extrabold sm:uppercase sm:tracking-wider text-ink sm:text-ink-muted"
                 >
                   Not Scheduled Today
                 </h2>

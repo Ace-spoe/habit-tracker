@@ -220,7 +220,7 @@ export default function MyHabits() {
             <button
               type="button"
               onClick={openCreateDialog}
-              className="hf-btn-lively min-h-[44px] px-4 sm:px-5 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-bold text-xs sm:text-sm rounded-xl transition-colors shadow-sm inline-flex items-center gap-2 cursor-pointer"
+              className="hf-btn-lively min-h-[44px] px-4 sm:px-5 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-semibold sm:font-bold text-sm rounded-xl transition-colors shadow-sm inline-flex items-center gap-2 cursor-pointer"
             >
               <FontAwesomeIcon icon={faPlus} className="w-4 h-4" aria-hidden="true" />
               <span>Add New Habit</span>
@@ -243,7 +243,7 @@ export default function MyHabits() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              className="w-full min-h-[44px] pl-10 pr-4 py-2 rounded-xl border border-line text-xs text-ink placeholder:text-ink-subtle hf-nested-card focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-colors"
+              className="w-full min-h-[44px] pl-10 pr-4 py-2 rounded-xl border border-line text-sm sm:text-xs text-ink placeholder:text-ink-subtle hf-nested-card focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-colors"
             />
           </div>
 
@@ -254,7 +254,7 @@ export default function MyHabits() {
               setCategory(e.target.value);
               setPage(1);
             }}
-            className="shrink-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-line text-xs hf-nested-card focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-colors text-ink"
+            className="shrink-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-line text-sm sm:text-xs hf-nested-card focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-colors text-ink"
           >
             <option value="">All Categories</option>
             {HABIT_CATEGORIES.map((cat) => (
@@ -267,7 +267,7 @@ export default function MyHabits() {
           <div
             role="group"
             aria-label="Habit status filter"
-            className="inline-flex items-center rounded-xl p-1 hf-nested-card text-xs font-semibold shrink-0 whitespace-nowrap"
+            className="inline-flex items-center rounded-xl p-1 hf-nested-card text-sm sm:text-xs font-semibold shrink-0 whitespace-nowrap"
           >
             <button
               type="button"

@@ -7,6 +7,7 @@ import {
   faGlobe,
   faLock,
   faPlus,
+  faRightFromBracket,
   faTrash,
   faTriangleExclamation,
 } from "@fortawesome/free-solid-svg-icons";
@@ -260,6 +261,16 @@ const Profile = () => {
     }
   };
 
+  const handleLogout = async () => {
+    try {
+      await apiClient.post("/api/v1/auth/logout");
+    } catch {
+      // Ignore network errors on logout
+    }
+    logout();
+    navigate("/login");
+  };
+
   const timezoneOptions = getTimeZoneOptions(timezone);
   const currentAvatarSrc =
     imageURL || user?.profilePicture?.url || user?.avatar || defaultAvatar;
@@ -327,9 +338,17 @@ const Profile = () => {
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5 shrink-0">
             <button
               type="button"
+              onClick={handleLogout}
+              className="hf-btn-lively min-h-[44px] px-4 py-2.5 hf-nested-card hover:border-line-strong text-ink font-semibold text-sm rounded-xl inline-flex items-center gap-2 cursor-pointer"
+            >
+              <FontAwesomeIcon icon={faRightFromBracket} className="w-4 h-4" aria-hidden="true" />
+              <span>Log out</span>
+            </button>
+            <button
+              type="button"
               onClick={handleDeleteProfilePic}
               disabled={loading}
-              className="hf-btn-lively min-h-[44px] px-4 py-2.5 bg-danger-soft hover:opacity-90 text-danger font-semibold text-xs sm:text-sm rounded-xl border border-danger-line inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="hf-btn-lively min-h-[44px] px-4 py-2.5 bg-danger-soft hover:opacity-90 text-danger font-semibold text-sm rounded-xl border border-danger-line inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               <FontAwesomeIcon icon={faTrash} className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Remove Picture</span>

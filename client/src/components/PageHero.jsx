@@ -15,7 +15,7 @@ export default function PageHero({
             {eyebrow}
           </div>
         )}
-        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink truncate">
+        <h1 className="text-xl leading-7 sm:text-3xl sm:leading-tight font-semibold tracking-tight text-ink truncate">
           {title}
         </h1>
         {subtitle && (

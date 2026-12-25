@@ -120,6 +120,9 @@ describe("Profile page", () => {
       screen.getByRole("button", { name: /remove picture/i })
     ).toBeInTheDocument();
     expect(
+      screen.getByRole("button", { name: /log out/i })
+    ).toHaveClass("min-h-[44px]");
+    expect(
       screen.getByRole("heading", { name: /^reminders$/i })
     ).toBeInTheDocument();
     expect(
@@ -139,6 +142,40 @@ describe("Profile page", () => {
       expect(
         screen.getByText(/password changed successfully!/i)
       ).toBeInTheDocument();
+    });
+  });
+
+  test("clicking Log out calls POST /api/v1/auth/logout", async () => {
+    let logoutCalled = false;
+
+    server.use(
+      http.get("*/api/v1/auth/me", () => {
+        return HttpResponse.json({
+          success: true,
+          userData: {
+            _id: "user-1",
+            username: "alice",
+            email: "alice@example.com",
+            role: "user",
+            timezone: "UTC",
+            profilePicture: { url: "", public_id: "" },
+          },
+        });
+      }),
+      http.post("*/api/v1/auth/logout", () => {
+        logoutCalled = true;
+        return HttpResponse.json({ success: true });
+      })
+    );
+
+    const user = userEvent.setup();
+    renderProfile();
+
+    const logoutBtn = await screen.findByRole("button", { name: /log out/i });
+    await user.click(logoutBtn);
+
+    await waitFor(() => {
+      expect(logoutCalled).toBe(true);
     });
   });
 });
