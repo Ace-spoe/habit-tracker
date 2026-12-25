@@ -212,14 +212,20 @@ describe("CommandPalette", () => {
     });
 
     test("opens via habitflow:open-command-palette event in command mode by default and AI mode when requested", async () => {
+      let aiStatusResolved = false;
+
       server.use(
         http.get("*/api/v1/habits", () => HttpResponse.json({ data: sampleHabits })),
-        http.get("*/api/v1/ai/status", () => HttpResponse.json({ enabled: true }))
+        http.get("*/api/v1/ai/status", () => {
+          aiStatusResolved = true;
+          return HttpResponse.json({ enabled: true });
+        })
       );
 
       renderPalette();
       await waitFor(() => {
         expect(screen.getByText("Dashboard Page")).toBeInTheDocument();
+        expect(aiStatusResolved).toBe(true);
       });
 
       // Default (no detail) opens in command mode
@@ -246,9 +252,14 @@ describe("CommandPalette", () => {
       const postBodies = [];
       const putCalls = [];
 
+      let aiStatusResolved = false;
+
       server.use(
         http.get("*/api/v1/habits", () => HttpResponse.json({ data: sampleHabits })),
-        http.get("*/api/v1/ai/status", () => HttpResponse.json({ enabled: true })),
+        http.get("*/api/v1/ai/status", () => {
+          aiStatusResolved = true;
+          return HttpResponse.json({ enabled: true });
+        }),
         http.post("*/api/v1/ai/command", async ({ request }) => {
           postBodies.push(await request.json());
           return HttpResponse.json({
@@ -270,6 +281,7 @@ describe("CommandPalette", () => {
       renderPalette();
       await waitFor(() => {
         expect(screen.getByText("Dashboard Page")).toBeInTheDocument();
+        expect(aiStatusResolved).toBe(true);
       });
 
       act(() => {
@@ -307,14 +319,20 @@ describe("CommandPalette", () => {
     });
 
     test("shows clear inline feedback when AI is disabled", async () => {
+      let aiStatusResolved = false;
+
       server.use(
         http.get("*/api/v1/habits", () => HttpResponse.json({ data: sampleHabits })),
-        http.get("*/api/v1/ai/status", () => HttpResponse.json({ enabled: false }))
+        http.get("*/api/v1/ai/status", () => {
+          aiStatusResolved = true;
+          return HttpResponse.json({ enabled: false });
+        })
       );
 
       renderPalette();
       await waitFor(() => {
         expect(screen.getByText("Dashboard Page")).toBeInTheDocument();
+        expect(aiStatusResolved).toBe(true);
       });
 
       act(() => {
@@ -329,19 +347,25 @@ describe("CommandPalette", () => {
     });
 
     test("shows clear inline feedback when offline in Ask AI mode", async () => {
+      let aiStatusResolved = false;
+
       server.use(
         http.get("*/api/v1/habits", () => HttpResponse.json({ data: sampleHabits })),
-        http.get("*/api/v1/ai/status", () => HttpResponse.json({ enabled: true }))
+        http.get("*/api/v1/ai/status", () => {
+          aiStatusResolved = true;
+          return HttpResponse.json({ enabled: true });
+        })
       );
-
-      Object.defineProperty(navigator, "onLine", {
-        configurable: true,
-        value: false,
-      });
 
       renderPalette();
       await waitFor(() => {
         expect(screen.getByText("Dashboard Page")).toBeInTheDocument();
+        expect(aiStatusResolved).toBe(true);
+      });
+
+      Object.defineProperty(navigator, "onLine", {
+        configurable: true,
+        value: false,
       });
 
       act(() => {
