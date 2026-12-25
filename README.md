@@ -1,93 +1,87 @@
 # HabitFlow
 
-A forgiving, offline-capable habit tracker built as an installable PWA on the MERN stack (React 19 + Vite + Express 5 + MongoDB).
-
-> **Demo & Status:** Run locally in under 10 minutes with `npm run seed` (`demo@habitflow.local` / `DemoPassword123!`, 90 days of pre-populated history). Free-tier deployment targets Vercel (client + `/api` rewrites), Render (Express API), and MongoDB Atlas. *Mobile web verified in Chromium; iOS: untested.*
+HabitFlow is a web-first, installable habit tracker built on the MERN stack. It's meant to feel calm and usable day to day: you can skip rest days without breaking your streak, track habits on flexible schedules, and keep checking things off even if your connection drops.
 
 ## Screenshots
 
-| Desktop (Light) | Desktop (Dark) | Mobile (`375×812`) |
+| Desktop (Light) | Desktop (Dark) | Mobile |
 | --- | --- | --- |
 | ![HabitFlow Desktop Light](docs/screenshots/dashboard-light.png) | ![HabitFlow Desktop Dark](docs/screenshots/dashboard-dark.png) | ![HabitFlow Mobile Light](docs/screenshots/mobile-light.png) |
 
----
+*Note: mobile web has been tested in Chromium. iOS Safari hasn't been tested yet.*
 
-## Three Reasons It's Different
+## About the project
 
-1. **Forgiveness over streak guilt.** Rest and travel days can be marked `skipped` (neutral — they never break a streak), flexible schedules support `weekdays`, `timesPerWeek`, and `timesPerMonth`, and habits that slip for 3+ days surface a low-friction **"Restart smaller"** prompt using your 2-minute minimum version instead of shaming you.
-2. **Offline-first & idempotent by design.** Check-ins use `PUT` and `DELETE` by `(habitId, dateKey)` — never toggles — backed by a TanStack Query cache persisted to IndexedDB and an offline mutation queue that safely replays when connectivity returns.
-3. **Timezone-accurate from day one.** Every day is stored and evaluated as a `YYYY-MM-DD` `dateKey` in the user's IANA timezone (`@date-fns/tz`), never the server's UTC clock, with a strict 7-day backdating window.
+Most habit trackers break down in one of two ways: they either guilt you into quitting after one missed day, or they get messy with UTC midnight bugs and duplicate requests on spotty networks. HabitFlow handles those parts at the design level:
 
----
+- **Timezone-safe days:** Every check-in uses a `YYYY-MM-DD` `dateKey` calculated in the user's IANA time zone (`@date-fns/tz`), never the server clock.
+- **Today-only editing:** Check-ins (`PUT` / `DELETE /api/v1/habits/:id/completions/:dateKey`) are enforced to today only on both client and server (`maxDays = 0`), so past days stay read-only history.
+- **Computed streaks:** Streaks and completion metrics are calculated on read by pure functions in `server/domain/` rather than stored as counters that drift out of sync.
+- **Forgiving skips & comebacks:** `daily` and `weekdays` habits can be marked `skipped` (neutral — doesn't break a streak). Habits can also store a small `minVersion` fallback so lapsed habits can prompt you to restart smaller.
+- **Idempotent & offline-capable:** Check-in endpoints use `PUT` and `DELETE` instead of toggles, paired with TanStack Query persisted to IndexedDB (`idb-keyval`) so queued changes replay safely when you're back online.
 
-## Features
+## What's inside
 
-- **Flexible Scheduling:** `daily`, specific `weekdays`, `timesPerWeek`, and `timesPerMonth` targets, plus optional 2-minute `minVersion` fallbacks and habit archiving.
-- **Today-First Check-ins:** Optimistic one-tap `done` / `skip` / undo actions, per-day reflection notes, keyboard shortcuts, and a `Cmd/Ctrl + K` command palette (`cmdk`).
-- **Analytics & Weekly Review:** 7 / 30 / 90-day completion rates, hand-built SVG/CSS activity heatmap, and Sunday weekly review summaries.
-- **Retention & Comebacks:** Automatic at-risk detection and "restart smaller" recovery cards when a habit lapses.
-- **Notifications & Calendar:** VAPID Web Push reminders with quiet hours and pause-all controls, plus a revocable SHA-256-hashed `.ics` calendar subscription feed.
-- **Optional Free-Tier AI Assistant:** Natural-language commands, weekly review narratives, and 2-minute sizing suggestions powered by Gemini (`gemini-3.5-flash-lite`) with Zod-validated tool allowlists, daily per-user quotas, and prompt-injection fencing.
-- **Privacy & Portability:** Full JSON/CSV account export (`GET /api/v1/me/export`) and one-click permanent account deletion (`DELETE /api/v1/me`).
+- **Today (`/dashboard`):** Daily checklist grouped into `Due Today` (paginated), collapsible `Completed Today`, and hidden-by-default `Not Scheduled Today`, with `List` / `Cards` view switching and a 7-day rolling strip.
+- **Calendar (`/calendar`):** `Month`, `Week`, `Day`, and `Agenda` views with category filtering, jump-to-today navigation, and a paginated day inspector (read-only on past days, live check-ins on today).
+- **My Habits (`/habits`):** Active and archived habit management, search, category filters, custom schedules (`daily`, `weekdays`, `timesPerWeek`, `timesPerMonth`), icons, and a 12-week streak board overlay per habit.
+- **Insights (`/insights`):** Completion rates, current/longest streaks, weekly/monthly stats, and activity breakdowns (`/overview` redirects here).
+- **Settings (`/settings`):** Light, dark, and system modes, 6 color palettes (`Obsidian Cobalt` default, `Monochrome Ink`, `Warm Sunlit`, `Teal & Coral`, `Forest & Sage`, `Midnight Berry`), time zone, push reminders, `.ics` calendar feed, and JSON/CSV data export.
+- **Profile (`/profile`):** Avatar upload/removal, sign out, password change, time zone, reminder and calendar feed cards, data export, and account deletion.
+- **Cross-app tools:** `Ctrl/Cmd + K` command palette (`cmdk`), notifications/activity popover, sync status chip, PWA install/update prompts, and an optional Gemini-powered AI Coach (`1` prompt + up to `2` follow-up turns) for natural-language commands, sizing suggestions, and weekly narratives.
 
----
+## Tech stack
 
-## Architecture
+### Client (`client/`)
+- **Core:** React 19, Vite 8, React Router 7, Tailwind CSS v4 (ESM)
+- **State & offline:** TanStack Query v5, `@tanstack/react-query-persist-client`, `idb-keyval`, `vite-plugin-pwa` (Workbox)
+- **UI & motion:** Radix UI (Dialog, Dropdown Menu, Popover, Select), `cmdk`, Framer Motion, FontAwesome (solid icons), `sonner`, `@fontsource/poppins`
 
-```mermaid
-flowchart LR
-  subgraph Client["Client (Vercel / PWA)"]
-    UI["React 19 + Vite + Tailwind v4<br/>Radix UI · cmdk · sonner"]
-    TQ["TanStack Query v5<br/>+ IndexedDB (idb-keyval)"]
-    SW["Workbox Service Worker<br/>(vite-plugin-pwa)"]
-    UI <--> TQ
-    UI --- SW
-  end
+### Server (`server/`)
+- **Core:** Node.js (`>=22.0.0 <26.0.0`), Express 5 (CommonJS), MongoDB / Mongoose 9
+- **Validation & dates:** Zod v4, `date-fns`, `@date-fns/tz`
+- **Auth & security:** JWT in `HttpOnly` cookies, `bcryptjs`, `helmet`, `express-rate-limit`, `cors`, `cookie-parser`
+- **Integrations & utilities:** Cloudinary + `multer` (profile avatars), `web-push` (VAPID reminders), `ical-generator` (`.ics` feed), `pino` / `pino-http` (logging), `@google/genai` (optional AI Coach, gated by `AI_ENABLED`)
 
-  subgraph Proxy["Same-Origin Proxy"]
-    VR["Vercel Rewrites<br/>/api/* -> API Origin"]
-  end
+### Testing & tooling
+- **Server:** Jest, Supertest, ESLint
+- **Client:** Vitest, Testing Library, MSW, ESLint
+- **E2E & perf (root):** Playwright, `@axe-core/playwright`, Lighthouse CI
 
-  subgraph Server["API Server (Render / Express 5)"]
-    API["Express 5 + Helmet + Pino<br/>HttpOnly SameSite=Lax JWT"]
-    ZOD["Zod Schemas<br/>(body, query, params)"]
-    DOM["Pure Domain Layer<br/>(streak, schedule, retention, ics)"]
-    API --> ZOD --> DOM
-  end
+## Project layout
 
-  subgraph Data["Data & External Services (Free Tier)"]
-    MDB[("MongoDB Atlas<br/>Users · Habits · Completions")]
-    PUSH["Web Push (VAPID)<br/>+ External Cron (/api/internal/reminders/run)"]
-    GEM["Optional Gemini API<br/>(gemini-3.5-flash-lite, daily quota)"]
-  end
-
-  TQ -->|"HTTPS JSON"| VR --> API
-  API <--> MDB
-  API --> PUSH
-  API -.->|"AI_ENABLED=true"| GEM
+```text
+habit-tracker/
+├── client/src/
+│   ├── components/   # AppShell, Nav, CommandPalette, notifications, PWA prompts, UI primitives
+│   ├── context/      # AuthContext, ThemeContext (light/dark/system + 6 palettes)
+│   ├── features/     # Domain-grouped UI (habits, calendar, reminders, retention, ai)
+│   ├── hooks/        # Data & AI hooks
+│   ├── lib/          # apiClient, dateKey helpers, queryClient, IndexedDB persister
+│   └── pages/        # Home, Login, Register, Dashboard, Calendar, MyHabits, Insights, Settings, Profile, etc.
+├── server/
+│   ├── controllers/  # Route handlers (including v1/)
+│   ├── domain/       # Pure functions: dates, schedule, streak, overview, retention, reminders, ics, weeklyReview
+│   ├── jobs/         # Scheduled reminder job runner
+│   ├── middleware/   # Auth, validation, error handling
+│   ├── models/       # Mongoose schemas
+│   ├── routes/       # Express routers (including v1/ and internal reminder endpoint)
+│   ├── schemas/      # Zod request/tool schemas
+│   ├── scripts/      # seed.js and migrate-completions.js
+│   └── services/     # External integrations (AI, push, email, storage)
+├── e2e/              # Playwright specs (incl. accessibility checks)
+└── docs/             # ARCHITECTURE.md, DECISIONS.md, BACKLOG.md, openapi.yaml, RELEASE_CHECKLIST.md
 ```
 
----
+## Running locally
 
-## Five Key Engineering Decisions
+### Requirements
+- Node.js `>=22.0.0 <26.0.0`
+- A MongoDB database (local MongoDB or a MongoDB Atlas cluster)
 
-All Architecture Decision Records live in [docs/DECISIONS.md](docs/DECISIONS.md). Five foundational choices:
+### 1. Install dependencies
 
-1. **Separate `Completion` collection (`D1`)** — One document per `(habitId, dateKey)` with a unique compound index enables per-day `status` (`done` | `skipped`), notes, fast range queries, and atomic upserts.
-2. **User-timezone `dateKey` (`D2`)** — All check-ins and streak windows use `YYYY-MM-DD` strings in `user.timezone` (`@date-fns/tz`) validated within `[today - 7 days, today]`, eliminating midnight UTC drift.
-3. **Pure computed streaks (`D3`)** — `currentStreak`, `bestStreak`, and retention flags are computed on read by pure functions in `server/domain/` (no `new Date()`, no DB access) rather than stored counters that drift.
-4. **Idempotent `PUT`/`DELETE` check-ins (`D4`)** — Avoiding toggle endpoints makes network retries and offline IndexedDB mutation replay safe against duplicate or inverted state.
-5. **Same-origin `/api` proxy + `SameSite=Lax` cookies (`D6`)** — Routing `/api/*` through Vercel rewrites keeps auth cookies first-party so Safari/ITP does not block sessions.
-
----
-
-## Run Locally (Under 10 Minutes)
-
-### Prerequisites
-- Node.js `>= 22.0.0 < 26.0.0`
-- A MongoDB connection string (local MongoDB or free MongoDB Atlas M0 cluster)
-
-### 1. Clone & install dependencies
+Root, server, and client each have their own `package.json`:
 
 ```bash
 git clone <your-repo-url> habit-tracker
@@ -98,65 +92,78 @@ cd ../client && npm install
 cd ..
 ```
 
-### 2. Configure environment variables
+### 2. Set up environment variables
 
-Copy the example files (never commit `.env` files):
+Copy the example files (keep `.env` files out of git):
 
 ```bash
 cp server/.env.example server/.env
 cp client/.env.example client/.env
 ```
 
-In `server/.env`, set at minimum:
-- `MONGO_URI` — your development MongoDB URI
-- `JWT_SECRET` — any random string (e.g. `openssl rand -hex 32`)
+Minimum required values in `server/.env`:
+- `MONGO_URI` — your dev MongoDB connection string
+- `JWT_SECRET` — a random secret string
 - `PORT=3000`
 - `CLIENT_URL=http://localhost:5173`
 
-Optional integrations (`CLOUDINARY_*`, `BREVO_API_KEY`, `VAPID_*`, `CRON_SECRET`, `AI_ENABLED=true` + `GEMINI_API_KEY`) can remain at their example defaults for local development.
+Optional variables in `server/.env.example`:
+- `CLOUDINARY_*` for avatar uploads
+- `BREVO_API_KEY` and `EMAIL_FROM` for password reset emails
+- `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, and `CRON_SECRET` for push reminders
+- `AI_ENABLED=true`, `GEMINI_API_KEY`, `AI_MODEL` (`gemini-3.5-flash-lite`), and `AI_DAILY_USER_LIMIT` for the AI Coach
+- `USE_CUSTOM_DNS` (defaults to `false`)
 
-### 3. Seed 90 days of demo data
+In `client/.env`:
+- `VITE_API_URL=http://localhost:3000`
+- `VITE_VAPID_PUBLIC_KEY=` (only needed if testing Web Push locally)
+
+### 3. Seed sample data (optional)
 
 ```bash
 cd server
 npm run seed
 ```
 
-This idempotently creates `demo@habitflow.local` (password: `DemoPassword123!`) with 6 varied habits (`daily`, `weekdays`, `timesPerWeek`, `timesPerMonth`, `minVersion`, and an archived habit) plus 90 days of realistic completion history. Pass `--email you@example.com` or set `DEMO_EMAIL` to target a different dev email. The script refuses to run when `NODE_ENV=production` unless `--force` is explicitly passed.
+Creates a demo account (`demo@habitflow.local` / `DemoPassword123!`) with sample habits and 90 days of history. You can override the email with `--email you@example.com` or `DEMO_EMAIL`. The script won't run with `NODE_ENV=production` unless you pass `--force`.
 
-### 4. Start the API and client dev servers
+### 4. Start the dev servers
 
-In terminal 1:
+Terminal 1 (API on `http://localhost:3000`):
 ```bash
 cd server
 npm run dev
 ```
 
-In terminal 2:
+Terminal 2 (Client on `http://localhost:5173`):
 ```bash
 cd client
 npm run dev
 ```
 
-Open `http://localhost:5173` and sign in with `demo@habitflow.local` / `DemoPassword123!`.
+## Scripts & testing
 
----
-
-## Testing & Verification
-
-| Check | Command | Notes |
+| Task | Command | Notes |
 | --- | --- | --- |
-| Server API & domain tests | `cd server && npm test` | Uses `TEST_MONGO_URI` from `server/.env.test` (see `server/.env.test.example`) |
+| Server tests | `cd server && npm test` | Uses `TEST_MONGO_URI` from `server/.env.test` (see `server/.env.test.example`) |
 | Server lint | `cd server && npm run lint` | ESLint |
-| Client unit/component tests | `cd client && npm test` | Vitest + Testing Library + MSW |
-| Client lint & production build | `cd client && npm run lint && npm run build` | ESLint + Vite + Workbox PWA bundle |
-| End-to-end & accessibility | `npm run e2e` | Playwright + `@axe-core/playwright` from repo root |
+| Seed demo data | `cd server && npm run seed` | Idempotent demo user + history |
+| Completion migration | `cd server && npm run migrate:completions` | Dev migration script (`server/scripts/migrate-completions.js`) |
+| Client tests | `cd client && npm test` | Vitest + Testing Library + MSW |
+| Client lint | `cd client && npm run lint` | ESLint |
+| Client build | `cd client && npm run build` | Production Vite build + Workbox service worker |
+| Bundle analyzer | `cd client && npm run analyze` | `vite build --mode analyze` |
+| E2E tests | `npm run e2e` | Playwright + axe accessibility checks (from repo root) |
+| Lighthouse CI | `npm run lhci` | Runs `lhci autorun` (from repo root) |
 
----
+## Docs
 
-## Documentation & Roadmap
+- [docs/openapi.yaml](docs/openapi.yaml) — OpenAPI 3.1.0 spec for `/healthz`, `/api/internal/reminders/run`, and `/api/v1/*`
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system overview
+- [docs/DECISIONS.md](docs/DECISIONS.md) — architecture decision records
+- [docs/BACKLOG.md](docs/BACKLOG.md) — planned improvements and ideas
+- [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) — pre-release checklist
 
-- **API Reference:** [docs/openapi.yaml](docs/openapi.yaml) (OpenAPI 3.1.0 covering `/healthz`, `/api/internal/reminders/run`, and all `/api/v1/*` endpoints)
-- **Architecture Decision Records:** [docs/DECISIONS.md](docs/DECISIONS.md)
-- **Backlog & Future Ideas:** [docs/BACKLOG.md](docs/BACKLOG.md)
-- **License:** [LICENSE](LICENSE)
+## License
+
+[MIT](LICENSE)
