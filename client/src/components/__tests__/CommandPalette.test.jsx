@@ -379,17 +379,23 @@ describe("CommandPalette", () => {
     });
 
     test("Nav does not render the legacy authenticated bar when signed in", async () => {
+      let aiStatusResolved = false;
+
       server.use(
         http.get("*/api/v1/habits", () => HttpResponse.json({ data: sampleHabits })),
-        http.get("*/api/v1/ai/status", () => HttpResponse.json({ enabled: true }))
+        http.get("*/api/v1/ai/status", () => {
+          aiStatusResolved = true;
+          return HttpResponse.json({ enabled: true });
+        })
       );
 
       renderPalette({ withNav: true });
       await waitFor(() => {
         expect(screen.getByText("Dashboard Page")).toBeInTheDocument();
+        expect(aiStatusResolved).toBe(true);
       });
 
-      expect(screen.getByRole("link", { name: /go to today/i })).toBeInTheDocument();
+      expect(await screen.findByRole("link", { name: /go to today/i })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /search.*ai/i })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /^logout$/i })).not.toBeInTheDocument();
     });
