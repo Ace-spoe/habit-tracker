@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { LazyMotion, MotionConfig } from "framer-motion";
 import { Toaster, toast } from "sonner";
-import { AuthProvider } from "./context/AuthContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider, useTheme } from "./context/ThemeContext";
 import {
   QUERY_CACHE_MAX_AGE_MS,
@@ -77,6 +77,29 @@ function ProtectedAppLayout() {
         </Suspense>
       </AppShell>
     </ProtectedRoute>
+  );
+}
+
+function NotFoundRoute() {
+  const { user } = useAuth();
+  if (user) {
+    return (
+      <AppShell>
+        <SlowServerBanner />
+        <Suspense fallback={<RouteFallback />}>
+          <NotFound />
+        </Suspense>
+      </AppShell>
+    );
+  }
+  return (
+    <>
+      <Nav />
+      <SlowServerBanner />
+      <Suspense fallback={<RouteFallback />}>
+        <NotFound />
+      </Suspense>
+    </>
   );
 }
 
@@ -176,8 +199,9 @@ const App = () => {
                         />
                         <Route path="/privacy" element={<Privacy />} />
                         <Route path="/terms" element={<Terms />} />
-                        <Route path="*" element={<NotFound />} />
                       </Route>
+
+                      <Route path="*" element={<NotFoundRoute />} />
 
                       <Route element={<ProtectedAppLayout />}>
                         <Route path="/dashboard" element={<Dashboard />} />

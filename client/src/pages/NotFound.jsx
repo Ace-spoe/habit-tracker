@@ -1,34 +1,31 @@
 import { Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 const NotFound = () => {
-  return (
-    <div className="relative min-h-screen w-full bg-canvas flex flex-col justify-between p-6 sm:p-8 font-sans text-ink overflow-x-hidden">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -top-32 left-1/4 w-[520px] h-[340px] rounded-full blur-[120px] z-0"
-        style={{ background: "var(--hf-glow)" }}
-      />
+  const { user } = useAuth();
 
+  return (
+    <div className="relative min-h-[70vh] w-full flex flex-col justify-between p-4 sm:p-8 font-sans text-ink overflow-x-clip">
       {/* Main Centered 404 Content */}
-      <main className="relative z-10 my-auto text-center flex flex-col items-center justify-center px-4 py-12">
-        <div className="hf-glass-card rounded-3xl p-8 sm:p-12 max-w-lg w-full flex flex-col items-center">
-          <h1 className="text-7xl sm:text-9xl font-semibold text-accent-text tracking-tight leading-none mb-4">
+      <main className="relative z-10 my-auto text-center flex flex-col items-center justify-center px-2 py-8 sm:py-12">
+        <div className="hf-glass-card rounded-3xl p-6 sm:p-12 max-w-lg w-full flex flex-col items-center">
+          <h1 className="text-6xl sm:text-8xl font-semibold text-accent-text tracking-tight leading-none mb-3">
             404
           </h1>
 
-          <h2 className="text-2xl sm:text-3xl font-semibold text-ink tracking-tight mb-2">
+          <h2 className="text-xl sm:text-3xl font-semibold text-ink tracking-tight mb-2">
             Page Not Found
           </h2>
 
-          <p className="text-sm sm:text-base text-ink-muted max-w-md mx-auto mb-8">
-            The habit you&apos;re looking for doesn&apos;t exist.
+          <p className="text-sm sm:text-base text-ink-muted max-w-md mx-auto mb-6">
+            The page you&apos;re looking for doesn&apos;t exist.
           </p>
 
           <Link
-            to="/"
-            className="hf-btn-lively min-h-[44px] inline-flex items-center px-6 py-3.5 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-sm rounded-xl transition-all shadow-sm"
+            to={user ? "/dashboard" : "/"}
+            className="hf-btn-lively min-h-[44px] inline-flex items-center px-6 py-3 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-sm rounded-xl transition-all shadow-sm"
           >
-            Go Back Home
+            {user ? "Go Back to Today" : "Go Back Home"}
           </Link>
         </div>
       </main>
