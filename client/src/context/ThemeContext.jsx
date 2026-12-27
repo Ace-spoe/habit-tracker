@@ -3,43 +3,44 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 
 export const THEME_STORAGE_KEY = "habitflow-theme";
 export const PALETTE_STORAGE_KEY = "habitflow-palette";
+export const DEFAULT_PALETTE = "teal";
 
 export const PALETTES = [
   {
     id: "cobalt",
-    name: "Obsidian Cobalt",
-    swatch: "#3366E6",
-    description: "Deep obsidian glass & crisp cobalt",
+    name: "Cobalt Slate",
+    swatch: "#2563eb",
+    description: "Neutral slate & crisp cobalt accent",
   },
   {
     id: "mono",
     name: "Monochrome Ink",
-    swatch: "#18181B",
-    description: "Pure B&W Swiss editorial focus",
+    swatch: "#18181b",
+    description: "Pure editorial black & white focus",
   },
   {
     id: "amber",
-    name: "Warm Sunlit",
-    swatch: "#D97706",
-    description: "Warm espresso, amber & emerald",
+    name: "Warm Amber",
+    swatch: "#b45309",
+    description: "Warm paper, espresso & amber",
   },
   {
     id: "teal",
-    name: "Teal & Coral",
-    swatch: "#0D9488",
-    description: "HabitFlow signature teal + coral",
+    name: "Teal Paper",
+    swatch: "#0f766e",
+    description: "HabitFlow signature calm teal ledger",
   },
   {
     id: "forest",
     name: "Forest & Sage",
     swatch: "#166534",
-    description: "Forest-obsidian & crisp sage",
+    description: "Quiet botanical green & graphite",
   },
   {
     id: "berry",
-    name: "Midnight Berry",
-    swatch: "#7C3AED",
-    description: "Expressive violet, mint & gold",
+    name: "Quiet Berry",
+    swatch: "#6d28d9",
+    description: "Neutral paper & muted violet ink",
   },
 ];
 
@@ -58,9 +59,9 @@ function getStoredTheme() {
 function getStoredPalette() {
   try {
     const raw = window.localStorage.getItem(PALETTE_STORAGE_KEY);
-    return VALID_PALETTES.has(raw) ? raw : "cobalt";
+    return VALID_PALETTES.has(raw) ? raw : DEFAULT_PALETTE;
   } catch {
-    return "cobalt";
+    return DEFAULT_PALETTE;
   }
 }
 
@@ -74,7 +75,7 @@ function getSystemPrefersDark() {
 const ThemeContext = createContext({
   theme: "system",
   resolvedTheme: "light",
-  palette: "cobalt",
+  palette: DEFAULT_PALETTE,
   setTheme: () => {},
   setPalette: () => {},
   toggleTheme: () => {},
@@ -137,7 +138,7 @@ export function ThemeProvider({ children, defaultTheme, defaultPalette }) {
   }, []);
 
   const setPalette = useCallback((nextPalette) => {
-    const normalized = VALID_PALETTES.has(nextPalette) ? nextPalette : "cobalt";
+    const normalized = VALID_PALETTES.has(nextPalette) ? nextPalette : DEFAULT_PALETTE;
     setPaletteState(normalized);
     try {
       window.localStorage.setItem(PALETTE_STORAGE_KEY, normalized);

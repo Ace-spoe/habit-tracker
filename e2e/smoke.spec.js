@@ -200,7 +200,7 @@ test.describe("T-24 Release smoke suite", () => {
     await page.waitForURL(/\/dashboard/);
     if (!baseURL) {
       await expect(page.getByText("Hydrate")).toBeVisible();
-      const completeBtn = page.getByRole("button", { name: /complete today/i }).first();
+      const completeBtn = page.getByRole("button", { name: /mark done/i }).first();
       await completeBtn.click();
       await expect(page.getByRole("button", { name: /undo/i }).first()).toBeVisible();
     }

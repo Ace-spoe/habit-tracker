@@ -108,7 +108,7 @@ describe("T-10 Onboarding flow and minVersion", () => {
 
     // Habit is now on Dashboard with its minVersion and immediate check-in button
     expect(await screen.findByText(/min:\s*take 3 sips of water/i)).toBeInTheDocument();
-    const completeBtn = await screen.findByRole("button", { name: /complete today/i });
+    const completeBtn = await screen.findByRole("button", { name: /mark done: drink water/i });
     await user.click(completeBtn);
 
     await waitFor(() => {

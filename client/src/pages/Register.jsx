@@ -1,7 +1,15 @@
 import { useId, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
+import { Check, Loader2 } from "lucide-react";
 import { apiClient } from "../lib/apiClient";
+import { HF_EASE } from "../components/ui/MotionPrimitives";
+
+const SAMPLE_ITEMS = [
+  { name: "Drink water", min: "1 glass", status: "done" },
+  { name: "Walk outside", min: "2 minutes", status: "skip" },
+  { name: "Read tonight", min: "1 page", status: "todo" },
+];
 
 const Register = () => {
   const shouldReduceMotion = useReducedMotion();
@@ -11,24 +19,19 @@ const Register = () => {
     password: "",
   });
   const [err, setErr] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
 
   const usernameId = useId();
   const emailId = useId();
   const passwordId = useId();
 
-  const chartData = [
-    { day: "M", height: "55%" },
-    { day: "T", height: "38%" },
-    { day: "W", height: "78%", highlighted: true },
-    { day: "T", height: "62%" },
-    { day: "F", height: "82%" },
-    { day: "S", height: "54%" },
-    { day: "S", height: "35%" },
-  ];
-
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
+    setErr(null);
+    setIsSubmitting(true);
 
     try {
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -36,135 +39,98 @@ const Register = () => {
       navigate("/login");
     } catch (error) {
       setErr(error?.message || "Registration failed");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
     <motion.div
-      initial={shouldReduceMotion ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.5 }}
-      className="relative min-h-screen w-full bg-canvas flex items-center justify-center p-0 md:p-6 font-sans text-ink overflow-x-hidden"
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.25, ease: HF_EASE }}
+      className="min-h-[calc(100dvh-4rem)] w-full bg-canvas flex items-center justify-center p-0 md:p-6 font-sans text-ink"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -top-32 left-1/4 w-[520px] h-[340px] rounded-full blur-[120px] z-0"
-        style={{ background: "var(--hf-glow)" }}
-      />
-
-      <main className="relative z-10 w-full max-w-6xl min-h-screen md:min-h-[700px] hf-glass-card md:rounded-3xl overflow-hidden flex flex-col md:flex-row">
-        {/* Left Animated Graph Panel (Only visible on md+ / Desktop) */}
-        <motion.div
-          initial={shouldReduceMotion ? false : { x: "-100%", opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-          className="hidden md:flex md:w-1/2 hf-nested-card p-8 sm:p-12 flex-col items-center justify-center relative overflow-hidden border-r border-border-subtle"
-        >
-          <div
-            aria-hidden="true"
-            className="absolute top-1/4 left-1/4 w-64 h-64 rounded-full blur-3xl pointer-events-none"
-            style={{ background: "var(--hf-glow)" }}
-          />
-          <div
-            aria-hidden="true"
-            className="absolute bottom-1/4 right-1/4 w-64 h-64 rounded-full blur-3xl pointer-events-none"
-            style={{ background: "var(--hf-glow)" }}
-          />
-
-          {/* Glass Graph Card */}
-          <div className="relative w-full max-w-md hf-glass-strong rounded-3xl p-6 sm:p-8">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="font-semibold text-ink text-base sm:text-lg">
-                Weekly Habit Score
-              </h2>
-              <div className="flex items-center gap-2 text-xs text-ink-muted font-medium">
-                <span className="w-2.5 h-2.5 rounded-full bg-accent" aria-hidden="true" />
-                Today
-              </div>
+      <main className="w-full max-w-5xl min-h-[calc(100dvh-4rem)] md:min-h-[620px] bg-surface md:border md:border-line md:rounded-2xl overflow-hidden flex flex-col md:flex-row">
+        {/* Left Calm Product Preview Panel */}
+        <div className="hidden md:flex md:w-1/2 bg-surface-elevated p-8 lg:p-10 flex-col items-center justify-center border-r border-line">
+          <div className="w-full max-w-sm bg-surface border border-line rounded-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-line">
+              <h2 className="text-sm font-semibold text-ink">First day ledger</h2>
+              <span className="text-xs text-ink-muted">Sample preview</span>
             </div>
 
-            <div className="relative h-48 w-full flex flex-col justify-between pt-2">
-              {[100, 80, 60, 40, 20, 0].map((val) => (
-                <div key={val} aria-hidden="true" className="w-full flex items-center gap-3">
-                  <span className="text-[10px] font-medium text-ink-muted w-5 text-right">
-                    {val}
+            <div className="space-y-2.5">
+              {SAMPLE_ITEMS.map((item) => (
+                <div
+                  key={item.name}
+                  className="p-3 rounded-xl bg-surface-elevated border border-border-subtle flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-ink truncate">{item.name}</p>
+                    <p className="text-xs text-ink-muted">Min: {item.min}</p>
+                  </div>
+                  <span
+                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs shrink-0 ${
+                      item.status === "done"
+                        ? "bg-accent text-accent-ink"
+                        : item.status === "skip"
+                          ? "bg-surface text-ink-muted border border-line"
+                          : "bg-surface border border-line-strong text-ink-subtle"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {item.status === "done" ? (
+                      <Check className="w-3.5 h-3.5" strokeWidth={2} />
+                    ) : item.status === "skip" ? (
+                      "»"
+                    ) : (
+                      "—"
+                    )}
                   </span>
-                  <div className="flex-1 border-b border-line" />
                 </div>
               ))}
-
-              <div className="absolute inset-0 pl-8 flex items-end justify-between pr-3 pb-4">
-                {chartData.map((bar, idx) => (
-                  <div key={idx} className="relative flex flex-col items-center h-full justify-end">
-                    {bar.highlighted && (
-                      <div className="absolute -top-2.5 w-3.5 h-3.5 rounded-full bg-accent border-2 border-surface shadow-sm flex items-center justify-center">
-                        <div className="w-1 h-1 rounded-full bg-surface" />
-                      </div>
-                    )}
-                    <motion.div
-                      initial={shouldReduceMotion ? false : { height: 0 }}
-                      animate={{ height: bar.height }}
-                      transition={{
-                        duration: 0.8,
-                        delay: 0.3 + idx * 0.08,
-                        ease: "easeOut",
-                      }}
-                      className="w-5 sm:w-7 rounded-t-lg bg-accent shadow-sm"
-                      style={{ opacity: bar.highlighted ? 1 : 0.78 }}
-                    />
-                    <span className="absolute -bottom-5 text-[10px] font-semibold text-ink-muted">
-                      {bar.day}
-                    </span>
-                  </div>
-                ))}
-              </div>
             </div>
           </div>
 
-          <div className="text-center mt-10 z-10">
-            <span className="inline-block px-3 py-1 rounded-full text-[11px] font-semibold text-accent-text bg-accent-soft border border-accent-line mb-3">
-              measure what matters
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-semibold text-ink tracking-tight">
-              Build Better Habits, Daily
-            </h2>
-            <p className="text-xs text-ink-muted mt-2 max-w-xs mx-auto leading-relaxed">
-              Track your progress, visualize your growth, and stay consistent with HabitFlow.
+          <div className="text-center mt-6 max-w-xs space-y-1.5">
+            <p className="text-sm font-medium text-ink">
+              Start small, stay local
+            </p>
+            <p className="text-xs text-ink-muted leading-relaxed">
+              Your time zone is detected automatically so every check-in matches your local day.
             </p>
           </div>
-        </motion.div>
+        </div>
 
         {/* Right Form Panel */}
-        <div className="w-full md:w-1/2 p-8 sm:p-12 flex flex-col justify-between">
-          <div className="my-auto py-8 max-w-sm w-full mx-auto">
-            {/* Form Header */}
-            <div className="text-center mb-8">
-              <h1 className="text-3xl font-semibold text-ink tracking-tight mb-2">
+        <div className="w-full md:w-1/2 p-6 sm:p-10 flex flex-col justify-between">
+          <div className="my-auto py-6 max-w-sm w-full mx-auto">
+            <div className="mb-8">
+              <h1 className="text-2xl sm:text-3xl font-semibold text-ink tracking-tight mb-2">
                 Create an account
               </h1>
-              <p className="text-xs text-ink-muted">
-                Start tracking your habits and measuring growth today
+              <p className="text-sm text-ink-muted">
+                Set up your personal habit ledger in a minute
               </p>
             </div>
 
-            {/* Error Display */}
             {err && (
               <motion.div
-                initial={shouldReduceMotion ? false : { opacity: 0, y: -10 }}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
                 role="alert"
-                className="mb-4 p-3 rounded-xl bg-danger-soft border border-danger-line text-danger text-xs font-medium text-center"
+                className="mb-4 p-3 rounded-lg bg-danger-soft border border-danger-line text-danger text-xs font-medium"
               >
                 {err}
               </motion.div>
             )}
 
-            {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label
                   htmlFor={usernameId}
-                  className="block text-xs font-semibold text-ink-muted mb-1.5"
+                  className="block text-xs font-medium text-ink-muted mb-1.5"
                 >
                   Username
                 </label>
@@ -178,16 +144,16 @@ const Register = () => {
                   onChange={(e) =>
                     setFormData({ ...formData, username: e.target.value })
                   }
-                  className="w-full min-h-[44px] px-4 py-3 rounded-xl border border-line text-sm text-ink placeholder:text-ink-muted hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-all"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface-elevated focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring transition-colors"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor={emailId}
-                  className="block text-xs font-semibold text-ink-muted mb-1.5"
+                  className="block text-xs font-medium text-ink-muted mb-1.5"
                 >
-                  Email Address
+                  Email address
                 </label>
                 <input
                   id={emailId}
@@ -199,14 +165,14 @@ const Register = () => {
                   onChange={(e) =>
                     setFormData({ ...formData, email: e.target.value })
                   }
-                  className="w-full min-h-[44px] px-4 py-3 rounded-xl border border-line text-sm text-ink placeholder:text-ink-muted hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-all"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface-elevated focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring transition-colors"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor={passwordId}
-                  className="block text-xs font-semibold text-ink-muted mb-1.5"
+                  className="block text-xs font-medium text-ink-muted mb-1.5"
                 >
                   Password
                 </label>
@@ -220,15 +186,19 @@ const Register = () => {
                   onChange={(e) =>
                     setFormData({ ...formData, password: e.target.value })
                   }
-                  className="w-full min-h-[44px] px-4 py-3 rounded-xl border border-line text-sm text-ink placeholder:text-ink-muted hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-all"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface-elevated focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring transition-colors"
                 />
               </div>
 
               <button
                 type="submit"
-                className="hf-btn-lively w-full min-h-[44px] py-3.5 px-4 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-sm rounded-xl transition-all shadow-sm mt-2 cursor-pointer"
+                disabled={isSubmitting}
+                className="hf-control w-full min-h-[44px] py-2.5 px-4 bg-accent hover:bg-accent-hover disabled:opacity-65 disabled:cursor-not-allowed text-accent-ink font-medium text-sm rounded-lg mt-2 cursor-pointer inline-flex items-center justify-center gap-2"
               >
-                Register
+                {isSubmitting && (
+                  <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" strokeWidth={1.5} aria-hidden="true" />
+                )}
+                <span>{isSubmitting ? "Creating account…" : "Register"}</span>
               </button>
             </form>
 
@@ -236,27 +206,20 @@ const Register = () => {
               Already have an account?{" "}
               <Link
                 to="/login"
-                className="font-semibold text-accent-text hover:underline transition-colors"
+                className="font-medium text-accent-text hover:underline"
               >
                 Sign in
               </Link>
             </p>
           </div>
 
-          {/* Footer */}
-          <div className="text-center md:text-left text-[11px] text-ink-muted flex flex-col sm:flex-row justify-between items-center gap-2 pt-4">
-            <p>© {new Date().getFullYear()} HabitFlow Technologies Inc.</p>
-            <div className="flex justify-center gap-4">
-              <Link
-                to="/privacy"
-                className="min-h-[24px] inline-flex items-center hover:text-ink transition-colors"
-              >
+          <div className="text-xs text-ink-muted flex flex-col sm:flex-row justify-between items-center gap-2 pt-4 border-t border-line">
+            <p className="tabular-nums">© 2026 HabitFlow</p>
+            <div className="flex gap-4">
+              <Link to="/privacy" className="min-h-[24px] inline-flex items-center hover:text-ink">
                 Privacy
               </Link>
-              <Link
-                to="/terms"
-                className="min-h-[24px] inline-flex items-center hover:text-ink transition-colors"
-              >
+              <Link to="/terms" className="min-h-[24px] inline-flex items-center hover:text-ink">
                 Terms
               </Link>
             </div>

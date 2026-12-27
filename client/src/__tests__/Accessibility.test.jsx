@@ -76,7 +76,7 @@ describe("T-18 Accessibility", () => {
     const liveRegion = document.querySelector('[aria-live="polite"]');
     expect(liveRegion).not.toBeNull();
 
-    const completeButtons = screen.getAllByRole("button", { name: /complete today/i });
+    const completeButtons = screen.getAllByRole("button", { name: /mark done/i });
     await user.click(completeButtons[0]);
 
     expect(onToggleComplete).toHaveBeenCalledTimes(1);
@@ -107,14 +107,14 @@ describe("T-18 Accessibility", () => {
     );
 
     // Done status has explicit text and SVG icon
-    const doneButton = screen.getByRole("button", { name: /done today \(click to undo\)/i });
+    const doneButton = screen.getByRole("button", { name: /done for read 20 pages, click to undo/i });
     expect(doneButton).toBeInTheDocument();
     expect(doneButton.querySelector("svg")).not.toBeNull();
 
-    // Skipped status has explicit text badge and SVG icon
+    // Skipped status has explicit text badge and glyph
     expect(screen.getByText(/skipped today/i)).toBeInTheDocument();
     const undoSkipButton = screen.getByRole("button", { name: /undo skip/i });
-    expect(undoSkipButton.querySelector("svg")).not.toBeNull();
+    expect(undoSkipButton).toHaveTextContent(/»|undo skip/i);
 
     // Streak indicators include text (e.g. "Streak: 3 days") alongside flame icon
     expect(screen.getByText(/Streak: 3 days/i)).toBeInTheDocument();

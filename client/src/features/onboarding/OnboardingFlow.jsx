@@ -65,15 +65,15 @@ export default function OnboardingFlow({
   return (
     <section
       aria-labelledby="onboarding-heading"
-      className="bg-surface rounded-3xl p-6 sm:p-10 border border-line shadow-xl shadow-teal-900/5 max-w-2xl mx-auto my-6 space-y-6"
+      className="bg-surface rounded-2xl p-6 sm:p-8 border border-line max-w-2xl mx-auto my-6 space-y-6"
     >
       <div className="space-y-1.5 text-center sm:text-left">
-        <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider text-accent-text bg-accent-soft border border-accent-line">
-          Quick Start
+        <span className="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium text-accent-text bg-accent-soft border border-accent-line">
+          Quick start
         </span>
         <h2
           id="onboarding-heading"
-          className="text-xl sm:text-2xl font-extrabold text-ink"
+          className="text-xl sm:text-2xl font-semibold text-ink"
         >
           Start your first habit in under 60 seconds
         </h2>
@@ -97,7 +97,7 @@ export default function OnboardingFlow({
                   : "bg-surface-muted/60 border-line hover:bg-surface-muted"
               }`}
             >
-              <p className="text-sm font-extrabold text-ink">{template.name}</p>
+              <p className="text-sm font-semibold text-ink">{template.name}</p>
               <p className="text-xs text-ink-subtle mt-1">{template.description}</p>
             </button>
           );
@@ -137,7 +137,7 @@ export default function OnboardingFlow({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full sm:w-auto min-h-[44px] px-6 py-3 bg-accent hover:bg-accent-hover disabled:opacity-60 text-accent-ink font-extrabold text-xs rounded-xl transition-colors shadow-md shadow-teal-500/20 cursor-pointer"
+            className="hf-control w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-accent hover:bg-accent-hover disabled:opacity-60 text-accent-ink font-medium text-sm rounded-lg cursor-pointer"
           >
             {isSubmitting ? "Creating..." : "Start This Habit"}
           </button>
@@ -145,7 +145,7 @@ export default function OnboardingFlow({
           <button
             type="button"
             onClick={onOpenCustomDialog}
-            className="w-full sm:w-auto min-h-[44px] px-5 py-3 bg-surface-muted hover:bg-surface-muted/80 text-ink font-bold text-xs rounded-xl transition-colors cursor-pointer"
+            className="hf-control w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-surface-elevated border border-line hover:bg-surface-muted text-ink font-medium text-sm rounded-lg cursor-pointer"
           >
             Or create a custom habit
           </button>

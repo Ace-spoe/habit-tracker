@@ -40,7 +40,7 @@ function ComebackHabitRow({ habit, onRestartSuccess }) {
     <li className="rounded-xl bg-surface border border-line p-4 space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h3 className="text-sm font-bold text-ink">{habit.name}</h3>
+          <h3 className="text-sm font-medium text-ink">{habit.name}</h3>
           {typeof daysMissed === "number" && daysMissed > 0 && (
             <p className="text-xs text-ink-subtle mt-0.5">
               Away for {daysMissed} scheduled {daysMissed === 1 ? "day" : "days"}
@@ -81,7 +81,7 @@ function ComebackHabitRow({ habit, onRestartSuccess }) {
           type="button"
           onClick={handleRestartSmaller}
           disabled={isPending}
-          className="min-h-[44px] px-4 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-accent-ink font-bold text-xs transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring motion-reduce:transition-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          className="hf-control min-h-[40px] px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-ink font-medium text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
         >
           {isPending ? "Updating..." : "Restart smaller"}
         </button>
@@ -90,7 +90,7 @@ function ComebackHabitRow({ habit, onRestartSuccess }) {
           type="button"
           onClick={handleKeepCurrentPlan}
           disabled={isPending}
-          className="min-h-[44px] px-4 py-2.5 rounded-xl bg-surface-muted hover:bg-surface-muted/80 text-ink border border-line font-semibold text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring motion-reduce:transition-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          className="hf-control min-h-[40px] px-4 py-2 rounded-lg bg-surface-elevated hover:bg-surface-muted text-ink border border-line font-medium text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
         >
           Keep current plan
         </button>
@@ -111,10 +111,10 @@ export default function ComebackBanner({ habits = [], onRestartSuccess }) {
   return (
     <section
       aria-label="Welcome back"
-      className="rounded-2xl bg-accent-soft/70 border border-accent-line p-5 sm:p-6 shadow-sm space-y-4"
+      className="rounded-2xl bg-accent-soft border border-accent-line p-5 space-y-4"
     >
       <div>
-        <h2 className="text-base font-bold text-ink">
+        <h2 className="text-base font-semibold text-ink">
           Welcome back — ready to restart smaller?
         </h2>
         <p className="text-xs text-ink-subtle mt-1">

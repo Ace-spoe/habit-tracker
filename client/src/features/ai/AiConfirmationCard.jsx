@@ -134,7 +134,7 @@ export default function AiConfirmationCard({ proposal, onConfirmed, onCancel }) 
           type="button"
           onClick={handleConfirm}
           disabled={isPending}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-50"
+          className="hf-control inline-flex min-h-[40px] items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
         >
           {isPending ? "Applying…" : "Confirm"}
         </button>
@@ -142,7 +142,7 @@ export default function AiConfirmationCard({ proposal, onConfirmed, onCancel }) 
           type="button"
           onClick={() => onCancel?.()}
           disabled={isPending}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-muted disabled:opacity-50"
+          className="hf-control inline-flex min-h-[40px] items-center justify-center rounded-lg border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-muted disabled:opacity-50 cursor-pointer"
         >
           Cancel
         </button>

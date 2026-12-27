@@ -25,16 +25,16 @@ export default function SlowServerBanner({ onRetry }) {
     <div
       role="status"
       aria-live="polite"
-      className="mx-auto max-w-7xl px-4 sm:px-8 pt-4"
+      className="mx-auto max-w-[1440px] px-4 sm:px-6 pt-4"
     >
-      <div className="rounded-2xl bg-accent-soft border border-accent-line px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+      <div className="rounded-xl bg-accent-soft border border-accent-line px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p className="text-xs sm:text-sm font-medium text-ink">
           Waking up the server — this can take up to 30–60 seconds on the free tier. Your cached habits are still available.
         </p>
         <button
           type="button"
           onClick={handleRetry}
-          className="min-h-[44px] px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-accent-ink font-bold text-xs transition-colors shrink-0 cursor-pointer self-start sm:self-auto"
+          className="hf-control min-h-[40px] px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-ink font-medium text-xs shrink-0 cursor-pointer self-start sm:self-auto"
         >
           Retry
         </button>

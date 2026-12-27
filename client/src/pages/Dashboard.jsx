@@ -1,12 +1,14 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { m, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faBorderAll,
-  faList,
-  faPlus,
-} from "@fortawesome/free-solid-svg-icons";
+  ChevronLeft,
+  ChevronRight,
+  LayoutGrid,
+  List,
+  Plus,
+  Search,
+} from "lucide-react";
 const HabitDetail = lazy(() => import("./HabitDetail"));
 import HabitFormDialog from "../features/habits/HabitFormDialog";
 import HabitStreakOverlay from "../features/habits/HabitStreakOverlay";
@@ -18,6 +20,7 @@ import ComebackBanner from "../features/retention/ComebackBanner";
 import PageHero from "../components/PageHero";
 import { SkeletonCard } from "../components/ui/Skeleton";
 import EmptyState from "../components/ui/EmptyState";
+import { DailyProgressBar, HF_EASE } from "../components/ui/MotionPrimitives";
 import { HABIT_CATEGORIES } from "../features/habits/categoryConstants";
 import {
   canSkipHabit,
@@ -37,24 +40,6 @@ import {
   useUpdateHabit,
 } from "../hooks/useHabits";
 import { useCompletionsRange } from "../hooks/useActivity";
-
-const SearchIcon = () => (
-  <svg className="w-4 h-4 text-ink-subtle" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-  </svg>
-);
-
-const ChevronLeftIcon = () => (
-  <svg className="w-4 h-4" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-  </svg>
-);
-
-const ChevronRightIcon = () => (
-  <svg className="w-4 h-4" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-  </svg>
-);
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -144,6 +129,19 @@ const Dashboard = () => {
   const progressPct = scheduledTodayTotal
     ? Math.round((done.length / scheduledTodayTotal) * 100)
     : 0;
+
+  // Calm celebration toast when user completes 100% of scheduled habits today
+  const prevProgressRef = useRef(progressPct);
+  useEffect(() => {
+    if (
+      scheduledTodayTotal > 0 &&
+      prevProgressRef.current < 100 &&
+      progressPct === 100
+    ) {
+      toast.success("All scheduled habits done for today");
+    }
+    prevProgressRef.current = progressPct;
+  }, [progressPct, scheduledTodayTotal]);
 
   function openCreateDialog() {
     setErr("");
@@ -298,117 +296,109 @@ const Dashboard = () => {
     <m.div
       initial={false}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.25 }}
+      transition={{ duration: 0.2, ease: HF_EASE }}
       className="w-full font-sans text-ink"
     >
-      <div className="max-w-5xl mx-auto w-full space-y-5 min-w-0">
+      <div className="w-full space-y-5 min-w-0">
         {/* Top Hero & Filter Controls */}
-        <div className="hf-glass-card rounded-3xl p-4 sm:p-6 space-y-5">
+        <div className="bg-surface border border-line rounded-2xl p-5 sm:p-6 space-y-4">
           <PageHero
-            eyebrow={`Daily Focus · ${formatDateKeyLabel(todayDateKey)}`}
-            title="Today's Habits"
-            subtitle={`${done.length} of ${scheduledTodayTotal} completed (${progressPct}%) · Past days locked`}
+            eyebrow={formatDateKeyLabel(todayDateKey)}
+            title="Today"
+            subtitle={`${done.length} of ${scheduledTodayTotal} completed · Past days read-only`}
             rightSlot={
               <div className="flex flex-wrap items-center gap-2">
                 <div
                   role="group"
                   aria-label="View mode"
-                  className="inline-flex rounded-xl p-1 hf-nested-card"
+                  className="inline-flex rounded-lg p-1 bg-surface-elevated border border-border-subtle"
                 >
-                  <button
-                    type="button"
-                    aria-pressed={viewMode === "list"}
-                    onClick={() => setViewMode("list")}
-                    className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                      viewMode === "list"
-                        ? "bg-accent text-accent-ink"
-                        : "text-ink-muted hover:text-ink"
-                    }`}
-                  >
-                    <FontAwesomeIcon icon={faList} className="w-3 h-3" aria-hidden="true" />
-                    <span>List</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={viewMode === "card"}
-                    onClick={() => setViewMode("card")}
-                    className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                      viewMode === "card"
-                        ? "bg-accent text-accent-ink"
-                        : "text-ink-muted hover:text-ink"
-                    }`}
-                  >
-                    <FontAwesomeIcon icon={faBorderAll} className="w-3 h-3" aria-hidden="true" />
-                    <span>Cards</span>
-                  </button>
+                  {[
+                    { id: "list", label: "List", Icon: List },
+                    { id: "card", label: "Cards", Icon: LayoutGrid },
+                  ].map(({ id, label, Icon }) => {
+                    const selected = viewMode === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setViewMode(id)}
+                        className={`relative min-h-[32px] px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                          selected ? "text-ink" : "text-ink-muted hover:text-ink"
+                        }`}
+                      >
+                        {selected && (
+                          <m.span
+                            layoutId="dashboard-view-pill"
+                            transition={{ duration: 0.18, ease: HF_EASE }}
+                            className="absolute inset-0 rounded-md bg-surface border border-line"
+                          />
+                        )}
+                        <Icon className="relative z-10 w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
+                        <span className="relative z-10">{label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <button
                   type="button"
                   onClick={openCreateDialog}
-                  className="hf-btn-lively min-h-[44px] px-4 sm:px-5 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-bold text-xs sm:text-sm rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+                  className="hf-control min-h-[44px] px-4 py-2 bg-accent hover:bg-accent-hover text-accent-ink font-medium text-sm rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <FontAwesomeIcon icon={faPlus} className="w-4 h-4" aria-hidden="true" />
-                  <span>Add New Habit</span>
+                  <Plus className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+                  <span>Add new habit</span>
                 </button>
               </div>
             }
           />
 
-          {/* Daily Progress Bar */}
+          {/* GPU Daily Progress Bar */}
           {scheduledTodayTotal > 0 && (
-            <div
-              role="progressbar"
-              aria-label="Daily completion progress"
-              aria-valuenow={progressPct}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              className="w-full h-2.5 rounded-full overflow-hidden hf-nested-card"
-            >
-              <div
-                className="h-full rounded-full transition-all duration-300 bg-accent"
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
+            <DailyProgressBar
+              progressPct={progressPct}
+              label="Daily completion progress"
+            />
           )}
 
           {/* Controls Bar: Search & Category Filter */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-border-subtle">
-            <div className="relative flex items-center">
-              <div className="absolute left-3.5 pointer-events-none">
-                <SearchIcon />
-              </div>
+          <div className="flex flex-col sm:flex-row gap-2.5 pt-3 border-t border-line">
+            <div className="relative flex items-center flex-1">
+              <Search
+                className="w-4 h-4 text-ink-subtle absolute left-3 pointer-events-none"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
               <input
                 type="text"
                 aria-label="Search habits"
-                placeholder="Search habits..."
+                placeholder="Search habits"
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                className="w-full min-h-[44px] pl-10 pr-4 py-2 rounded-xl border border-line text-xs text-ink placeholder:text-ink-subtle hf-nested-card focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-colors"
+                className="w-full min-h-[40px] pl-9 pr-3 py-2 rounded-lg border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface-elevated focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring transition-colors"
               />
             </div>
 
-            <div>
-              <select
-                aria-label="Filter by category"
-                value={category}
-                onChange={(e) => {
-                  setCategory(e.target.value);
-                  setPage(1);
-                }}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-line text-xs hf-nested-card focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-colors text-ink"
-              >
-                <option value="">All Categories</option>
-                {HABIT_CATEGORIES.map((cat) => (
-                  <option key={cat.value} value={cat.value}>
-                    {cat.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <select
+              aria-label="Filter by category"
+              value={category}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setPage(1);
+              }}
+              className="sm:w-48 min-h-[40px] px-3 py-2 rounded-lg border border-line text-sm bg-surface-elevated focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring transition-colors text-ink"
+            >
+              <option value="">All categories</option>
+              {HABIT_CATEGORIES.map((cat) => (
+                <option key={cat.value} value={cat.value}>
+                  {cat.label}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -417,10 +407,10 @@ const Dashboard = () => {
           {displayErr && (
             <m.div
               role="alert"
-              initial={{ opacity: 0, y: -10 }}
+              initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="p-4 rounded-2xl bg-danger-soft border border-danger-line text-danger text-xs font-medium text-center shadow-sm"
+              exit={{ opacity: 0, y: -6 }}
+              className="p-3.5 rounded-xl bg-danger-soft border border-danger-line text-danger text-sm font-medium text-center"
             >
               {displayErr}
             </m.div>
@@ -455,12 +445,10 @@ const Dashboard = () => {
         {/* Empty Filter State */}
         {!loading && habits.length === 0 && (debouncedSearch || category) && (
           <EmptyState
-            icon={
-              <FontAwesomeIcon icon={faPlus} className="w-5 h-5" aria-hidden="true" />
-            }
+            icon={<Plus className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />}
             title="No habits found"
-            description="You don't have any habits registered matching your criteria. Click below to add one!"
-            actionLabel="Add Your First Habit"
+            description="No habits match your current search or category filter."
+            actionLabel="Add your first habit"
             onAction={openCreateDialog}
             className="max-w-lg mx-auto my-8"
           />
@@ -481,7 +469,7 @@ const Dashboard = () => {
 
         {/* Today View */}
         {!loading && habits.length > 0 && (
-          <div className="hf-glass-card rounded-3xl p-4 sm:p-6">
+          <div className="bg-surface border border-line rounded-2xl p-5 sm:p-6">
             <TodayView
               habits={habits}
               todayDateKey={todayDateKey}
@@ -501,18 +489,18 @@ const Dashboard = () => {
 
         {/* Pagination Bar */}
         {!loading && habits.length > 0 && pagination.totalPages > 1 && (
-          <div className="hf-glass-card rounded-2xl p-4 flex items-center justify-between text-xs text-ink-muted">
+          <div className="bg-surface border border-line rounded-xl p-4 flex items-center justify-between text-xs text-ink-muted">
             <button
               type="button"
               onClick={handlePrev}
               disabled={pagination.currentPage <= 1}
-              className="hf-btn-lively min-h-[36px] px-3 py-2 rounded-xl border border-line hover:bg-surface-muted disabled:opacity-40 transition-colors flex items-center gap-1 font-semibold cursor-pointer"
+              className="hf-control min-h-[36px] px-3 py-1.5 rounded-lg border border-line hover:bg-surface-elevated disabled:opacity-40 inline-flex items-center gap-1 font-medium cursor-pointer"
             >
-              <ChevronLeftIcon />
+              <ChevronLeft className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
               <span>Previous</span>
             </button>
 
-            <span className="font-semibold text-ink">
+            <span className="font-medium text-ink tabular-nums">
               Page {pagination.currentPage} of {pagination.totalPages}
             </span>
 
@@ -520,10 +508,10 @@ const Dashboard = () => {
               type="button"
               onClick={handleNext}
               disabled={pagination.currentPage >= pagination.totalPages}
-              className="hf-btn-lively min-h-[36px] px-3 py-2 rounded-xl border border-line hover:bg-surface-muted disabled:opacity-40 transition-colors flex items-center gap-1 font-semibold cursor-pointer"
+              className="hf-control min-h-[36px] px-3 py-1.5 rounded-lg border border-line hover:bg-surface-elevated disabled:opacity-40 inline-flex items-center gap-1 font-medium cursor-pointer"
             >
               <span>Next</span>
-              <ChevronRightIcon />
+              <ChevronRight className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
             </button>
           </div>
         )}

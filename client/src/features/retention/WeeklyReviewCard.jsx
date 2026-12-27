@@ -20,7 +20,7 @@ function getRateBadge(rate) {
   return {
     label: "Building up",
     symbol: "○",
-    className: "border-line bg-surface-muted text-ink-muted",
+    className: "border-line bg-surface-elevated text-ink-muted",
   };
 }
 
@@ -49,12 +49,12 @@ export default function WeeklyReviewCard() {
     return (
       <section
         aria-labelledby={headingId}
-        className="rounded-2xl border border-line bg-surface p-6 shadow-sm"
+        className="rounded-2xl border border-line bg-surface p-5"
       >
-        <h2 id={headingId} className="text-lg font-semibold text-ink">
+        <h2 id={headingId} className="text-sm font-medium text-ink">
           Weekly review
         </h2>
-        <p className="mt-2 text-sm text-ink-muted">Loading your 7-day review…</p>
+        <p className="mt-2 text-xs text-ink-muted">Loading your 7-day review…</p>
       </section>
     );
   }
@@ -63,12 +63,12 @@ export default function WeeklyReviewCard() {
     return (
       <section
         aria-labelledby={headingId}
-        className="rounded-2xl border border-line bg-surface p-6 shadow-sm"
+        className="rounded-2xl border border-line bg-surface p-5"
       >
-        <h2 id={headingId} className="text-lg font-semibold text-ink">
+        <h2 id={headingId} className="text-sm font-medium text-ink">
           Weekly review
         </h2>
-        <p className="mt-2 text-sm text-ink-muted">
+        <p className="mt-2 text-xs text-ink-muted">
           Weekly review stats are temporarily unavailable.
         </p>
       </section>
@@ -92,86 +92,80 @@ export default function WeeklyReviewCard() {
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-2xl border border-line bg-surface p-6 shadow-sm"
+      className="rounded-2xl border border-line bg-surface p-5 space-y-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id={headingId} className="text-lg font-semibold text-ink">
+          <h2 id={headingId} className="text-sm font-medium text-ink">
             Weekly review
           </h2>
-          {review.startDateKey && review.endDateKey && (
-            <p className="mt-0.5 text-xs text-ink-muted">
-              {review.startDateKey} to {review.endDateKey}
-            </p>
-          )}
+          <p className="mt-0.5 text-xs text-ink-subtle tabular-nums">
+            {review.startDateKey && review.endDateKey
+              ? `Last 7 days · ${review.startDateKey} to ${review.endDateKey}`
+              : "Last 7 days"}
+          </p>
         </div>
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${badge.className}`}
+          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium ${badge.className}`}
         >
           <span aria-hidden="true">{badge.symbol}</span>
           <span>{badge.label}</span>
         </span>
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-line bg-surface-elevated p-4">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-border-subtle bg-surface-elevated p-4">
           <p className="text-xs font-medium text-ink-muted">Completion rate</p>
-          <p className="mt-1 text-2xl font-bold text-ink">{rate}%</p>
-          <p className="mt-0.5 text-xs text-ink-subtle">
+          <p className="mt-1 text-2xl font-semibold text-ink tabular-nums">{rate}%</p>
+          <p className="mt-0.5 text-xs text-ink-subtle tabular-nums">
             {completedCount} of {scheduledCount} scheduled
           </p>
         </div>
 
-        <div className="rounded-xl border border-line bg-surface-elevated p-4">
+        <div className="rounded-xl border border-border-subtle bg-surface-elevated p-4">
           <p className="text-xs font-medium text-ink-muted">Best day</p>
           {review.bestDay ? (
             <>
-              <p className="mt-1 text-2xl font-bold text-ink">{review.bestDay.label}</p>
-              <p className="mt-0.5 text-xs text-ink-subtle">
+              <p className="mt-1 text-2xl font-semibold text-ink">{review.bestDay.label}</p>
+              <p className="mt-0.5 text-xs text-ink-subtle tabular-nums">
                 {review.bestDay.completed} completed ({review.bestDay.rate}%)
               </p>
             </>
           ) : (
             <>
-              <p className="mt-1 text-lg font-semibold text-ink">—</p>
+              <p className="mt-1 text-lg font-medium text-ink">—</p>
               <p className="mt-0.5 text-xs text-ink-subtle">No check-ins yet</p>
             </>
           )}
         </div>
 
-        <div className="rounded-xl border border-line bg-surface-elevated p-4">
+        <div className="rounded-xl border border-border-subtle bg-surface-elevated p-4">
           <p className="text-xs font-medium text-ink-muted">Longest streak</p>
-          <p className="mt-1 text-2xl font-bold text-ink">
+          <p className="mt-1 text-2xl font-semibold text-ink tabular-nums">
             {longestStreak} {longestStreak === 1 ? "day" : "days"}
           </p>
           <p className="mt-0.5 text-xs text-ink-subtle">Across active habits</p>
         </div>
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-line bg-surface-muted p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-accent-text">
-            Win
-          </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-xl border border-border-subtle bg-surface-elevated p-4">
+          <p className="text-xs font-medium text-accent-text">Win</p>
           <p className="mt-1 text-sm text-ink">{review.win}</p>
         </div>
-        <div className="rounded-xl border border-line bg-surface-muted p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-            Suggestion
-          </p>
+        <div className="rounded-xl border border-border-subtle bg-surface-elevated p-4">
+          <p className="text-xs font-medium text-ink-muted">Suggestion</p>
           <p className="mt-1 text-sm text-ink">{review.suggestion}</p>
         </div>
       </div>
 
       {aiEnabled && isNarrativePending && (
-        <p className="mt-4 text-xs text-ink-muted">Generating weekly summary…</p>
+        <p className="text-xs text-ink-muted">Generating weekly summary…</p>
       )}
 
       {showAiNarrative && (
-        <div className="mt-4 rounded-xl border border-accent-line bg-accent-soft p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-accent-text">
-            Weekly summary
-          </p>
+        <div className="rounded-xl border border-accent-line bg-accent-soft p-4">
+          <p className="text-xs font-medium text-accent-text">Weekly summary</p>
           <p className="mt-1 text-sm text-ink">{narrativeData.narrative}</p>
         </div>
       )}

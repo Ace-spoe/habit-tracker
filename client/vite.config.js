@@ -24,8 +24,8 @@ export default defineConfig(({ mode }) => ({
         description: "Build consistent habits without the guilt.",
         start_url: "/",
         display: "standalone",
-        theme_color: "#0d9488",
-        background_color: "#f8fafc",
+        theme_color: "#0f766e",
+        background_color: "#f7f4ee",
         icons: [
           {
             src: "/icons/icon-192.png",

@@ -55,6 +55,7 @@ function renderPalette({ authenticated = true, withNav = false } = {}) {
             <CommandPalette />
             <Routes>
               <Route path="/dashboard" element={<div>Dashboard Page</div>} />
+              <Route path="/insights" element={<div>Insights Page</div>} />
               <Route path="/overview" element={<div>Overview Page</div>} />
               <Route path="/profile" element={<div>Profile Page</div>} />
             </Routes>
@@ -83,7 +84,7 @@ const sampleHabits = [
 ];
 
 describe("CommandPalette", () => {
-  test("opens on Ctrl+K, filters items, and navigates to Overview", async () => {
+  test("opens on Ctrl+K, filters items, and navigates to Insights via overview keyword", async () => {
     const user = userEvent.setup();
     server.use(
       http.get("*/api/v1/habits", () => HttpResponse.json({ data: sampleHabits })),
@@ -101,10 +102,10 @@ describe("CommandPalette", () => {
     const input = await screen.findByLabelText("Command palette search");
     await user.type(input, "Overview");
 
-    const overviewItem = await screen.findByText("Go to Overview");
-    await user.click(overviewItem);
+    const insightsItem = await screen.findByText("Go to Insights");
+    await user.click(insightsItem);
 
-    expect(await screen.findByText("Overview Page")).toBeInTheDocument();
+    expect(await screen.findByText("Insights Page")).toBeInTheDocument();
   });
 
   test("marks a habit done and skips a daily habit via idempotent PUT", async () => {
@@ -234,7 +235,7 @@ describe("CommandPalette", () => {
       });
 
       expect(await screen.findByLabelText("Command palette search")).toBeInTheDocument();
-      expect(await screen.findByText("Go to Overview")).toBeInTheDocument();
+      expect(await screen.findByText("Go to Insights")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "How was my week?" })).not.toBeInTheDocument();
 
       // Dispatching with detail: { mode: "ai" } switches to Ask AI mode

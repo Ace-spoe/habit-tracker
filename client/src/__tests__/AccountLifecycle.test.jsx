@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -97,12 +97,8 @@ describe("Account lifecycle UI (T-12)", () => {
     });
   });
 
-  test("Profile triggers JSON and CSV exports and deletes account via Radix confirmation dialog", async () => {
-    const requestedFormats = [];
+  test("Profile links to Settings for data export and deletes account via Radix confirmation dialog", async () => {
     let deletedCalled = false;
-
-    const createObjectURLSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mock-url");
-    const revokeObjectURLSpy = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
 
     server.use(
       http.get("*/api/v1/auth/me", () => {
@@ -117,18 +113,6 @@ describe("Account lifecycle UI (T-12)", () => {
             profilePicture: { url: "", public_id: "" },
           },
         });
-      }),
-      http.get("*/api/v1/me/export", ({ request }) => {
-        const url = new URL(request.url);
-        const fmt = url.searchParams.get("format");
-        requestedFormats.push(fmt);
-        if (fmt === "csv") {
-          return new HttpResponse("habitId,habitName\n1,Run", {
-            status: 200,
-            headers: { "Content-Type": "text/csv" },
-          });
-        }
-        return HttpResponse.json({ user: { email: "alice@example.com" }, habits: [], completions: [] });
       }),
       http.delete("*/api/v1/me", () => {
         deletedCalled = true;
@@ -158,12 +142,8 @@ describe("Account lifecycle UI (T-12)", () => {
       expect(screen.getByTestId("auth-state")).toHaveTextContent("alice@example.com");
     });
 
-    await user.click(screen.getByRole("button", { name: /export json/i }));
-    await user.click(screen.getByRole("button", { name: /export csv/i }));
-
-    await waitFor(() => {
-      expect(requestedFormats).toEqual(["json", "csv"]);
-    });
+    const settingsLink = screen.getByRole("link", { name: /preferences and integrations/i });
+    expect(settingsLink).toHaveAttribute("href", "/settings");
 
     await user.click(screen.getByRole("button", { name: /^delete account$/i }));
     const dialog = await screen.findByRole("dialog");
@@ -175,8 +155,5 @@ describe("Account lifecycle UI (T-12)", () => {
       expect(deletedCalled).toBe(true);
       expect(screen.getByTestId("auth-state")).toHaveTextContent("logged-out");
     });
-
-    createObjectURLSpy.mockRestore();
-    revokeObjectURLSpy.mockRestore();
   });
 });

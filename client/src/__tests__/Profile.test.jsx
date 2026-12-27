@@ -24,59 +24,7 @@ function renderProfile() {
 }
 
 describe("Profile page", () => {
-  test("displays user timezone and updates it via PATCH /api/v1/user/profile", async () => {
-    let patchedBody = null;
-
-    server.use(
-      http.get("*/api/v1/auth/me", () => {
-        return HttpResponse.json({
-          success: true,
-          userData: {
-            _id: "user-1",
-            username: "alice",
-            email: "alice@example.com",
-            role: "user",
-            timezone: "UTC",
-            profilePicture: { url: "", public_id: "" },
-          },
-        });
-      }),
-      http.patch("*/api/v1/user/profile", async ({ request }) => {
-        patchedBody = await request.json();
-        return HttpResponse.json({
-          success: true,
-          message: "Profile updated successfully",
-          userData: {
-            _id: "user-1",
-            username: "alice",
-            email: "alice@example.com",
-            role: "user",
-            timezone: patchedBody.timezone,
-            profilePicture: { url: "", public_id: "" },
-          },
-        });
-      })
-    );
-
-    const user = userEvent.setup();
-    renderProfile();
-
-    const tzSelect = await screen.findByLabelText(/time\s*zone/i);
-    await waitFor(() => {
-      expect(tzSelect.value).toBe("UTC");
-    });
-
-    await user.selectOptions(tzSelect, "America/New_York");
-    await user.click(screen.getByRole("button", { name: /save time\s*zone/i }));
-
-    await waitFor(() => {
-      expect(patchedBody).toEqual({ timezone: "America/New_York" });
-      expect(screen.getByText(/profile updated/i)).toBeInTheDocument();
-    });
-    expect(tzSelect.value).toBe("America/New_York");
-  });
-
-  test("renders avatar + upload overlay, user info, security password change, reminders, and calendar feed", async () => {
+  test("renders avatar + upload overlay, user info, Settings link, and security password change", async () => {
     let passwordBody = null;
 
     server.use(
@@ -114,20 +62,16 @@ describe("Profile page", () => {
       screen.getByRole("button", { name: /upload profile picture/i })
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /change profile picture/i })
-    ).not.toBeInTheDocument();
-    expect(
       screen.getByRole("button", { name: /remove picture/i })
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /log out/i })
     ).toHaveClass("min-h-[44px]");
+
+    // Clean separation: Preferences & integrations link points to /settings
     expect(
-      screen.getByRole("heading", { name: /^reminders$/i })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: /calendar feed \(ics\)/i })
-    ).toBeInTheDocument();
+      screen.getByRole("link", { name: /preferences and integrations/i })
+    ).toHaveAttribute("href", "/settings");
 
     await user.type(screen.getByLabelText(/current password/i), "OldPass123!");
     await user.type(screen.getByLabelText(/^new password$/i), "NewPass123!");

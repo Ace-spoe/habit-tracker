@@ -105,7 +105,7 @@ describe("T-11 Organization (categories, colors with icons, filters, archive/una
 
     const card = await screen.findByRole("article");
     expect(within(card).getByText("Hydrate")).toBeInTheDocument();
-    expect(within(card).getByText("Health")).toBeInTheDocument();
+    expect(within(card).getByText(/Health/)).toBeInTheDocument();
   });
 
   test("filters habits by category and search, archives a habit out of Today view, and restores it from Archived view", async () => {

@@ -11,11 +11,11 @@ export default function PageHero({
     >
       <div className="min-w-0">
         {eyebrow && (
-          <div className="text-xs font-medium uppercase tracking-wider text-accent-text mb-1">
+          <div className="text-xs font-medium text-accent-text mb-1">
             {eyebrow}
           </div>
         )}
-        <h1 className="text-xl leading-7 sm:text-3xl sm:leading-tight font-semibold tracking-tight text-ink truncate">
+        <h1 className="text-xl leading-7 sm:text-2xl sm:leading-tight font-semibold tracking-tight text-ink">
           {title}
         </h1>
         {subtitle && (

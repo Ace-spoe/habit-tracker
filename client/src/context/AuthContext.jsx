@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useRef } from "react";
 import { apiClient, setUnauthorizedHandler } from "../lib/apiClient";
 import { queryClient } from "../lib/queryClient";
 
@@ -8,6 +8,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
+  const inFlightCheckRef = useRef(null);
 
   const login = (userData) => setUser(userData);
   const logout = () => {
@@ -33,23 +34,29 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let active = true;
-    const checkAuth = async () => {
-      try {
-        const data = await apiClient.get("/api/v1/auth/me");
+    if (!inFlightCheckRef.current) {
+      inFlightCheckRef.current = apiClient.get("/api/v1/auth/me").finally(() => {
+        inFlightCheckRef.current = null;
+      });
+    }
+
+    inFlightCheckRef.current
+      .then((data) => {
         if (active) {
           setUser(data.userData);
         }
-      } catch (error) {
+      })
+      .catch((error) => {
         if (active && error?.code === "NETWORK_ERROR") {
           setErr("Unable to Connect to the Internet");
         }
-      } finally {
+      })
+      .finally(() => {
         if (active) {
           setLoading(false);
         }
-      }
-    };
-    checkAuth();
+      });
+
     return () => {
       active = false;
     };

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { X } from "lucide-react";
 import {
   Dialog,
   DialogClose,
@@ -70,8 +71,8 @@ function computeCompletionRate(habit, completionsByDate, fromKey, todayKey) {
         eligibleCount += 1;
         if (status === "done") doneCount += 1;
       }
-    } else {
-      if (status === "done") doneCount += 1;
+    } else if (status === "done") {
+      doneCount += 1;
     }
 
     cursor = addDaysToDateKey(cursor, 1);
@@ -159,6 +160,9 @@ export default function HabitDetail({ habit, onClose }) {
     heatmapRange.from,
     todayDateKey
   );
+  const hasExplicitIcon = Boolean(
+    habit.icon || (habit.category && habit.category !== "Other")
+  );
 
   async function handleSetStatus({ dateKey, status, note }) {
     await checkInMutation.mutateAsync({
@@ -210,30 +214,38 @@ export default function HabitDetail({ habit, onClose }) {
       >
         <DialogContent
           showCloseButton={false}
-          className="hf-glass-strong w-[calc(100%-1.5rem)] max-w-2xl p-5 sm:p-8 max-h-[92vh] space-y-6"
+          className="bg-surface border border-line w-[calc(100%-1.5rem)] max-w-2xl p-5 sm:p-6 max-h-[92vh] space-y-5 rounded-2xl"
         >
           {/* Header */}
           <div className="flex justify-between items-start gap-4">
             <div className="flex items-start gap-3 min-w-0">
-              <div
-                aria-hidden="true"
-                className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 bg-accent-soft text-accent-soft-ink border border-accent-line mt-1"
-                style={habit.color ? { backgroundColor: `${habit.color}22`, color: habit.color } : undefined}
-              >
-                <CategoryIcon
-                  icon={habit.icon}
-                  category={habit.category || "Other"}
-                  className="w-5 h-5"
+              {hasExplicitIcon ? (
+                <div
+                  aria-hidden="true"
+                  className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-surface-elevated border border-border-subtle text-ink-muted mt-0.5"
+                >
+                  <CategoryIcon
+                    icon={habit.icon}
+                    category={habit.category}
+                    className="w-4 h-4"
+                  />
+                </div>
+              ) : habit.color ? (
+                <span
+                  aria-hidden="true"
+                  className="w-3 h-3 rounded-full shrink-0 mt-2.5"
+                  style={{ backgroundColor: habit.color }}
                 />
-              </div>
+              ) : null}
+
               <div className="min-w-0">
-                <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-accent-text bg-accent-soft border border-accent-line mb-1.5">
+                <span className="inline-block px-2 py-0.5 rounded-md text-xs font-medium text-accent-text bg-accent-soft border border-accent-line mb-1">
                   {formatScheduleLabel(schedule)}
                 </span>
-                <DialogTitle className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
+                <DialogTitle className="text-xl sm:text-2xl font-semibold text-ink tracking-tight">
                   {habit.name}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-ink-subtle mt-0.5">
+                <DialogDescription className="text-xs text-ink-muted mt-0.5">
                   12-week history, streaks, and today&apos;s check-in editor
                 </DialogDescription>
               </div>
@@ -243,51 +255,38 @@ export default function HabitDetail({ habit, onClose }) {
               <button
                 type="button"
                 aria-label="Close habit details"
-                className="hf-btn-lively min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hf-nested-card text-ink-subtle hover:text-ink transition-colors cursor-pointer"
+                className="hf-control min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg bg-surface-elevated border border-line text-ink-muted hover:text-ink cursor-pointer"
               >
-                <svg
-                  className="w-5 h-5"
-                  aria-hidden="true"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
+                <X className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
               </button>
             </DialogClose>
           </div>
 
           {/* Stats Row */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="hf-nested-card rounded-2xl p-3.5 text-center">
-              <p className="text-[11px] font-semibold text-ink-subtle mb-0.5">
-                Current Streak
+            <div className="bg-surface-elevated border border-border-subtle rounded-xl p-3.5 text-center">
+              <p className="text-xs font-medium text-ink-muted mb-0.5">
+                Current streak
               </p>
-              <p className="text-lg font-extrabold text-ink">
+              <p className="text-lg font-semibold text-ink tabular-nums">
                 {currentStreak} {formatStreakUnit(schedule, currentStreak)}
               </p>
             </div>
 
-            <div className="hf-nested-card rounded-2xl p-3.5 text-center">
-              <p className="text-[11px] font-semibold text-ink-subtle mb-0.5">
-                Best Streak
+            <div className="bg-surface-elevated border border-border-subtle rounded-xl p-3.5 text-center">
+              <p className="text-xs font-medium text-ink-muted mb-0.5">
+                Best streak
               </p>
-              <p className="text-lg font-extrabold text-ink">
+              <p className="text-lg font-semibold text-ink tabular-nums">
                 {bestStreak} {formatStreakUnit(schedule, bestStreak)}
               </p>
             </div>
 
-            <div className="hf-nested-card rounded-2xl p-3.5 text-center">
-              <p className="text-[11px] font-semibold text-ink-subtle mb-0.5">
-                Completion Rate
+            <div className="bg-surface-elevated border border-border-subtle rounded-xl p-3.5 text-center">
+              <p className="text-xs font-medium text-ink-muted mb-0.5">
+                Completion rate
               </p>
-              <p className="text-lg font-extrabold text-accent-text">
+              <p className="text-lg font-semibold text-accent-text tabular-nums">
                 {completionRate}%
               </p>
             </div>
@@ -306,7 +305,7 @@ export default function HabitDetail({ habit, onClose }) {
                   note: "",
                 })
               }
-              className="bg-accent-soft border-accent-line rounded-2xl p-4 sm:p-5"
+              className="bg-accent-soft border-accent-line rounded-xl p-4 sm:p-5"
             />
           )}
 
@@ -343,7 +342,7 @@ export default function HabitDetail({ habit, onClose }) {
             <DialogClose asChild>
               <button
                 type="button"
-                className="min-h-[44px] px-6 py-2.5 bg-surface-muted hover:bg-surface-muted/80 text-ink font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                className="hf-control min-h-[40px] px-5 py-2 bg-surface-elevated border border-line hover:bg-surface-muted text-ink font-medium text-xs rounded-lg cursor-pointer"
               >
                 Close
               </button>

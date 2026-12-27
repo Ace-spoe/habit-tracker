@@ -1,20 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faBars,
-  faCalendarDays,
-  faChartColumn,
-  faCircleCheck,
-  faGear,
-  faLayerGroup,
-  faListCheck,
-  faRightFromBracket,
-  faTableColumns,
-} from "@fortawesome/free-solid-svg-icons";
+  BarChart3,
+  CalendarDays,
+  CheckCircle2,
+  ListChecks,
+  LogOut,
+  Menu,
+  PanelLeft,
+  Settings,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { apiClient } from "../lib/apiClient";
+import BrandMark from "./BrandMark";
 import SyncStatusChip from "./SyncStatusChip";
 import NotificationsPopover from "./NotificationsPopover";
 import AiCoachFab from "./AiCoachFab";
@@ -26,28 +25,28 @@ const WORKSPACE_LINKS = [
     to: "/dashboard",
     label: "Today",
     mobileLabel: "Today",
-    icon: faCircleCheck,
+    icon: CheckCircle2,
     match: (path) => path === "/dashboard",
   },
   {
     to: "/calendar",
     label: "Calendar",
     mobileLabel: "Calendar",
-    icon: faCalendarDays,
+    icon: CalendarDays,
     match: (path) => path === "/calendar",
   },
   {
     to: "/habits",
     label: "My Habits",
     mobileLabel: "Habits",
-    icon: faListCheck,
+    icon: ListChecks,
     match: (path) => path === "/habits" || path.startsWith("/habits/"),
   },
   {
     to: "/insights",
     label: "Insights",
     mobileLabel: "Insights",
-    icon: faChartColumn,
+    icon: BarChart3,
     match: (path) => path === "/insights" || path === "/overview",
   },
 ];
@@ -58,7 +57,7 @@ const MOBILE_NAV_LINKS = [
     to: "/settings",
     label: "Settings",
     mobileLabel: "Settings",
-    icon: faGear,
+    icon: Settings,
     match: (path) => path === "/settings",
   },
 ];
@@ -157,24 +156,17 @@ export default function AppShell({ children, dueCount: dueCountProp }) {
 
   return (
     <div className="relative min-h-dvh w-full flex bg-canvas text-ink overflow-x-clip">
-      {/* Subtle Ambient Glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -top-32 left-1/4 w-[520px] h-[340px] rounded-full blur-[120px] z-0"
-        style={{ background: "var(--hf-glow)" }}
-      />
-
-      {/* Desktop Collapsible Left Sidebar */}
+      {/* Desktop Docked Flush Sidebar (240px / 64px collapsed) */}
       <aside
         aria-label="Sidebar navigation"
         data-collapsed={collapsed ? "true" : "false"}
-        className={`hidden lg:flex flex-col shrink-0 rounded-3xl hf-glass-card lg:fixed lg:top-3 lg:left-3 lg:bottom-3 z-20 transition-[width] duration-200 ${
-          collapsed ? "w-24" : "w-64"
+        className={`hidden lg:flex flex-col shrink-0 bg-sidebar border-r border-line lg:fixed lg:inset-y-0 lg:left-0 z-20 transition-[width] duration-200 ${
+          collapsed ? "w-16" : "w-60"
         }`}
       >
-        {/* Brand + Gemini-style Collapse/Expand Toggle */}
+        {/* Brand + Collapse Toggle */}
         <div
-          className={`h-16 px-3.5 flex items-center border-b border-border-subtle ${
+          className={`h-14 px-3 flex items-center border-b border-line ${
             collapsed ? "justify-center" : "justify-between"
           }`}
         >
@@ -188,27 +180,23 @@ export default function AppShell({ children, dueCount: dueCountProp }) {
               onBlur={() => setLogoFocused(false)}
               aria-label="Open sidebar"
               aria-expanded={false}
-              title="Open sidebar"
-              className="group hf-btn-lively min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
+              title="Open sidebar (Ctrl+B)"
+              className="hf-control min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
             >
-              <div className="w-11 h-11 rounded-2xl bg-accent text-accent-ink flex items-center justify-center shrink-0 shadow-xs">
-                <FontAwesomeIcon
-                  icon={logoHovered || logoFocused ? faBars : faLayerGroup}
-                  className="w-6 h-6"
-                  aria-hidden="true"
-                />
-              </div>
+              {logoHovered || logoFocused ? (
+                <Menu className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" data-icon="menu" />
+              ) : (
+                <BrandMark size={24} />
+              )}
             </button>
           ) : (
             <>
               <Link
                 to="/dashboard"
-                className="flex items-center gap-3 min-w-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="flex items-center gap-2.5 min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
-                <div className="w-10 h-10 rounded-xl bg-accent text-accent-ink flex items-center justify-center shrink-0 shadow-xs">
-                  <FontAwesomeIcon icon={faLayerGroup} className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <span className="text-lg font-semibold tracking-tight text-ink truncate">
+                <BrandMark size={24} />
+                <span className="text-base font-semibold tracking-tight text-ink truncate">
                   HabitFlow
                 </span>
               </Link>
@@ -219,43 +207,47 @@ export default function AppShell({ children, dueCount: dueCountProp }) {
                 aria-label="Collapse sidebar"
                 aria-expanded={true}
                 title="Collapse sidebar (Ctrl+B)"
-                className="hf-btn-lively min-w-[40px] min-h-[40px] p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-nested cursor-pointer flex items-center justify-center"
+                className="hf-control min-w-[32px] min-h-[32px] rounded-lg text-ink-muted hover:text-ink hover:bg-surface-muted cursor-pointer flex items-center justify-center"
               >
-                <FontAwesomeIcon
-                  icon={faTableColumns}
-                  className="w-5 h-5"
-                  aria-hidden="true"
-                />
+                <PanelLeft className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
               </button>
             </>
           )}
         </div>
 
-        {/* Navigation Links */}
-        <nav aria-label="Primary" className="flex-1 px-3 py-3 space-y-1.5 overflow-y-auto">
+        {/* Navigation Links (36px rows, 2-4px gap, 20px icon column) */}
+        <nav aria-label="Primary" className="flex-1 px-2.5 py-3 space-y-1 overflow-y-auto">
+          {!collapsed && (
+            <div className="px-2.5 pb-1.5 text-xs font-medium text-ink-subtle">
+              Workspace
+            </div>
+          )}
           {WORKSPACE_LINKS.map((item) => {
             const isActive = item.match(location.pathname);
+            const IconComponent = item.icon;
             return (
               <NavLink
                 key={item.to}
                 to={item.to}
                 title={collapsed ? item.label : undefined}
-                className={`hf-btn-lively w-full min-h-[56px] px-3.5 rounded-2xl text-base font-medium flex items-center justify-between border transition-colors ${
+                className={`hf-control w-full min-h-[36px] px-2.5 rounded-lg text-sm font-medium flex items-center justify-between border ${
                   isActive
-                    ? "bg-accent-soft text-accent-soft-ink border-line"
-                    : "border-transparent text-ink-muted hover:text-ink hover:bg-nested"
+                    ? "bg-surface text-ink border-line"
+                    : "border-transparent text-ink-muted hover:text-ink hover:bg-surface/60"
                 }`}
               >
-                <span className={`flex items-center gap-3.5 ${collapsed ? "mx-auto" : ""}`}>
-                  <FontAwesomeIcon
-                    icon={item.icon}
-                    className="w-8 h-8 shrink-0"
-                    aria-hidden="true"
-                  />
-                  {!collapsed && <span>{item.label}</span>}
+                <span className={`flex items-center gap-2.5 min-w-0 ${collapsed ? "mx-auto" : ""}`}>
+                  <span className="w-5 h-5 flex items-center justify-center shrink-0">
+                    <IconComponent
+                      className={`w-4 h-4 ${isActive ? "text-accent-text" : ""}`}
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
+                  </span>
+                  {!collapsed && <span className="truncate">{item.label}</span>}
                 </span>
-                {!collapsed && item.to === "/dashboard" && cachedDueCount !== null && (
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-accent text-accent-ink">
+                {!collapsed && item.to === "/dashboard" && cachedDueCount !== null && cachedDueCount > 0 && (
+                  <span className="text-xs font-medium tabular-nums text-ink-muted">
                     {cachedDueCount}
                   </span>
                 )}
@@ -264,19 +256,21 @@ export default function AppShell({ children, dueCount: dueCountProp }) {
           })}
         </nav>
 
-        {/* Sidebar Footer: Sync, Notifications, User Profile + Settings, Logout */}
-        <div className="p-3 space-y-2.5 border-t border-border-subtle">
+        {/* Sidebar Footer: AI Coach, Sync, Notifications, Profile/Settings, Logout */}
+        <div className="p-2.5 space-y-2 border-t border-line">
+          <AiCoachFab collapsed={collapsed} />
+
           <div
-            className={`flex items-center gap-2 ${
+            className={`flex items-center gap-1.5 ${
               collapsed ? "flex-col" : "justify-between"
             }`}
           >
             {!collapsed && <SyncStatusChip />}
-            <NotificationsPopover align="start" />
+            <NotificationsPopover align="start" triggerClassName="!min-w-[36px] !min-h-[36px]" />
           </div>
 
           <div
-            className={`flex items-center gap-1.5 ${
+            className={`flex items-center gap-1 ${
               collapsed ? "flex-col" : "justify-between"
             }`}
           >
@@ -284,7 +278,7 @@ export default function AppShell({ children, dueCount: dueCountProp }) {
               to="/profile"
               aria-label={collapsed ? "Profile" : undefined}
               title="Profile"
-              className={`flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-nested transition-colors ${
+              className={`flex items-center gap-2 p-1.5 rounded-lg hover:bg-surface/70 transition-colors ${
                 collapsed ? "justify-center" : "flex-1 min-w-0"
               }`}
             >
@@ -292,10 +286,10 @@ export default function AppShell({ children, dueCount: dueCountProp }) {
                 <img
                   src={avatarUrl}
                   alt={user?.username || "Profile"}
-                  className="w-8 h-8 rounded-full object-cover shrink-0 border border-line"
+                  className="w-7 h-7 rounded-full object-cover shrink-0 border border-line"
                 />
               ) : (
-                <div className="w-8 h-8 rounded-full font-semibold text-xs flex items-center justify-center shrink-0 bg-accent text-accent-ink">
+                <div className="w-7 h-7 rounded-full font-medium text-xs flex items-center justify-center shrink-0 bg-accent-soft text-accent-text border border-accent-line">
                   {initials}
                 </div>
               )}
@@ -304,7 +298,7 @@ export default function AppShell({ children, dueCount: dueCountProp }) {
                   <div className="text-xs font-medium text-ink truncate">
                     {user?.username || "Account"}
                   </div>
-                  <div className="text-[11px] text-ink-muted truncate">
+                  <div className="text-xs text-ink-subtle truncate">
                     {user?.timezone || "UTC"}
                   </div>
                 </div>
@@ -315,9 +309,9 @@ export default function AppShell({ children, dueCount: dueCountProp }) {
               to="/settings"
               aria-label="Settings"
               title="Settings"
-              className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-ink-muted hover:text-ink hover:bg-nested transition-colors shrink-0"
+              className="hf-control min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface/70 shrink-0"
             >
-              <FontAwesomeIcon icon={faGear} className="w-4 h-4" aria-hidden="true" />
+              <Settings className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
             </Link>
           </div>
 
@@ -326,13 +320,9 @@ export default function AppShell({ children, dueCount: dueCountProp }) {
             onClick={handleLogout}
             aria-label="Logout"
             title="Logout"
-            className="hf-btn-lively w-full min-h-[44px] px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-2 hf-nested-card text-ink-muted hover:text-danger cursor-pointer"
+            className="hf-control w-full min-h-[36px] px-2.5 rounded-lg text-xs font-medium flex items-center justify-center gap-2 text-ink-muted hover:text-danger hover:bg-danger-soft cursor-pointer"
           >
-            <FontAwesomeIcon
-              icon={faRightFromBracket}
-              className="w-5 h-5 shrink-0"
-              aria-hidden="true"
-            />
+            <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
             {!collapsed && <span>Logout</span>}
           </button>
         </div>
@@ -341,78 +331,76 @@ export default function AppShell({ children, dueCount: dueCountProp }) {
       {/* Main Column */}
       <div
         className={`flex-1 flex flex-col min-w-0 relative z-10 transition-[padding] duration-200 ${
-          collapsed ? "lg:pl-[6.75rem]" : "lg:pl-[16.75rem]"
+          collapsed ? "lg:pl-16" : "lg:pl-60"
         }`}
       >
         {/* Mobile Compact Top Header (< lg) */}
-        <header className="lg:hidden h-14 px-2.5 sm:px-3 flex items-center justify-between gap-1.5 m-2 mb-0 rounded-2xl hf-glass-card">
+        <header className="lg:hidden sticky top-0 z-20 h-14 px-3 flex items-center justify-between gap-2 bg-glass-strong backdrop-blur-md border-b border-line">
           <Link
             to="/dashboard"
             className="flex items-center gap-2 min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
-            <div className="w-7 h-7 rounded-lg bg-accent text-accent-ink flex items-center justify-center shrink-0">
-              <FontAwesomeIcon icon={faLayerGroup} className="w-3.5 h-3.5" aria-hidden="true" />
-            </div>
+            <BrandMark size={22} />
             <span className="font-semibold text-sm text-ink truncate">
               {routeTitle}
             </span>
           </Link>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <SyncStatusChip />
-
-            <NotificationsPopover triggerClassName="w-9 !min-w-[36px]" align="end" />
+            <AiCoachFab compact />
+            <NotificationsPopover triggerClassName="w-9 !min-w-[36px] !min-h-[44px] !bg-transparent !border-transparent" align="end" />
 
             <Link
               to="/profile"
               aria-label="Profile"
               title="Profile"
-              className="w-9 min-h-[44px] rounded-full flex items-center justify-center bg-accent-soft text-accent-soft-ink text-xs font-semibold shrink-0"
+              className="w-9 min-h-[44px] rounded-full flex items-center justify-center text-accent-text text-xs font-medium shrink-0"
             >
               {avatarUrl ? (
                 <img
                   src={avatarUrl}
                   alt={user?.username || "Profile"}
-                  className="w-8 h-8 rounded-full object-cover border border-line"
+                  className="w-7 h-7 rounded-full object-cover border border-line"
                 />
               ) : (
-                initials
+                <span className="w-7 h-7 rounded-full flex items-center justify-center bg-accent-soft text-accent-text border border-accent-line">
+                  {initials}
+                </span>
               )}
             </Link>
           </div>
         </header>
 
-        <main className="flex-1 min-w-0 p-3 sm:p-5 pb-24 lg:pb-8">
-          <div className="w-full">{children}</div>
+        <main className="flex-1 min-w-0 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-24 lg:pb-8">
+          {children}
         </main>
       </div>
 
       {/* Mobile Fixed Bottom Nav (< lg) */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] inset-x-2 z-20 rounded-2xl hf-glass-strong grid grid-cols-5 px-1 py-1"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-glass-strong backdrop-blur-md border-t border-line grid grid-cols-5 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]"
       >
         {MOBILE_NAV_LINKS.map((item) => {
           const isActive = item.match(location.pathname);
+          const IconComponent = item.icon;
           return (
             <NavLink
               key={item.to}
               to={item.to}
-              className={`min-h-[44px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-medium transition-colors ${
+              className={`min-h-[48px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-medium transition-colors ${
                 isActive
                   ? "text-accent-text bg-accent-soft"
                   : "text-ink-muted hover:text-ink"
               }`}
             >
-              <FontAwesomeIcon icon={item.icon} className="w-4 h-4" aria-hidden="true" />
+              <IconComponent className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
               <span>{item.mobileLabel}</span>
             </NavLink>
           );
         })}
       </nav>
-
-      {/* Floating AI Coach Pill/Orb */}
-      <AiCoachFab />
     </div>
   );
 }

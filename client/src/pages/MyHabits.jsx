@@ -1,21 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { m, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faArrowRight,
-  faBoxArchive,
-  faChevronLeft,
-  faChevronRight,
-  faFire,
-  faPenToSquare,
-  faPlus,
-  faRotateLeft,
-  faTrash,
-} from "@fortawesome/free-solid-svg-icons";
+  Archive,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Flame,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+} from "lucide-react";
 import PageHero from "../components/PageHero";
 import EmptyState from "../components/ui/EmptyState";
 import { SkeletonCard } from "../components/ui/Skeleton";
+import { HF_EASE } from "../components/ui/MotionPrimitives";
 import CategoryIcon from "../features/habits/CategoryIcon";
 import HabitFormDialog from "../features/habits/HabitFormDialog";
 import HabitStreakOverlay from "../features/habits/HabitStreakOverlay";
@@ -34,12 +35,6 @@ import {
   useHabits,
   useUpdateHabit,
 } from "../hooks/useHabits";
-
-const SearchIcon = () => (
-  <svg className="w-4 h-4 text-ink-subtle" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-  </svg>
-);
 
 export default function MyHabits() {
   const { user } = useAuth();
@@ -205,45 +200,47 @@ export default function MyHabits() {
 
   return (
     <m.div
-      initial={{ opacity: 0 }}
+      initial={false}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.25 }}
-      className="max-w-5xl mx-auto w-full space-y-5 font-sans text-ink"
+      transition={{ duration: 0.2, ease: HF_EASE }}
+      className="w-full space-y-5 font-sans text-ink"
     >
       {/* Hero + Filter Bar */}
-      <div className="hf-glass-card rounded-3xl p-5 sm:p-6 space-y-5">
+      <div className="bg-surface border border-line rounded-2xl p-5 sm:p-6 space-y-4">
         <PageHero
-          eyebrow="Habit Library"
+          eyebrow="Habit library"
           title="My Habits"
-          subtitle="Search, organize, and tap any habit to open its 12-week streak board"
+          subtitle="Search, organize, and select any habit to open its 12-week streak board"
           rightSlot={
             <button
               type="button"
               onClick={openCreateDialog}
-              className="hf-btn-lively min-h-[44px] px-4 sm:px-5 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-semibold sm:font-bold text-sm rounded-xl transition-colors shadow-sm inline-flex items-center gap-2 cursor-pointer"
+              className="hf-control min-h-[44px] px-4 py-2 bg-accent hover:bg-accent-hover text-accent-ink font-medium text-sm rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <FontAwesomeIcon icon={faPlus} className="w-4 h-4" aria-hidden="true" />
-              <span>Add New Habit</span>
+              <Plus className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+              <span>Add new habit</span>
             </button>
           }
         />
 
         {/* Controls Bar */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 pt-2 border-t border-border-subtle">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 pt-3 border-t border-line">
           <div className="relative flex items-center flex-1 min-w-[200px]">
-            <div className="absolute left-3.5 pointer-events-none">
-              <SearchIcon />
-            </div>
+            <Search
+              className="w-4 h-4 text-ink-subtle absolute left-3 pointer-events-none"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
             <input
               type="text"
               aria-label="Search habits"
-              placeholder="Search habits..."
+              placeholder="Search habits"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              className="w-full min-h-[44px] pl-10 pr-4 py-2 rounded-xl border border-line text-sm sm:text-xs text-ink placeholder:text-ink-subtle hf-nested-card focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-colors"
+              className="w-full min-h-[40px] pl-9 pr-3 py-2 rounded-lg border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface-elevated focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring transition-colors"
             />
           </div>
 
@@ -254,9 +251,9 @@ export default function MyHabits() {
               setCategory(e.target.value);
               setPage(1);
             }}
-            className="shrink-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-line text-sm sm:text-xs hf-nested-card focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-colors text-ink"
+            className="shrink-0 sm:w-44 min-h-[40px] px-3 py-2 rounded-lg border border-line text-sm bg-surface-elevated focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring transition-colors text-ink"
           >
-            <option value="">All Categories</option>
+            <option value="">All categories</option>
             {HABIT_CATEGORIES.map((cat) => (
               <option key={cat.value} value={cat.value}>
                 {cat.label}
@@ -267,40 +264,38 @@ export default function MyHabits() {
           <div
             role="group"
             aria-label="Habit status filter"
-            className="inline-flex items-center rounded-xl p-1 hf-nested-card text-sm sm:text-xs font-semibold shrink-0 whitespace-nowrap"
+            className="inline-flex items-center rounded-lg p-1 bg-surface-elevated border border-border-subtle text-xs font-medium shrink-0 whitespace-nowrap"
           >
-            <button
-              type="button"
-              aria-pressed={!showArchived}
-              onClick={() => {
-                setShowArchived(false);
-                setOverlayHabitId(null);
-                setPage(1);
-              }}
-              className={`min-h-[36px] px-3 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                !showArchived
-                  ? "bg-accent text-accent-ink"
-                  : "text-ink-muted hover:text-ink"
-              }`}
-            >
-              Active
-            </button>
-            <button
-              type="button"
-              aria-pressed={showArchived}
-              onClick={() => {
-                setShowArchived(true);
-                setOverlayHabitId(null);
-                setPage(1);
-              }}
-              className={`min-h-[36px] px-3 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                showArchived
-                  ? "bg-accent text-accent-ink"
-                  : "text-ink-muted hover:text-ink"
-              }`}
-            >
-              Archived
-            </button>
+            {[
+              { id: "active", label: "Active", value: false },
+              { id: "archived", label: "Archived", value: true },
+            ].map((tab) => {
+              const selected = showArchived === tab.value;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => {
+                    setShowArchived(tab.value);
+                    setOverlayHabitId(null);
+                    setPage(1);
+                  }}
+                  className={`relative min-h-[32px] px-3 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    selected ? "text-ink" : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  {selected && (
+                    <m.span
+                      layoutId="habits-status-pill"
+                      transition={{ duration: 0.18, ease: HF_EASE }}
+                      className="absolute inset-0 rounded-md bg-surface border border-line"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -310,10 +305,10 @@ export default function MyHabits() {
         {displayErr && (
           <m.div
             role="alert"
-            initial={{ opacity: 0, y: -8 }}
+            initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="p-4 rounded-2xl bg-danger-soft border border-danger-line text-danger text-xs font-medium text-center"
+            exit={{ opacity: 0, y: -6 }}
+            className="p-3.5 rounded-xl bg-danger-soft border border-danger-line text-danger text-sm font-medium text-center"
           >
             {displayErr}
           </m.div>
@@ -338,7 +333,7 @@ export default function MyHabits() {
         <EmptyState
           title="No archived habits"
           description="Habits you archive will appear here with their full streak and completion history."
-          actionLabel="Back to Active Habits"
+          actionLabel="Back to active habits"
           onAction={() => setShowArchived(false)}
           className="max-w-lg mx-auto my-8"
         />
@@ -346,26 +341,29 @@ export default function MyHabits() {
 
       {!loading && habits.length === 0 && !showArchived && (
         <EmptyState
-          icon={<FontAwesomeIcon icon={faPlus} className="w-5 h-5" aria-hidden="true" />}
+          icon={<Plus className="w-5 h-5" strokeWidth={1.5} aria-hidden="true" />}
           title={debouncedSearch || category ? "No matching habits" : "No habits yet"}
           description={
             debouncedSearch || category
               ? "Try adjusting your search or category filter."
               : "Create your first habit to start building momentum."
           }
-          actionLabel="Add New Habit"
+          actionLabel="Add new habit"
           onAction={openCreateDialog}
           className="max-w-lg mx-auto my-8"
         />
       )}
 
-      {/* Habit Cards Grid */}
+      {/* Habit Cards Grid — flat matte cards, no curved top-border horns */}
       {!loading && habits.length > 0 && (
         <section aria-label={showArchived ? "Archived habits list" : "Active habits list"}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
             {habits.map((habit) => {
               const colorLabel = getColorLabel(habit.color);
               const scheduleLabel = formatScheduleLabel(habit.schedule);
+              const hasExplicitIcon = Boolean(
+                habit.icon || (habit.category && habit.category !== "Other")
+              );
               const isNotToday =
                 !showArchived &&
                 !habit.doneToday &&
@@ -379,40 +377,36 @@ export default function MyHabits() {
                     if (e.target.closest("button, a")) return;
                     setOverlayHabitId(habit._id);
                   }}
-                  style={{
-                    borderTopWidth: "3px",
-                    borderTopColor: habit.color || "var(--hf-accent)",
-                  }}
-                  className="hf-btn-lively hf-glass-card rounded-3xl p-5 flex flex-col justify-between gap-4 cursor-pointer"
+                  className="bg-surface border border-line hover:border-line-strong rounded-2xl p-5 flex flex-col justify-between gap-4 h-full cursor-pointer transition-colors"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div
-                          aria-hidden="true"
-                          className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-accent-soft text-accent-soft-ink border border-accent-line/60"
-                          style={
-                            habit.color
-                              ? { backgroundColor: `${habit.color}22`, color: habit.color }
-                              : undefined
-                          }
-                        >
-                          <CategoryIcon
-                            icon={habit.icon}
-                            category={habit.category || "Other"}
-                            className="w-4 h-4"
+                      <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                        {hasExplicitIcon ? (
+                          <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-surface-elevated border border-border-subtle text-ink-muted mt-0.5">
+                            <CategoryIcon
+                              icon={habit.icon}
+                              category={habit.category}
+                              className="w-4 h-4"
+                            />
+                          </div>
+                        ) : habit.color ? (
+                          <span
+                            aria-hidden="true"
+                            className="w-2.5 h-2.5 rounded-full shrink-0 mt-2"
+                            style={{ backgroundColor: habit.color }}
                           />
-                        </div>
+                        ) : null}
 
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <button
                             type="button"
                             onClick={() => setOverlayHabitId(habit._id)}
-                            className="text-left min-h-[24px] text-base font-semibold text-ink hover:text-accent-text transition-colors line-clamp-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
+                            className="text-left text-base font-medium text-ink hover:text-accent-text transition-colors line-clamp-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
                           >
                             {habit.name}
                           </button>
-                          <p className="text-xs text-ink-muted truncate">
+                          <p className="text-xs text-ink-muted truncate mt-0.5">
                             {scheduleLabel}
                             {habit.category || colorLabel
                               ? ` · ${habit.category || colorLabel}`
@@ -422,36 +416,38 @@ export default function MyHabits() {
                       </div>
                     </div>
 
-                    {/* Badges */}
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {isNotToday && (
-                        <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-ink-muted hf-nested-card">
-                          Not today
-                        </span>
-                      )}
+                    {/* Consistent quiet meta area so card heights align */}
+                    <div className="min-h-[24px] flex flex-wrap items-center gap-1.5">
                       {habit.doneToday && (
-                        <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-accent-soft text-accent-soft-ink border border-accent-line">
-                          Done today
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-accent-soft text-accent-text border border-accent-line">
+                          <span aria-hidden="true">✓</span>
+                          <span>Done today</span>
                         </span>
                       )}
                       {habit.skippedToday && (
-                        <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-warning-soft text-warning border border-warning-line">
-                          Skipped today
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-surface-elevated text-ink-muted border border-line">
+                          <span aria-hidden="true">»</span>
+                          <span>Skipped today</span>
+                        </span>
+                      )}
+                      {isNotToday && (
+                        <span className="inline-block px-2 py-0.5 rounded-md text-xs font-medium text-ink-muted bg-surface-elevated border border-border-subtle">
+                          Not today
                         </span>
                       )}
                       {habit.minVersion && (
-                        <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] text-ink-muted hf-nested-card truncate max-w-full">
+                        <span className="inline-block px-2 py-0.5 rounded-md text-xs text-ink-muted bg-surface-elevated border border-border-subtle truncate max-w-full">
                           Min: {habit.minVersion}
                         </span>
                       )}
                     </div>
                   </div>
 
-                  {/* Streak & View Streak Footer */}
-                  <div className="space-y-3 pt-3 border-t border-border-subtle">
+                  {/* Streak & Actions Footer */}
+                  <div className="space-y-3 pt-3 border-t border-line">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-warning inline-flex items-center gap-1.5">
-                        <FontAwesomeIcon icon={faFire} className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span className="font-medium text-ink-muted inline-flex items-center gap-1.5 tabular-nums">
+                        <Flame className="w-3.5 h-3.5 text-ink-subtle" strokeWidth={1.5} aria-hidden="true" />
                         <span>
                           {formatStreakText(habit)} · Best {habit.bestStreak ?? 0}
                         </span>
@@ -461,10 +457,10 @@ export default function MyHabits() {
                         type="button"
                         onClick={() => setOverlayHabitId(habit._id)}
                         aria-label={`View streak for ${habit.name}`}
-                        className="min-h-[32px] px-2 py-1 rounded-lg text-xs font-semibold text-accent-text hover:bg-accent-soft inline-flex items-center gap-1 cursor-pointer"
+                        className="hf-control min-h-[28px] px-2 py-1 rounded-md text-xs font-medium text-accent-text hover:bg-accent-soft inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                       >
-                        <span>View Streak</span>
-                        <FontAwesomeIcon icon={faArrowRight} className="w-3 h-3" aria-hidden="true" />
+                        <span>Streak</span>
+                        <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
                       </button>
                     </div>
 
@@ -473,9 +469,9 @@ export default function MyHabits() {
                         type="button"
                         onClick={() => openEditDialog(habit)}
                         aria-label={`Edit ${habit.name}`}
-                        className="hf-btn-lively flex-1 min-h-[38px] px-3 py-1.5 rounded-xl hf-nested-card text-xs font-semibold text-ink hover:text-accent-text inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="hf-control flex-1 min-h-[36px] px-3 rounded-lg bg-surface-elevated border border-line text-xs font-medium text-ink hover:border-line-strong inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
-                        <FontAwesomeIcon icon={faPenToSquare} className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
                         <span>Edit</span>
                       </button>
 
@@ -484,9 +480,9 @@ export default function MyHabits() {
                           type="button"
                           onClick={() => handleArchiveHabit(habit)}
                           aria-label={`Archive ${habit.name}`}
-                          className="hf-btn-lively flex-1 min-h-[38px] px-3 py-1.5 rounded-xl hf-nested-card text-xs font-semibold text-ink-muted hover:text-warning inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="hf-control flex-1 min-h-[36px] px-3 rounded-lg bg-surface-elevated border border-line text-xs font-medium text-ink-muted hover:text-ink hover:border-line-strong inline-flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <FontAwesomeIcon icon={faBoxArchive} className="w-3.5 h-3.5" aria-hidden="true" />
+                          <Archive className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
                           <span>Archive</span>
                         </button>
                       ) : (
@@ -494,9 +490,9 @@ export default function MyHabits() {
                           type="button"
                           onClick={() => handleRestoreHabit(habit)}
                           aria-label={`Restore ${habit.name}`}
-                          className="hf-btn-lively flex-1 min-h-[38px] px-3 py-1.5 rounded-xl bg-accent hover:bg-accent-hover text-accent-ink text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="hf-control flex-1 min-h-[36px] px-3 rounded-lg bg-accent hover:bg-accent-hover text-accent-ink text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <FontAwesomeIcon icon={faRotateLeft} className="w-3.5 h-3.5" aria-hidden="true" />
+                          <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
                           <span>Restore</span>
                         </button>
                       )}
@@ -505,9 +501,9 @@ export default function MyHabits() {
                         type="button"
                         onClick={() => handleDeleteHabit(habit._id)}
                         aria-label={`Delete ${habit.name}`}
-                        className="hf-btn-lively min-w-[38px] min-h-[38px] px-3 py-1.5 rounded-xl hf-nested-card text-xs font-semibold text-ink-muted hover:text-danger hover:bg-danger-soft inline-flex items-center justify-center cursor-pointer"
+                        className="hf-control min-w-[36px] min-h-[36px] rounded-lg bg-surface-elevated border border-line text-ink-muted hover:text-danger hover:bg-danger-soft hover:border-danger-line inline-flex items-center justify-center cursor-pointer"
                       >
-                        <FontAwesomeIcon icon={faTrash} className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -520,18 +516,18 @@ export default function MyHabits() {
 
       {/* Pagination */}
       {!loading && habits.length > 0 && pagination.totalPages > 1 && (
-        <div className="hf-glass-card rounded-2xl p-4 flex items-center justify-between text-xs text-ink-muted">
+        <div className="bg-surface border border-line rounded-xl p-4 flex items-center justify-between text-xs text-ink-muted">
           <button
             type="button"
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={pagination.currentPage <= 1}
-            className="hf-btn-lively min-h-[36px] px-3 py-2 rounded-xl border border-line hover:bg-surface-muted disabled:opacity-40 inline-flex items-center gap-1.5 font-semibold cursor-pointer"
+            className="hf-control min-h-[36px] px-3 py-1.5 rounded-lg border border-line hover:bg-surface-elevated disabled:opacity-40 inline-flex items-center gap-1 font-medium cursor-pointer"
           >
-            <FontAwesomeIcon icon={faChevronLeft} className="w-3 h-3" aria-hidden="true" />
+            <ChevronLeft className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
             <span>Previous</span>
           </button>
 
-          <span className="font-semibold text-ink">
+          <span className="font-medium text-ink tabular-nums">
             Page {pagination.currentPage} of {pagination.totalPages}
           </span>
 
@@ -541,10 +537,10 @@ export default function MyHabits() {
               setPage((p) => Math.min(pagination.totalPages, p + 1))
             }
             disabled={pagination.currentPage >= pagination.totalPages}
-            className="hf-btn-lively min-h-[36px] px-3 py-2 rounded-xl border border-line hover:bg-surface-muted disabled:opacity-40 inline-flex items-center gap-1.5 font-semibold cursor-pointer"
+            className="hf-control min-h-[36px] px-3 py-1.5 rounded-lg border border-line hover:bg-surface-elevated disabled:opacity-40 inline-flex items-center gap-1 font-medium cursor-pointer"
           >
             <span>Next</span>
-            <FontAwesomeIcon icon={faChevronRight} className="w-3 h-3" aria-hidden="true" />
+            <ChevronRight className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
       )}

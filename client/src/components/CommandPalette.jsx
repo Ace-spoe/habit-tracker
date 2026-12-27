@@ -2,13 +2,28 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Command } from "cmdk";
 import * as Dialog from "@radix-ui/react-dialog";
+import { motion } from "framer-motion";
 import { toast } from "sonner";
+import {
+  BarChart3,
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  ListChecks,
+  MessageSquare,
+  Plus,
+  Search,
+  Settings,
+  SkipForward,
+  User,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useCheckInHabit, useCreateHabit, useHabits } from "../hooks/useHabits";
 import { useAiCommand, useAiStatus } from "../hooks/useAi";
 import { getTodayDateKey } from "../lib/dateKey";
 import { canSkipHabit } from "../features/habits/scheduleUtils";
 import AiConfirmationCard from "../features/ai/AiConfirmationCard";
+import { HF_EASE } from "./ui/MotionPrimitives";
 
 const STARTER_PROMPTS = [
   "How was my week?",
@@ -20,6 +35,12 @@ const MAX_USER_TURNS = 3;
 const MAX_HISTORY_MESSAGES = 4;
 const THREAD_LIMIT_NOTICE =
   "Thread limit reached (1 question + 2 follow-ups) to keep coaching focused and protect your daily AI quota.";
+
+const GROUP_CLASS =
+  "mt-2 first:mt-0 [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-ink-subtle";
+
+const ITEM_CLASS =
+  "flex min-h-[40px] cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-sm font-medium text-ink normal-case data-[selected=true]:bg-accent-soft data-[selected=true]:text-accent-text";
 
 function buildAiHistory(messages) {
   return messages
@@ -277,8 +298,8 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
       open={open}
       onOpenChange={handleOpenChange}
       label="Command palette"
-      overlayClassName="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm"
-      contentClassName="fixed left-1/2 top-4 sm:top-[10%] z-50 w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-xl max-h-[85dvh] flex flex-col -translate-x-1/2 overflow-hidden rounded-3xl hf-glass-strong text-ink"
+      overlayClassName="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs"
+      contentClassName="fixed left-1/2 top-4 sm:top-[10%] z-50 w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-xl max-h-[85dvh] flex flex-col -translate-x-1/2 overflow-hidden rounded-2xl bg-surface border border-line text-ink"
     >
       <Dialog.Title className="sr-only">Command palette</Dialog.Title>
       <Dialog.Description className="sr-only">
@@ -292,7 +313,7 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
             <button
               type="button"
               onClick={() => setMode("command")}
-              className="inline-flex min-h-[44px] items-center rounded-xl border border-line px-3 text-xs font-medium text-ink-muted hover:bg-nested transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="hf-control inline-flex min-h-[36px] items-center rounded-lg border border-line px-3 text-xs font-medium text-ink-muted hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
             >
               Back
             </button>
@@ -311,8 +332,8 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
               maxLength={100}
               value={newHabitName}
               onChange={(e) => setNewHabitName(e.target.value)}
-              placeholder="e.g., Read 10 pages"
-              className="mt-1 min-h-[44px] w-full rounded-xl hf-nested-card px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-focus-ring"
+              placeholder="Read 10 pages"
+              className="mt-1.5 min-h-[44px] w-full rounded-lg border border-line bg-surface-elevated px-3 py-2 text-sm text-ink focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring"
             />
           </div>
 
@@ -324,7 +345,7 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
               id="cmd-new-habit-schedule"
               value={newHabitScheduleType}
               onChange={(e) => setNewHabitScheduleType(e.target.value)}
-              className="mt-1 min-h-[44px] w-full rounded-xl hf-nested-card px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-focus-ring"
+              className="mt-1.5 min-h-[44px] w-full rounded-lg border border-line bg-surface-elevated px-3 py-2 text-sm text-ink focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring"
             >
               <option value="daily">Daily</option>
               <option value="weekdays">Weekdays (Mon–Fri)</option>
@@ -336,14 +357,14 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
             <button
               type="button"
               onClick={() => handleOpenChange(false)}
-              className="inline-flex min-h-[44px] items-center rounded-xl border border-line-strong px-4 py-2 text-sm font-medium text-ink hover:bg-nested"
+              className="hf-control inline-flex min-h-[44px] items-center rounded-lg border border-line-strong px-4 py-2 text-sm font-medium text-ink hover:bg-surface-muted cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={createHabit.isPending || newHabitName.trim().length < 2}
-              className="hf-btn-lively inline-flex min-h-[44px] items-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-50"
+              className="hf-control inline-flex min-h-[44px] items-center rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
             >
               {createHabit.isPending ? "Creating…" : "Create habit"}
             </button>
@@ -351,50 +372,46 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
         </form>
       ) : (
         <>
-          <div className="flex items-center gap-2 border-b border-border-subtle px-3 py-2">
-            <button
-              type="button"
-              aria-pressed={mode === "command"}
-              onClick={() => {
-                setMode("command");
-              }}
-              className={`inline-flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
-                mode === "command"
-                  ? "bg-accent-soft text-accent-soft-ink"
-                  : "text-ink-muted hover:bg-nested hover:text-ink"
-              }`}
-            >
-              Commands
-            </button>
-            {aiEnabled && (
-              <button
-                type="button"
-                aria-pressed={mode === "ai"}
-                onClick={() => {
-                  setMode("ai");
-                }}
-                className={`inline-flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
-                  mode === "ai"
-                    ? "bg-accent-soft text-accent-soft-ink"
-                    : "text-ink-muted hover:bg-nested hover:text-ink"
-                }`}
-              >
-                Ask AI
-              </button>
-            )}
+          <div className="flex items-center gap-1.5 border-b border-line px-3 py-2">
+            {[
+              { id: "command", label: "Commands" },
+              ...(aiEnabled ? [{ id: "ai", label: "Ask AI" }] : []),
+            ].map((tab) => {
+              const selected = mode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setMode(tab.id)}
+                  className={`relative inline-flex min-h-[36px] items-center rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer ${
+                    selected ? "text-accent-text" : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  {selected && (
+                    <motion.span
+                      layoutId="cmd-mode-pill"
+                      transition={{ duration: 0.18, ease: HF_EASE }}
+                      className="absolute inset-0 rounded-lg bg-accent-soft"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {mode === "ai" ? (
             <div className="flex flex-1 min-h-0 flex-col">
               {!aiEnabled ? (
                 <div role="status" className="p-4 sm:p-5">
-                  <p className="rounded-2xl p-4 text-sm text-ink-muted hf-nested-card">
+                  <p className="rounded-xl p-4 text-sm text-ink-muted bg-surface-elevated border border-border-subtle">
                     AI assistant is currently disabled or unavailable.
                   </p>
                 </div>
               ) : !isOnline ? (
                 <div role="status" className="p-4 sm:p-5">
-                  <p className="rounded-2xl p-4 text-sm text-ink-muted hf-nested-card">
+                  <p className="rounded-xl p-4 text-sm text-ink-muted bg-surface-elevated border border-border-subtle">
                     You are offline. AI commands require an internet connection.
                   </p>
                 </div>
@@ -409,7 +426,7 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
                             type="button"
                             disabled={isAiInputDisabled}
                             onClick={() => handleAskAi(chip)}
-                            className="hf-btn-lively inline-flex min-h-[44px] items-center rounded-xl hf-nested-card px-3.5 py-2 text-xs sm:text-sm font-medium text-ink hover:bg-surface transition-colors motion-reduce:transition-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                            className="hf-control inline-flex min-h-[40px] items-center rounded-lg bg-surface-elevated border border-line px-3 py-2 text-xs sm:text-sm font-medium text-ink hover:bg-surface-muted disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
                           >
                             {chip}
                           </button>
@@ -422,13 +439,13 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
                         {messages.map((msg) =>
                           msg.role === "user" ? (
                             <div key={msg.id} className="flex justify-end">
-                              <div className="max-w-[85%] rounded-2xl bg-accent px-4 py-3 text-sm text-accent-ink break-words">
+                              <div className="max-w-[85%] rounded-xl bg-accent px-3.5 py-2.5 text-sm text-accent-ink break-words">
                                 {msg.text}
                               </div>
                             </div>
                           ) : (
                             <div key={msg.id} className="flex justify-start">
-                              <div className="w-full max-w-[92%] sm:max-w-[88%] space-y-3 rounded-2xl hf-nested-card px-4 py-3 text-sm text-ink break-words">
+                              <div className="w-full max-w-[92%] sm:max-w-[88%] space-y-3 rounded-xl bg-surface-elevated border border-border-subtle px-3.5 py-2.5 text-sm text-ink break-words">
                                 {msg.text && <p className="leading-relaxed">{msg.text}</p>}
 
                                 {msg.proposal && (
@@ -449,7 +466,7 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
                                           type="button"
                                           disabled={isAiInputDisabled}
                                           onClick={() => handleAskAi(candidate.name)}
-                                          className="inline-flex min-h-[44px] items-center rounded-xl border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-muted transition-colors motion-reduce:transition-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                                          className="hf-control inline-flex min-h-[40px] items-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-muted disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
                                         >
                                           {candidate.name}
                                         </button>
@@ -463,7 +480,7 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
 
                         {aiCommand.isPending && (
                           <div className="flex justify-start" role="status">
-                            <div className="max-w-[85%] rounded-2xl hf-nested-card px-4 py-3 text-sm text-ink-muted">
+                            <div className="max-w-[85%] rounded-xl bg-surface-elevated border border-border-subtle px-3.5 py-2.5 text-sm text-ink-muted">
                               Thinking…
                             </div>
                           </div>
@@ -474,14 +491,14 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
                     {isThreadLimitReached && (
                       <div
                         role="status"
-                        className="flex flex-col gap-3 rounded-2xl border border-line bg-surface-muted/60 p-4 text-sm text-ink-muted"
+                        className="flex flex-col gap-3 rounded-xl border border-line bg-surface-elevated p-4 text-sm text-ink-muted"
                       >
                         <p>{THREAD_LIMIT_NOTICE}</p>
                         <div>
                           <button
                             type="button"
                             onClick={handleResetConversation}
-                            className="hf-btn-lively inline-flex min-h-[44px] items-center rounded-xl border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-nested transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                            className="hf-control inline-flex min-h-[44px] items-center rounded-lg border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
                           >
                             Start new conversation
                           </button>
@@ -492,7 +509,7 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
 
                   <form
                     onSubmit={handleAiFormSubmit}
-                    className="flex flex-col sm:flex-row gap-2 border-t border-border-subtle p-4 sm:p-5"
+                    className="flex flex-col sm:flex-row gap-2 border-t border-line p-4"
                   >
                     <input
                       type="text"
@@ -501,18 +518,18 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
                       onChange={(e) => setAiPrompt(e.target.value)}
                       placeholder={
                         userTurnCount >= MAX_USER_TURNS
-                          ? "Thread limit reached — start a new conversation"
+                          ? "Thread limit reached"
                           : messages.length > 0
-                            ? "Ask a follow-up…"
-                            : "Ask AI to log a habit, check progress, or adjust a goal…"
+                            ? "Ask a follow-up"
+                            : "Ask AI to log a habit or check progress"
                       }
                       aria-label="Ask AI prompt"
-                      className="min-h-[44px] flex-1 rounded-xl hf-nested-card px-3.5 py-2 text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-focus-ring disabled:opacity-50"
+                      className="min-h-[44px] flex-1 rounded-lg border border-line bg-surface-elevated px-3.5 py-2 text-sm text-ink placeholder:text-ink-subtle focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring disabled:opacity-50"
                     />
                     <button
                       type="submit"
                       disabled={isAiInputDisabled || !aiPrompt.trim()}
-                      className="hf-btn-lively inline-flex min-h-[44px] items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover transition-colors motion-reduce:transition-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                      className="hf-control inline-flex min-h-[44px] items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
                     >
                       {aiCommand.isPending ? "Thinking…" : "Send"}
                     </button>
@@ -522,101 +539,94 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
             </div>
           ) : (
             <>
-              <div className="border-b border-border-subtle px-4 py-2">
+              <div className="flex items-center gap-2 border-b border-line px-3.5 py-2">
+                <Search className="w-4 h-4 text-ink-subtle shrink-0" strokeWidth={1.5} aria-hidden="true" />
                 <Command.Input
                   value={search}
-                  onValueChange={(val) => {
-                    setSearch(val);
-                  }}
-                  placeholder={
-                    aiEnabled
-                      ? "Type a command, habit name, or ask AI…"
-                      : "Type a command or search habits…"
-                  }
+                  onValueChange={(val) => setSearch(val)}
+                  placeholder={aiEnabled ? "Search commands, habits, or ask AI" : "Search commands or habits"}
                   aria-label="Command palette search"
-                  className="h-11 w-full bg-transparent text-sm text-ink placeholder:text-ink-subtle focus:outline-none"
+                  className="h-10 w-full bg-transparent text-sm text-ink placeholder:text-ink-subtle focus:outline-none"
                 />
               </div>
 
               <Command.List className="flex-1 min-h-0 overflow-y-auto p-2">
                 <Command.Empty className="px-3 py-6 text-center text-sm text-ink-muted">
-                  No matching commands.
+                  No matching commands
                 </Command.Empty>
 
-                <Command.Group
-                  heading="Navigate"
-                  className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-ink-muted"
-                >
+                <Command.Group heading="Navigate" className={GROUP_CLASS}>
                   <Command.Item
                     value="Go to Today"
+                    keywords={["dashboard", "home"]}
                     onSelect={() => handleNavigate("/dashboard")}
-                    className="mt-1 flex min-h-[44px] cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-ink data-[selected=true]:bg-accent-soft data-[selected=true]:text-accent-soft-ink"
+                    className={ITEM_CLASS}
                   >
-                    <span>Go to Today</span>
-                    <span className="text-xs text-ink-subtle">/dashboard</span>
-                  </Command.Item>
-                  <Command.Item
-                    value="Go to Dashboard"
-                    onSelect={() => handleNavigate("/dashboard")}
-                    className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-ink data-[selected=true]:bg-accent-soft data-[selected=true]:text-accent-soft-ink"
-                  >
-                    <span>Go to Dashboard</span>
+                    <span className="flex items-center gap-2.5">
+                      <CheckCircle2 className="w-4 h-4 text-ink-muted shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                      <span>Go to Today</span>
+                    </span>
                     <span className="text-xs text-ink-subtle">/dashboard</span>
                   </Command.Item>
                   <Command.Item
                     value="Go to Calendar"
                     onSelect={() => handleNavigate("/calendar")}
-                    className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-ink data-[selected=true]:bg-accent-soft data-[selected=true]:text-accent-soft-ink"
+                    className={ITEM_CLASS}
                   >
-                    <span>Go to Calendar</span>
+                    <span className="flex items-center gap-2.5">
+                      <CalendarDays className="w-4 h-4 text-ink-muted shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                      <span>Go to Calendar</span>
+                    </span>
                     <span className="text-xs text-ink-subtle">/calendar</span>
                   </Command.Item>
                   <Command.Item
                     value="Go to My Habits"
                     onSelect={() => handleNavigate("/habits")}
-                    className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-ink data-[selected=true]:bg-accent-soft data-[selected=true]:text-accent-soft-ink"
+                    className={ITEM_CLASS}
                   >
-                    <span>Go to My Habits</span>
+                    <span className="flex items-center gap-2.5">
+                      <ListChecks className="w-4 h-4 text-ink-muted shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                      <span>Go to My Habits</span>
+                    </span>
                     <span className="text-xs text-ink-subtle">/habits</span>
                   </Command.Item>
                   <Command.Item
                     value="Go to Insights"
+                    keywords={["overview", "analytics", "stats"]}
                     onSelect={() => handleNavigate("/insights")}
-                    className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-ink data-[selected=true]:bg-accent-soft data-[selected=true]:text-accent-soft-ink"
+                    className={ITEM_CLASS}
                   >
-                    <span>Go to Insights</span>
+                    <span className="flex items-center gap-2.5">
+                      <BarChart3 className="w-4 h-4 text-ink-muted shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                      <span>Go to Insights</span>
+                    </span>
                     <span className="text-xs text-ink-subtle">/insights</span>
-                  </Command.Item>
-                  <Command.Item
-                    value="Go to Overview"
-                    onSelect={() => handleNavigate("/overview")}
-                    className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-ink data-[selected=true]:bg-accent-soft data-[selected=true]:text-accent-soft-ink"
-                  >
-                    <span>Go to Overview</span>
-                    <span className="text-xs text-ink-subtle">/overview</span>
                   </Command.Item>
                   <Command.Item
                     value="Go to Settings"
                     onSelect={() => handleNavigate("/settings")}
-                    className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-ink data-[selected=true]:bg-accent-soft data-[selected=true]:text-accent-soft-ink"
+                    className={ITEM_CLASS}
                   >
-                    <span>Go to Settings</span>
+                    <span className="flex items-center gap-2.5">
+                      <Settings className="w-4 h-4 text-ink-muted shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                      <span>Go to Settings</span>
+                    </span>
                     <span className="text-xs text-ink-subtle">/settings</span>
                   </Command.Item>
                   <Command.Item
                     value="Go to Profile"
                     onSelect={() => handleNavigate("/profile")}
-                    className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-ink data-[selected=true]:bg-accent-soft data-[selected=true]:text-accent-soft-ink"
+                    className={ITEM_CLASS}
                   >
-                    <span>Go to Profile</span>
+                    <span className="flex items-center gap-2.5">
+                      <User className="w-4 h-4 text-ink-muted shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                      <span>Go to Profile</span>
+                    </span>
                     <span className="text-xs text-ink-subtle">/profile</span>
                   </Command.Item>
                 </Command.Group>
 
-                <Command.Group
-                  heading="Actions"
-                  className="mt-2 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-ink-muted"
-                >
+                <Command.Group heading="Actions" className={GROUP_CLASS}>
                   <Command.Item
                     value="Create habit"
                     onSelect={() => {
@@ -627,18 +637,18 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
                         setMode("create");
                       }
                     }}
-                    className="mt-1 flex min-h-[44px] cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-ink data-[selected=true]:bg-accent-soft data-[selected=true]:text-accent-soft-ink"
+                    className={ITEM_CLASS}
                   >
-                    <span>Create new habit</span>
+                    <span className="flex items-center gap-2.5">
+                      <Plus className="w-4 h-4 text-ink-muted shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                      <span>Create new habit</span>
+                    </span>
                     <span className="text-xs text-ink-subtle">New</span>
                   </Command.Item>
                 </Command.Group>
 
                 {habits.length > 0 && (
-                  <Command.Group
-                    heading="Today's habits"
-                    className="mt-2 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-ink-muted"
-                  >
+                  <Command.Group heading="Today's habits" className={GROUP_CLASS}>
                     {habits.map((habit) => {
                       const skippable = canSkipHabit(habit);
                       return (
@@ -648,10 +658,13 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
                               value={`Mark done ${habit.name}`}
                               keywords={["complete", "done", "check", habit.name]}
                               onSelect={() => handleMarkHabit(habit, "done")}
-                              className="mt-1 flex min-h-[44px] cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-ink data-[selected=true]:bg-accent-soft data-[selected=true]:text-accent-soft-ink"
+                              className={ITEM_CLASS}
                             >
-                              <span>Mark done: {habit.name}</span>
-                              <span className="text-xs text-ink-subtle">Done</span>
+                              <span className="flex items-center gap-2.5 min-w-0">
+                                <Check className="w-4 h-4 text-ink-muted shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                                <span className="truncate">Mark done: {habit.name}</span>
+                              </span>
+                              <span className="text-xs text-ink-subtle shrink-0">Done</span>
                             </Command.Item>
                           )}
                           {skippable && !habit.skippedToday && (
@@ -659,10 +672,13 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
                               value={`Skip today ${habit.name}`}
                               keywords={["skip", habit.name]}
                               onSelect={() => handleMarkHabit(habit, "skipped")}
-                              className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-ink data-[selected=true]:bg-accent-soft data-[selected=true]:text-accent-soft-ink"
+                              className={ITEM_CLASS}
                             >
-                              <span>Skip today: {habit.name}</span>
-                              <span className="text-xs text-ink-subtle">Skip</span>
+                              <span className="flex items-center gap-2.5 min-w-0">
+                                <SkipForward className="w-4 h-4 text-ink-muted shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                                <span className="truncate">Skip today: {habit.name}</span>
+                              </span>
+                              <span className="text-xs text-ink-subtle shrink-0">Skip</span>
                             </Command.Item>
                           )}
                         </div>
@@ -672,21 +688,22 @@ export default function CommandPalette({ open: controlledOpen, onOpenChange, onC
                 )}
 
                 {aiEnabled && isOnline && search.trim().length > 0 && (
-                  <Command.Group
-                    heading="Assistant"
-                    forceMount
-                    className="mt-2 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-ink-muted"
-                  >
+                  <Command.Group heading="Assistant" forceMount className={GROUP_CLASS}>
                     <Command.Item
                       value={`Ask AI ${search}`}
                       forceMount
                       onSelect={() => handleAskAi(search)}
-                      className="mt-1 flex min-h-[44px] cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-accent-text data-[selected=true]:bg-accent-soft"
+                      className={ITEM_CLASS}
                     >
-                      <span>Ask AI: &ldquo;{search.trim()}&rdquo;</span>
-                      <span className="text-xs text-ink-subtle">
-                        {aiCommand.isPending ? "Thinking…" : "Enter"}
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <MessageSquare className="w-4 h-4 text-accent-text shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                        <span className="truncate text-accent-text">
+                          Ask AI: &ldquo;{search.trim()}&rdquo;
+                        </span>
                       </span>
+                      <kbd className="text-xs text-ink-subtle px-1.5 py-0.5 rounded bg-surface-muted border border-line shrink-0">
+                        {aiCommand.isPending ? "…" : "Enter"}
+                      </kbd>
                     </Command.Item>
                   </Command.Group>
                 )}

@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from "react";
+import { X } from "lucide-react";
 import {
   Dialog,
   DialogClose,
@@ -294,11 +295,11 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
                       monthTarget: undefined,
                     }));
                   }}
-                  className="mt-0.5 accent-teal-600"
+                  className="mt-0.5 accent-[var(--hf-accent)]"
                 />
                 <span className="flex flex-col">
-                  <span className="text-xs font-bold leading-tight">{option.label}</span>
-                  <span className="text-[11px] text-ink-subtle mt-0.5">{option.description}</span>
+                  <span className="text-xs font-medium leading-tight">{option.label}</span>
+                  <span className="text-xs text-ink-subtle mt-0.5">{option.description}</span>
                 </span>
               </label>
             );
@@ -315,7 +316,7 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
               return (
                 <label
                   key={day.value}
-                  className={`inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-3 rounded-xl border text-xs font-bold cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-focus-ring focus-within:ring-offset-1 ${
+                  className={`inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-3 rounded-lg border text-xs font-medium cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-focus-ring focus-within:ring-offset-1 ${
                     selected
                       ? "bg-accent border-accent-hover text-accent-ink"
                       : "bg-surface-muted/60 border-line text-ink-muted hover:bg-surface-muted"
@@ -561,7 +562,7 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
             <span className="block text-xs font-semibold text-ink">
               Enable reminder
             </span>
-            <span className="block text-[11px] text-ink-subtle">
+            <span className="block text-xs text-ink-subtle">
               Receive a gentle nudge at your chosen time
             </span>
           </span>
@@ -579,7 +580,7 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
                 }));
               }
             }}
-            className="w-6 h-6 accent-teal-600 cursor-pointer"
+            className="w-5 h-5 accent-[var(--hf-accent)] cursor-pointer shrink-0"
           />
         </label>
 
@@ -625,7 +626,7 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
                   return (
                     <label
                       key={day.value}
-                      className={`inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-3 rounded-xl border text-xs font-bold cursor-pointer transition-colors motion-reduce:transition-none focus-within:ring-2 focus-within:ring-focus-ring focus-within:ring-offset-1 ${
+                      className={`inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-3 rounded-lg border text-xs font-medium cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-focus-ring focus-within:ring-offset-1 ${
                         selected
                           ? "bg-accent border-accent-hover text-accent-ink"
                           : "bg-surface border-line text-ink-muted hover:bg-surface-muted"
@@ -661,14 +662,14 @@ function HabitFormBody({ habit, onSubmit, onCancel, isSubmitting, serverError })
         <button
           type="button"
           onClick={onCancel}
-          className="w-1/2 min-h-[44px] py-2.5 px-4 bg-surface-muted hover:bg-surface-muted/80 text-ink font-bold text-xs rounded-xl transition-colors cursor-pointer"
+          className="hf-control w-1/2 min-h-[44px] py-2.5 px-4 bg-surface-elevated border border-line hover:bg-surface-muted text-ink font-medium text-sm rounded-lg cursor-pointer"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-1/2 min-h-[44px] py-2.5 px-4 bg-accent hover:bg-accent-hover disabled:opacity-60 text-accent-ink font-bold text-xs rounded-xl transition-colors shadow-md shadow-teal-500/20 cursor-pointer"
+          className="hf-control w-1/2 min-h-[44px] py-2.5 px-4 bg-accent hover:bg-accent-hover disabled:opacity-60 text-accent-ink font-medium text-sm rounded-lg cursor-pointer"
         >
           {isSubmitting ? "Saving..." : isEdit ? "Save Changes" : "Create Habit"}
         </button>
@@ -692,7 +693,7 @@ export default function HabitFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="hf-glass-strong p-6 sm:p-8"
+        className="bg-surface border border-line p-6 sm:p-7 rounded-2xl"
         onOpenAutoFocus={() => {
           if (document.activeElement instanceof HTMLElement) {
             previousFocusRef.current = document.activeElement;
@@ -714,11 +715,9 @@ export default function HabitFormDialog({
             <button
               type="button"
               aria-label="Close dialog"
-              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-ink-subtle hover:text-ink hover:bg-surface-muted transition-colors cursor-pointer"
+              className="hf-control min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface-muted cursor-pointer"
             >
-              <svg className="w-5 h-5" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <X className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
             </button>
           </DialogClose>
         </div>

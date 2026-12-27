@@ -1,16 +1,15 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { m, AnimatePresence } from "framer-motion";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faDownload,
-  faGlobe,
-  faLock,
-  faPlus,
-  faRightFromBracket,
-  faTrash,
-  faTriangleExclamation,
-} from "@fortawesome/free-solid-svg-icons";
+  AlertTriangle,
+  ArrowRight,
+  Lock,
+  LogOut,
+  Plus,
+  Settings as SettingsIcon,
+  Trash2,
+} from "lucide-react";
 import {
   Dialog,
   DialogClose,
@@ -20,37 +19,9 @@ import {
   DialogTrigger,
 } from "../components/ui/Dialog";
 import PageHero from "../components/PageHero";
+import { HF_EASE } from "../components/ui/MotionPrimitives";
 import { useAuth } from "../context/AuthContext";
 import { apiClient } from "../lib/apiClient";
-import ReminderSettingsCard from "../features/reminders/ReminderSettingsCard";
-import CalendarFeedCard from "../features/calendar/CalendarFeedCard";
-
-const getTimeZoneOptions = (currentTz) => {
-  let zones = [];
-  if (typeof Intl.supportedValuesOf === "function") {
-    try {
-      zones = Intl.supportedValuesOf("timeZone");
-    } catch {
-      zones = [];
-    }
-  }
-  if (zones.length === 0) {
-    zones = [
-      "UTC",
-      "America/New_York",
-      "America/Chicago",
-      "America/Denver",
-      "America/Los_Angeles",
-      "Europe/London",
-      "Europe/Berlin",
-      "Asia/Riyadh",
-      "Asia/Tokyo",
-    ];
-  }
-  const set = new Set(["UTC", ...zones]);
-  if (currentTz) set.add(currentTz);
-  return Array.from(set);
-};
 
 const defaultAvatar =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='%2394a3b8' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z'/%3E%3C/svg%3E";
@@ -64,8 +35,6 @@ const Profile = () => {
   });
   const [loading, setLoading] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
-  const [timezoneLoading, setTimezoneLoading] = useState(false);
-  const [exportLoading, setExportLoading] = useState("");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [err, setErr] = useState("");
@@ -74,28 +43,18 @@ const Profile = () => {
 
   const { updateUser, logout, user } = useAuth();
   const navigate = useNavigate();
-  const [selectedTimezone, setSelectedTimezone] = useState(null);
   const fileInputRef = useRef(null);
 
-  const tzSelectId = useId();
   const oldPwId = useId();
   const newPwId = useId();
   const confirmPwId = useId();
   const securityHeadingId = useId();
-  const preferencesHeadingId = useId();
-  const dataHeadingId = useId();
   const dangerHeadingId = useId();
-
-  const timezone =
-    selectedTimezone ??
-    user?.timezone ??
-    (Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
 
   useEffect(() => {
     if (!imageURL.startsWith("blob:")) {
       return undefined;
     }
-
     return () => URL.revokeObjectURL(imageURL);
   }, [imageURL]);
 
@@ -120,9 +79,7 @@ const Profile = () => {
         url: response.imageData.secure_url,
         public_id: response.imageData.public_id,
       });
-      setCommunication(
-        response.message || "Profile picture updated successfully!"
-      );
+      setCommunication(response.message || "Profile picture updated.");
     } catch (error) {
       setImageURL("");
       setErr(error?.message || "Failed to upload profile picture");
@@ -152,9 +109,7 @@ const Profile = () => {
       setImageURL("");
       setSelectedFile(null);
       updateUser({ url: "", public_id: "" });
-      setCommunication(
-        response?.message || "Profile picture removed successfully"
-      );
+      setCommunication(response?.message || "Profile picture removed.");
     } catch (error) {
       setErr(error?.message || "Failed to delete profile picture");
     } finally {
@@ -172,7 +127,7 @@ const Profile = () => {
         newPassword: formData.newPassword,
       });
 
-      setCommunication(response.message || "Password changed successfully!");
+      setCommunication(response.message || "Password changed successfully.");
       setFormData({
         oldPassword: "",
         newPassword: "",
@@ -182,66 +137,6 @@ const Profile = () => {
       setErr(error?.message || "Failed to change password");
     } finally {
       setPasswordLoading(false);
-    }
-  };
-
-  const handleUpdateTimezone = async (e) => {
-    e.preventDefault();
-    try {
-      setErr("");
-      setCommunication("");
-      setTimezoneLoading(true);
-
-      const response = await apiClient.patch("/api/v1/user/profile", {
-        timezone,
-      });
-
-      const updatedTz = response.userData?.timezone || timezone;
-      updateUser({ timezone: updatedTz });
-      setSelectedTimezone(null);
-      setCommunication(
-        response.message || "Time zone updated successfully!"
-      );
-    } catch (error) {
-      setErr(error?.message || "Failed to update time zone");
-    } finally {
-      setTimezoneLoading(false);
-    }
-  };
-
-  const handleExport = async (format) => {
-    try {
-      setErr("");
-      setCommunication("");
-      setExportLoading(format);
-
-      const res = await fetch(`/api/v1/me/export?format=${format}`, {
-        method: "GET",
-        credentials: "include",
-      });
-
-      if (!res.ok) {
-        const payload = await res.json().catch(() => null);
-        throw new Error(
-          payload?.error?.message || `Failed to export ${format.toUpperCase()}`
-        );
-      }
-
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `habitflow-export.${format}`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-
-      setCommunication(`Exported your data as ${format.toUpperCase()}.`);
-    } catch (error) {
-      setErr(error?.message || `Failed to export ${format.toUpperCase()}`);
-    } finally {
-      setExportLoading("");
     }
   };
 
@@ -271,7 +166,6 @@ const Profile = () => {
     navigate("/login");
   };
 
-  const timezoneOptions = getTimeZoneOptions(timezone);
   const currentAvatarSrc =
     imageURL || user?.profilePicture?.url || user?.avatar || defaultAvatar;
 
@@ -279,26 +173,26 @@ const Profile = () => {
     <m.div
       initial={false}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.35 }}
-      className="max-w-5xl mx-auto w-full space-y-5 font-sans text-ink"
+      transition={{ duration: 0.2, ease: HF_EASE }}
+      className="w-full space-y-5 font-sans text-ink"
     >
-      {/* Glassmorphic Account Header Card */}
-      <section className="p-5 sm:p-6 rounded-3xl hf-glass-card">
+      {/* Account Header Card */}
+      <section className="p-5 sm:p-6 rounded-2xl bg-surface border border-line">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5 min-w-0 text-center sm:text-left">
             {/* Avatar Circle + '+' Upload Overlay */}
             <div className="relative shrink-0">
-              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-2 border-line bg-accent-soft overflow-hidden flex items-center justify-center relative shadow-sm">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-line bg-surface-elevated overflow-hidden flex items-center justify-center relative">
                 <img
                   src={currentAvatarSrc}
                   alt="Profile"
-                  width={112}
-                  height={112}
+                  width={96}
+                  height={96}
                   className="w-full h-full object-cover"
                 />
                 {loading && (
-                  <div className="absolute inset-0 bg-slate-950/45 backdrop-blur-xs flex items-center justify-center">
-                    <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <div className="absolute inset-0 bg-black/45 flex items-center justify-center">
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                   </div>
                 )}
               </div>
@@ -308,10 +202,10 @@ const Profile = () => {
                 onClick={() => fileInputRef.current?.click()}
                 disabled={loading}
                 aria-label="Upload Profile Picture"
-                title="Upload Profile Picture"
-                className="hf-btn-lively absolute -bottom-1 -right-1 w-9 h-9 rounded-full bg-accent hover:bg-accent-hover text-accent-ink border-2 border-canvas flex items-center justify-center text-sm font-semibold shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Upload profile picture"
+                className="hf-control absolute -bottom-0.5 -right-0.5 w-8 h-8 rounded-full bg-accent hover:bg-accent-hover text-accent-ink border-2 border-surface flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <FontAwesomeIcon icon={faPlus} className="w-3.5 h-3.5" aria-hidden="true" />
+                <Plus className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
               </button>
 
               <input
@@ -328,30 +222,30 @@ const Profile = () => {
             <div className="min-w-0">
               <PageHero
                 eyebrow="Account"
-                title={user?.username || "Habit Tracker Member"}
-                subtitle={user?.email || "user@habitflow.com"}
+                title={user?.username || "HabitFlow Member"}
+                subtitle={user?.email || ""}
                 className="!pb-0"
               />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 shrink-0">
             <button
               type="button"
               onClick={handleLogout}
-              className="hf-btn-lively min-h-[44px] px-4 py-2.5 hf-nested-card hover:border-line-strong text-ink font-semibold text-sm rounded-xl inline-flex items-center gap-2 cursor-pointer"
+              className="hf-control min-h-[44px] px-4 py-2 bg-surface-elevated border border-line hover:border-line-strong text-ink font-medium text-sm rounded-lg inline-flex items-center gap-2 cursor-pointer"
             >
-              <FontAwesomeIcon icon={faRightFromBracket} className="w-4 h-4" aria-hidden="true" />
+              <LogOut className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
               <span>Log out</span>
             </button>
             <button
               type="button"
               onClick={handleDeleteProfilePic}
               disabled={loading}
-              className="hf-btn-lively min-h-[44px] px-4 py-2.5 bg-danger-soft hover:opacity-90 text-danger font-semibold text-sm rounded-xl border border-danger-line inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="hf-control min-h-[44px] px-4 py-2 bg-danger-soft hover:opacity-90 text-danger font-medium text-sm rounded-lg border border-danger-line inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer"
             >
-              <FontAwesomeIcon icon={faTrash} className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Remove Picture</span>
+              <Trash2 className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+              <span>Remove picture</span>
             </button>
           </div>
         </div>
@@ -361,11 +255,11 @@ const Profile = () => {
       <AnimatePresence>
         {err && (
           <m.div
-            initial={{ opacity: 0, y: -8 }}
+            initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
+            exit={{ opacity: 0, y: -6 }}
             role="alert"
-            className="p-3.5 rounded-2xl bg-danger-soft border border-danger-line text-danger text-xs sm:text-sm font-medium text-center"
+            className="p-3.5 rounded-xl bg-danger-soft border border-danger-line text-danger text-sm font-medium text-center"
           >
             {err}
           </m.div>
@@ -373,36 +267,61 @@ const Profile = () => {
 
         {communication && (
           <m.div
-            initial={{ opacity: 0, y: -8 }}
+            initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
+            exit={{ opacity: 0, y: -6 }}
             role="status"
             aria-live="polite"
-            className="p-3.5 rounded-2xl bg-accent-soft border border-accent-line text-accent-text text-xs sm:text-sm font-medium text-center"
+            className="p-3.5 rounded-xl bg-accent-soft border border-accent-line text-accent-text text-sm font-medium text-center"
           >
             {communication}
           </m.div>
         )}
       </AnimatePresence>
 
+      {/* Preferences Shortcut Link Card */}
+      <Link
+        to="/settings"
+        className="group p-5 rounded-2xl bg-surface border border-line hover:border-line-strong flex items-center justify-between gap-4 transition-colors"
+      >
+        <div className="flex items-start gap-3">
+          <div className="w-9 h-9 rounded-lg bg-surface-elevated border border-border-subtle text-ink-muted flex items-center justify-center shrink-0">
+            <SettingsIcon className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+          </div>
+          <div>
+            <h2 className="text-base font-medium text-ink">
+              Preferences and integrations
+            </h2>
+            <p className="text-xs text-ink-muted mt-0.5">
+              Theme mode, color palettes, time zone ({user?.timezone || "UTC"}), reminders, ICS calendar feed, and data export
+            </p>
+          </div>
+        </div>
+        <ArrowRight
+          className="w-4 h-4 text-ink-subtle group-hover:text-ink transition-colors shrink-0"
+          strokeWidth={1.5}
+          aria-hidden="true"
+        />
+      </Link>
+
       {/* Security · Change Password */}
       <section
         aria-labelledby={securityHeadingId}
-        className="p-5 sm:p-6 rounded-3xl hf-glass-card space-y-5"
+        className="p-5 sm:p-6 rounded-2xl bg-surface border border-line space-y-5"
       >
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-accent-soft border border-accent-line text-accent-text flex items-center justify-center shrink-0">
-            <FontAwesomeIcon icon={faLock} className="w-4 h-4" aria-hidden="true" />
+          <div className="w-9 h-9 rounded-lg bg-surface-elevated border border-border-subtle text-ink-muted flex items-center justify-center shrink-0">
+            <Lock className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
           </div>
           <div>
             <h2
               id={securityHeadingId}
-              className="text-base sm:text-lg font-semibold text-ink"
+              className="text-base font-medium text-ink"
             >
-              Security · Change Password
+              Change password
             </h2>
             <p className="text-xs text-ink-muted mt-0.5">
-              Update your password to keep your account safe.
+              Update your password to keep your account secure.
             </p>
           </div>
         </div>
@@ -424,9 +343,9 @@ const Profile = () => {
           <div>
             <label
               htmlFor={oldPwId}
-              className="block text-xs font-semibold text-ink-muted mb-1.5"
+              className="block text-xs font-medium text-ink-muted mb-1.5"
             >
-              Current Password
+              Current password
             </label>
             <input
               id={oldPwId}
@@ -438,7 +357,7 @@ const Profile = () => {
               onChange={(e) =>
                 setFormData({ ...formData, oldPassword: e.target.value })
               }
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink placeholder:text-ink-muted hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring transition-[border-color,box-shadow]"
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-lg border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface-elevated focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring"
             />
           </div>
 
@@ -446,9 +365,9 @@ const Profile = () => {
             <div>
               <label
                 htmlFor={newPwId}
-                className="block text-xs font-semibold text-ink-muted mb-1.5"
+                className="block text-xs font-medium text-ink-muted mb-1.5"
               >
-                New Password
+                New password
               </label>
               <input
                 id={newPwId}
@@ -460,16 +379,16 @@ const Profile = () => {
                 onChange={(e) =>
                   setFormData({ ...formData, newPassword: e.target.value })
                 }
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink placeholder:text-ink-muted hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring transition-[border-color,box-shadow]"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-lg border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface-elevated focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring"
               />
             </div>
 
             <div>
               <label
                 htmlFor={confirmPwId}
-                className="block text-xs font-semibold text-ink-muted mb-1.5"
+                className="block text-xs font-medium text-ink-muted mb-1.5"
               >
-                Confirm New Password
+                Confirm new password
               </label>
               <input
                 id={confirmPwId}
@@ -484,7 +403,7 @@ const Profile = () => {
                     confirmNewPassword: e.target.value,
                   })
                 }
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink placeholder:text-ink-muted hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring transition-[border-color,box-shadow]"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-lg border border-line text-sm text-ink placeholder:text-ink-subtle bg-surface-elevated focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring"
               />
             </div>
           </div>
@@ -493,134 +412,32 @@ const Profile = () => {
             <button
               type="submit"
               disabled={passwordLoading}
-              className="hf-btn-lively min-h-[44px] px-6 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-sm rounded-xl shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="hf-control min-h-[40px] px-4 py-2 bg-accent hover:bg-accent-hover text-accent-ink font-medium text-sm rounded-lg disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
-              {passwordLoading ? "Saving..." : "Save Changes"}
+              {passwordLoading ? "Saving…" : "Save changes"}
             </button>
           </div>
         </form>
       </section>
 
-      {/* Preferences / Time Zone */}
-      <section
-        aria-labelledby={preferencesHeadingId}
-        className="p-5 sm:p-6 rounded-3xl hf-glass-card space-y-4"
-      >
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-accent-soft border border-accent-line text-accent-text flex items-center justify-center shrink-0">
-            <FontAwesomeIcon icon={faGlobe} className="w-4 h-4" aria-hidden="true" />
-          </div>
-          <div>
-            <h2
-              id={preferencesHeadingId}
-              className="text-base sm:text-lg font-semibold text-ink"
-            >
-              Preferences
-            </h2>
-            <p className="text-xs text-ink-muted mt-0.5">
-              Set your time zone so daily streaks and check-ins align with your local day.
-            </p>
-          </div>
-        </div>
-
-        <form onSubmit={handleUpdateTimezone} className="space-y-4 max-w-xl">
-          <div>
-            <label
-              htmlFor={tzSelectId}
-              className="block text-xs font-semibold text-ink-muted mb-1.5"
-            >
-              Time Zone
-            </label>
-            <select
-              id={tzSelectId}
-              value={timezone}
-              onChange={(e) => setSelectedTimezone(e.target.value)}
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-line text-sm text-ink hf-nested-card focus:outline-none focus:ring-2 focus:ring-focus-ring transition-[border-color,box-shadow]"
-            >
-              {timezoneOptions.map((tz) => (
-                <option key={tz} value={tz}>
-                  {tz}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button
-            type="submit"
-            disabled={timezoneLoading}
-            className="hf-btn-lively min-h-[44px] px-6 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-semibold text-sm rounded-xl transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-          >
-            {timezoneLoading ? "Saving..." : "Save Time Zone"}
-          </button>
-        </form>
-      </section>
-
-      {/* Reminders */}
-      <ReminderSettingsCard />
-
-      {/* Calendar Feed */}
-      <CalendarFeedCard />
-
-      {/* Your Data */}
-      <section
-        aria-labelledby={dataHeadingId}
-        className="p-5 sm:p-6 rounded-3xl hf-glass-card space-y-4"
-      >
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-accent-soft border border-accent-line text-accent-text flex items-center justify-center shrink-0">
-            <FontAwesomeIcon icon={faDownload} className="w-4 h-4" aria-hidden="true" />
-          </div>
-          <div>
-            <h2
-              id={dataHeadingId}
-              className="text-base sm:text-lg font-semibold text-ink"
-            >
-              Your Data
-            </h2>
-            <p className="text-xs text-ink-muted mt-0.5">
-              Download a copy of your habits and completion history in JSON or CSV format.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={() => handleExport("json")}
-            disabled={Boolean(exportLoading)}
-            className="hf-btn-lively min-h-[44px] px-5 py-2.5 hf-nested-card hover:border-line-strong text-ink font-semibold text-sm rounded-xl cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {exportLoading === "json" ? "Exporting JSON..." : "Export JSON"}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleExport("csv")}
-            disabled={Boolean(exportLoading)}
-            className="hf-btn-lively min-h-[44px] px-5 py-2.5 hf-nested-card hover:border-line-strong text-ink font-semibold text-sm rounded-xl cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {exportLoading === "csv" ? "Exporting CSV..." : "Export CSV"}
-          </button>
-        </div>
-      </section>
-
-      {/* Danger Zone */}
+      {/* Danger Zone (semantic danger tokens, no hardcoded rose) */}
       <section
         aria-labelledby={dangerHeadingId}
-        className="p-5 sm:p-6 rounded-3xl bg-danger-soft border border-danger-line shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        className="p-5 sm:p-6 rounded-2xl bg-danger-soft border border-danger-line flex flex-col sm:flex-row sm:items-center justify-between gap-4"
       >
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-600/15 border border-danger-line text-danger flex items-center justify-center shrink-0">
-            <FontAwesomeIcon icon={faTriangleExclamation} className="w-4 h-4" aria-hidden="true" />
+          <div className="w-9 h-9 rounded-lg bg-surface border border-danger-line text-danger flex items-center justify-center shrink-0">
+            <AlertTriangle className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
           </div>
           <div>
             <h2
               id={dangerHeadingId}
-              className="text-base sm:text-lg font-semibold text-danger"
+              className="text-base font-medium text-danger"
             >
-              Danger Zone
+              Delete account
             </h2>
-            <p className="text-xs text-danger mt-0.5">
-              Permanently delete your account, all habits, completion logs, and profile picture. This cannot be undone.
+            <p className="text-xs text-danger/90 mt-0.5">
+              Permanently remove your account, habits, completion logs, and profile picture. This cannot be undone.
             </p>
           </div>
         </div>
@@ -629,9 +446,9 @@ const Profile = () => {
           <DialogTrigger asChild>
             <button
               type="button"
-              className="hf-btn-lively min-h-[44px] px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm rounded-xl shadow-sm shrink-0 cursor-pointer"
+              className="hf-control min-h-[40px] px-4 py-2 bg-danger text-surface hover:opacity-90 font-medium text-sm rounded-lg shrink-0 cursor-pointer"
             >
-              Delete Account
+              Delete account
             </button>
           </DialogTrigger>
 
@@ -641,12 +458,12 @@ const Profile = () => {
               This will permanently remove your profile, all habits, and all check-in history. You cannot undo this action.
             </DialogDescription>
 
-            <div className="mt-6 flex flex-wrap justify-end gap-3">
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
               <DialogClose asChild>
                 <button
                   type="button"
                   disabled={deleteLoading}
-                  className="min-h-[44px] px-4 py-2.5 rounded-xl border border-line bg-surface hover:bg-surface-muted text-ink font-semibold text-sm cursor-pointer disabled:opacity-50"
+                  className="hf-control min-h-[40px] px-4 py-2 rounded-lg border border-line bg-surface-elevated hover:bg-surface-muted text-ink font-medium text-sm cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -655,9 +472,9 @@ const Profile = () => {
                 type="button"
                 onClick={handleDeleteAccount}
                 disabled={deleteLoading}
-                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm cursor-pointer disabled:opacity-50"
+                className="hf-control min-h-[40px] px-4 py-2 rounded-lg bg-danger text-surface hover:opacity-90 font-medium text-sm cursor-pointer disabled:opacity-50"
               >
-                {deleteLoading ? "Deleting..." : "Yes, delete my account"}
+                {deleteLoading ? "Deleting…" : "Yes, delete my account"}
               </button>
             </div>
           </DialogContent>

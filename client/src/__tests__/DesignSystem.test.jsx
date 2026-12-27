@@ -98,9 +98,9 @@ describe("T-17 Design System", () => {
 
       expect(screen.getByTestId("theme")).toHaveTextContent("system");
       expect(screen.getByTestId("resolved")).toHaveTextContent("dark");
-      expect(screen.getByTestId("palette")).toHaveTextContent("cobalt");
+      expect(screen.getByTestId("palette")).toHaveTextContent("teal");
       expect(document.documentElement.classList.contains("dark")).toBe(true);
-      expect(document.documentElement.getAttribute("data-palette")).toBe("cobalt");
+      expect(document.documentElement.getAttribute("data-palette")).toBe("teal");
     });
 
     it("toggles .dark on <html> and persists selection to localStorage", async () => {
@@ -170,10 +170,10 @@ describe("T-17 Design System", () => {
         </ThemeProvider>
       );
 
-      expect(screen.getByTestId("active-palette")).toHaveTextContent("cobalt");
-      expect(document.documentElement.getAttribute("data-palette")).toBe("cobalt");
+      expect(screen.getByTestId("active-palette")).toHaveTextContent("teal");
+      expect(document.documentElement.getAttribute("data-palette")).toBe("teal");
 
-      await user.click(screen.getByRole("button", { name: "Midnight Berry" }));
+      await user.click(screen.getByRole("button", { name: "Quiet Berry" }));
       expect(screen.getByTestId("active-palette")).toHaveTextContent("berry");
       expect(document.documentElement.getAttribute("data-palette")).toBe("berry");
       expect(localStorage.getItem(PALETTE_STORAGE_KEY)).toBe("berry");
@@ -377,7 +377,7 @@ describe("T-17 Design System", () => {
       );
 
       const checkBtn = screen.getByRole("button", {
-        name: /complete today/i,
+        name: /mark done|complete today/i,
       });
       expect(checkBtn).toHaveAttribute("data-reduced-motion", "true");
     });

@@ -28,7 +28,7 @@ export default function HabitSizingHint({ name, schedule, onApplyMinVersion }) {
           type="button"
           onClick={handleRequestSuggestion}
           disabled={suggestSizing.isPending}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-muted disabled:opacity-50"
+          className="hf-control inline-flex min-h-[40px] items-center justify-center rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-muted disabled:opacity-50 cursor-pointer"
         >
           {suggestSizing.isPending ? "Thinking…" : "Suggest 2-min version"}
         </button>
@@ -52,7 +52,7 @@ export default function HabitSizingHint({ name, schedule, onApplyMinVersion }) {
             <button
               type="button"
               onClick={() => onApplyMinVersion(suggestion.minVersionSuggestion)}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-ink transition-colors hover:bg-accent-hover"
+              className="hf-control inline-flex min-h-[40px] items-center justify-center rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-accent-ink hover:bg-accent-hover cursor-pointer"
             >
               Use this minimum version
             </button>

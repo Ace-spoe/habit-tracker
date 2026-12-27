@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 
 const SwUpdatePrompt = () => {
@@ -14,7 +15,7 @@ const SwUpdatePrompt = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed top-[calc(env(safe-area-inset-top)+4.5rem)] left-3 right-3 lg:top-auto lg:bottom-20 lg:left-auto lg:right-6 lg:max-w-sm z-50 rounded-2xl hf-glass-strong border border-accent-line p-4 shadow-lg"
+      className="fixed top-[calc(env(safe-area-inset-top)+4.5rem)] left-3 right-3 lg:top-auto lg:bottom-6 lg:left-auto lg:right-6 lg:max-w-sm z-50 rounded-xl bg-surface border border-accent-line p-4"
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-2">
@@ -32,7 +33,7 @@ const SwUpdatePrompt = () => {
             aria-label="Dismiss update notification"
             className="min-h-[44px] min-w-[44px] -mt-2 -mr-2 inline-flex items-center justify-center rounded-xl text-ink-subtle hover:text-ink hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 motion-reduce:transition-none cursor-pointer"
           >
-            <span aria-hidden="true" className="text-lg leading-none">&times;</span>
+            <X className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
         <div className="flex items-center justify-end gap-2">

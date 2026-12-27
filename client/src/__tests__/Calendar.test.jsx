@@ -159,7 +159,7 @@ describe("Calendar page", () => {
     const user = userEvent.setup();
     renderCalendar();
 
-    expect(await screen.findByText("Schedule & History")).toBeInTheDocument();
+    expect(await screen.findByText("Schedule and history")).toBeInTheDocument();
     expect(
       await screen.findByRole("region", { name: /month calendar view/i })
     ).toBeInTheDocument();
@@ -180,7 +180,7 @@ describe("Calendar page", () => {
     // Day view + Next navigation to future date
     await user.click(screen.getByRole("button", { name: "Day" }));
     const dayView = await screen.findByRole("complementary", { name: /day view/i });
-    expect(within(dayView).getByText(/today · live check-in/i)).toBeInTheDocument();
+    expect(within(dayView).getByText(/today check-in/i)).toBeInTheDocument();
 
     await user.click(within(periodNav).getByRole("button", { name: /next/i }));
     expect(await within(dayView).findByText(formatDateKeyLabel(futureKey))).toBeInTheDocument();
@@ -258,7 +258,7 @@ describe("Calendar page", () => {
     renderCalendar();
 
     const inspector = await screen.findByRole("complementary", { name: /day inspector/i });
-    expect(within(inspector).getByText(/today · live check-in/i)).toBeInTheDocument();
+    expect(within(inspector).getByText(/today check-in/i)).toBeInTheDocument();
 
     const markDoneButtons = await within(inspector).findAllByRole("button", { name: /mark done/i });
     await user.click(markDoneButtons[0]);

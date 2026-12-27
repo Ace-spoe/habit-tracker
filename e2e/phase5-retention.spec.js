@@ -195,8 +195,8 @@ test.describe("Phase 5 Retention, Command Palette & Calendar E2E", () => {
     await expect(page.getByText(/Weekly Review/i)).toBeVisible();
     await expect(page.getByText(/71%/)).toBeVisible();
 
-    // 4. Profile: CalendarFeedCard + gentle push toggle + axe check
-    await page.goto("/profile");
+    // 4. Settings: CalendarFeedCard + gentle push toggle + axe check
+    await page.goto("/settings");
     await expect(page.getByText(/Calendar feed \(ICS\)/i)).toBeVisible();
     await page.getByRole("button", { name: /Generate calendar link/i }).click();
     await expect(page.getByLabel("Calendar feed URL")).toHaveValue(/test-ics-token-123\.ics/);

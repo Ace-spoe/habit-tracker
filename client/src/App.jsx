@@ -105,7 +105,20 @@ function NotFoundRoute() {
 
 function ThemedToaster() {
   const { resolvedTheme } = useTheme();
-  return <Toaster richColors theme={resolvedTheme} position="bottom-right" />;
+  return (
+    <Toaster
+      theme={resolvedTheme}
+      position="bottom-right"
+      toastOptions={{
+        style: {
+          background: "var(--hf-surface)",
+          color: "var(--hf-ink)",
+          border: "1px solid var(--hf-line-strong)",
+          fontFamily: "var(--font-sans)",
+        },
+      }}
+    />
+  );
 }
 
 function OfflineReplayManager({ onUnauthorized }) {

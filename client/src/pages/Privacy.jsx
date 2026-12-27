@@ -2,18 +2,12 @@ import { Link } from "react-router-dom";
 
 const Privacy = () => {
   return (
-    <div className="relative min-h-screen w-full bg-canvas text-ink font-sans flex flex-col justify-between overflow-x-hidden">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -top-32 left-1/4 w-[520px] h-[340px] rounded-full blur-[120px] z-0"
-        style={{ background: "var(--hf-glow)" }}
-      />
-
-      <main className="relative z-10 w-full max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
-        <div className="hf-glass-card rounded-3xl p-6 sm:p-10">
-          <header className="mb-8 pb-6 border-b border-border-subtle">
-            <p className="text-xs font-semibold uppercase tracking-wider text-accent-text mb-2">
-              Legal &amp; Data Practices
+    <div className="min-h-[calc(100dvh-4rem)] w-full bg-canvas text-ink font-sans flex flex-col justify-between">
+      <main className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        <div className="bg-surface border border-line rounded-2xl p-6 sm:p-10">
+          <header className="mb-8 pb-6 border-b border-line">
+            <p className="text-xs font-medium text-accent-text mb-2">
+              Legal and data practices
             </p>
             <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink mb-3">
               Privacy Policy
@@ -110,7 +104,7 @@ const Privacy = () => {
                 You remain in full control of your data at all times from your{" "}
                 <Link
                   to="/profile"
-                  className="inline-flex items-center min-h-[44px] py-1 font-semibold text-accent-text underline underline-offset-4 hover:opacity-80 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
+                  className="font-medium text-accent-text underline underline-offset-4 hover:opacity-80 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
                 >
                   Profile
                 </Link>{" "}
@@ -143,13 +137,13 @@ const Privacy = () => {
           >
             <Link
               to="/"
-              className="hf-btn-lively min-h-[44px] inline-flex items-center px-4 py-2 rounded-xl hf-nested-card text-sm font-semibold text-ink hover:border-accent-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
+              className="hf-control min-h-[44px] inline-flex items-center px-4 py-2 rounded-lg bg-surface-elevated border border-line text-sm font-medium text-ink hover:border-accent-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
             >
               Back to Home
             </Link>
             <Link
               to="/terms"
-              className="min-h-[44px] inline-flex items-center px-4 py-2 rounded-xl text-sm font-semibold text-accent-text hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
+              className="min-h-[44px] inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium text-accent-text hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
             >
               Terms of Service
             </Link>

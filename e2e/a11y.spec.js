@@ -221,7 +221,7 @@ async function assertNoSeriousOrCriticalA11yViolations(page, routeLabel) {
 
 test.describe("T-18 Accessibility (WCAG 2.2 AA)", () => {
   const publicRoutes = ["/", "/login", "/register", "/forgot-password", "/reset-password"];
-  const authedRoutes = ["/dashboard", "/overview", "/profile", "/does-not-exist"];
+    const authedRoutes = ["/dashboard", "/habits", "/calendar", "/insights", "/overview", "/settings", "/profile", "/does-not-exist"];
 
   for (const theme of ["light", "dark"]) {
     test(`public routes pass WCAG 2.2 AA axe scan in ${theme} mode`, async ({ page, context }) => {
@@ -295,7 +295,7 @@ test.describe("T-18 Accessibility (WCAG 2.2 AA)", () => {
     const addBtnBox = await page.getByRole("button", { name: /add new habit/i }).boundingBox();
     expect(addBtnBox.height).toBeGreaterThanOrEqual(44);
     const completeBtnBox = await page
-      .getByRole("button", { name: /complete today/i })
+      .getByRole("button", { name: /mark done/i })
       .first()
       .boundingBox();
     expect(completeBtnBox.height).toBeGreaterThanOrEqual(44);
@@ -330,7 +330,7 @@ test.describe("T-18 Accessibility (WCAG 2.2 AA)", () => {
     await expect(page.getByText("Evening Walk")).toBeVisible();
 
     // 3. Keyboard check-in and polite live region announcement
-    const firstCompleteBtn = page.getByRole("button", { name: /complete today/i }).first();
+    const firstCompleteBtn = page.getByRole("button", { name: /mark done/i }).first();
     await firstCompleteBtn.focus();
     await page.keyboard.press("Enter");
     const liveRegion = page.locator('[aria-live="polite"]').filter({ hasText: /done/i });

@@ -1,15 +1,16 @@
 import { useState } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { motion } from "framer-motion";
 import {
-  faBell,
-  faCircleCheck,
-  faClock,
-  faForwardStep,
-  faTriangleExclamation,
-} from "@fortawesome/free-solid-svg-icons";
+  AlertTriangle,
+  Bell,
+  CheckCircle2,
+  Clock,
+  SkipForward,
+} from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/Popover";
 import { useAuth } from "../context/AuthContext";
 import { useActivity } from "../hooks/useActivity";
+import { HF_EASE } from "./ui/MotionPrimitives";
 
 export default function NotificationsPopover({
   triggerClassName = "",
@@ -31,9 +32,9 @@ export default function NotificationsPopover({
           type="button"
           aria-label="Notifications"
           title="Notifications & Activity"
-          className={`hf-btn-lively relative min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl hf-nested-card text-ink-muted hover:text-ink cursor-pointer ${triggerClassName}`}
+          className={`hf-control relative min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg border border-line bg-surface text-ink-muted hover:text-ink hover:bg-surface-elevated cursor-pointer ${triggerClassName}`}
         >
-          <FontAwesomeIcon icon={faBell} className="w-4 h-4" aria-hidden="true" />
+          <Bell className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
           {notifications.length > 0 && (
             <span
               aria-hidden="true"
@@ -45,44 +46,45 @@ export default function NotificationsPopover({
 
       <PopoverContent
         align={align}
-        className="w-80 max-w-[calc(100vw-1.5rem)] rounded-3xl p-4 space-y-3 hf-glass-strong text-ink"
+        className="w-80 max-w-[calc(100vw-1.5rem)] rounded-2xl p-3 space-y-3 bg-surface border border-line text-ink"
       >
         <div
           role="tablist"
           aria-label="Notifications and recent activities"
-          className="grid grid-cols-2 rounded-xl p-1 hf-nested-card"
+          className="grid grid-cols-2 rounded-lg p-1 bg-surface-elevated border border-border-subtle"
         >
-          <button
-            type="button"
-            role="tab"
-            id="hf-tab-notifications"
-            aria-selected={activeTab === "notifications"}
-            aria-controls="hf-panel-notifications"
-            onClick={() => setActiveTab("notifications")}
-            className={`min-h-[36px] py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
-              activeTab === "notifications"
-                ? "bg-surface text-ink shadow-xs"
-                : "text-ink-muted hover:text-ink"
-            }`}
-          >
-            Notifications
-            {notifications.length > 0 ? ` (${notifications.length})` : ""}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="hf-tab-activities"
-            aria-selected={activeTab === "activities"}
-            aria-controls="hf-panel-activities"
-            onClick={() => setActiveTab("activities")}
-            className={`min-h-[36px] py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
-              activeTab === "activities"
-                ? "bg-surface text-ink shadow-xs"
-                : "text-ink-muted hover:text-ink"
-            }`}
-          >
-            Activities
-          </button>
+          {[
+            {
+              id: "notifications",
+              label: `Notifications${notifications.length > 0 ? ` (${notifications.length})` : ""}`,
+            },
+            { id: "activities", label: "Activities" },
+          ].map((tab) => {
+            const selected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                id={`hf-tab-${tab.id}`}
+                aria-selected={selected}
+                aria-controls={`hf-panel-${tab.id}`}
+                onClick={() => setActiveTab(tab.id)}
+                className={`relative min-h-[32px] py-1 rounded-md text-xs font-medium cursor-pointer transition-colors ${
+                  selected ? "text-ink" : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                {selected && (
+                  <motion.span
+                    layoutId="notif-tab-pill"
+                    transition={{ duration: 0.18, ease: HF_EASE }}
+                    className="absolute inset-0 rounded-md bg-surface border border-line"
+                  />
+                )}
+                <span className="relative z-10 tabular-nums">{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {activeTab === "notifications" ? (
@@ -96,24 +98,24 @@ export default function NotificationsPopover({
               <p className="py-4 text-center text-ink-muted">Loading notifications…</p>
             ) : notifications.length === 0 ? (
               <p className="py-4 text-center text-ink-muted">
-                All caught up! No reminders or comeback alerts right now.
+                All caught up. No reminders right now.
               </p>
             ) : (
               notifications.map((item) => (
                 <div
                   key={item.id}
-                  className="p-2.5 rounded-xl hf-nested-card flex items-start gap-2.5"
+                  className="p-2.5 rounded-xl bg-surface-elevated border border-border-subtle flex items-start gap-2.5"
                 >
                   <span
                     className={`mt-0.5 shrink-0 ${
                       item.type === "comeback" ? "text-warning" : "text-accent-text"
                     }`}
                   >
-                    <FontAwesomeIcon
-                      icon={item.type === "comeback" ? faTriangleExclamation : faClock}
-                      className="w-3.5 h-3.5"
-                      aria-hidden="true"
-                    />
+                    {item.type === "comeback" ? (
+                      <AlertTriangle className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+                    ) : (
+                      <Clock className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+                    )}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="font-medium text-ink truncate">
@@ -121,7 +123,7 @@ export default function NotificationsPopover({
                     </div>
                     <div className="text-ink-muted mt-0.5">{item.message}</div>
                     {item.time && (
-                      <div className="text-accent-text font-medium mt-0.5">
+                      <div className="text-accent-text font-medium mt-0.5 tabular-nums">
                         {item.time}
                       </div>
                     )}
@@ -141,31 +143,31 @@ export default function NotificationsPopover({
               <p className="py-4 text-center text-ink-muted">Loading activities…</p>
             ) : activities.length === 0 ? (
               <p className="py-4 text-center text-ink-muted">
-                No recent check-in activity yet.
+                No recent check-in activity yet
               </p>
             ) : (
               activities.map((act) => (
                 <div
                   key={act.id}
-                  className="p-2.5 rounded-xl hf-nested-card flex items-start gap-2.5"
+                  className="p-2.5 rounded-xl bg-surface-elevated border border-border-subtle flex items-start gap-2.5"
                 >
                   <span
                     className={`mt-0.5 shrink-0 ${
                       act.status === "skipped" ? "text-ink-muted" : "text-success"
                     }`}
                   >
-                    <FontAwesomeIcon
-                      icon={act.status === "skipped" ? faForwardStep : faCircleCheck}
-                      className="w-3.5 h-3.5"
-                      aria-hidden="true"
-                    />
+                    {act.status === "skipped" ? (
+                      <SkipForward className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+                    ) : (
+                      <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+                    )}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium text-ink truncate">
                         {act.habitName}
                       </span>
-                      <span className="text-[11px] text-ink-muted shrink-0">
+                      <span className="text-xs text-ink-subtle shrink-0 tabular-nums">
                         {act.dateKey}
                       </span>
                     </div>

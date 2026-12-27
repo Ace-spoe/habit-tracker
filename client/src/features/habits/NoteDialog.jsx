@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { X } from "lucide-react";
 import {
   Dialog,
   DialogClose,
@@ -69,7 +70,7 @@ function NoteDialogBody({
           <legend className="text-xs font-semibold text-ink-muted">Status</legend>
           <div className="grid grid-cols-2 gap-2">
             <label
-              className={`flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-focus-ring focus-within:ring-offset-1 ${
+              className={`flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-lg border text-xs font-medium cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-focus-ring focus-within:ring-offset-1 ${
                 status === "done"
                   ? "bg-accent-soft border-accent-line text-accent-text"
                   : "bg-surface-muted/70 border-line text-ink-muted hover:bg-surface-muted"
@@ -81,13 +82,13 @@ function NoteDialogBody({
                 value="done"
                 checked={status === "done"}
                 onChange={() => setStatus("done")}
-                className="accent-teal-600"
+                className="accent-[var(--hf-accent)]"
               />
               <span>Done</span>
             </label>
 
             <label
-              className={`flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-focus-ring focus-within:ring-offset-1 ${
+              className={`flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-lg border text-xs font-medium cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-focus-ring focus-within:ring-offset-1 ${
                 status === "skipped"
                   ? "bg-warning-soft border-warning-line text-warning"
                   : "bg-surface-muted/70 border-line text-ink-muted hover:bg-surface-muted"
@@ -99,7 +100,7 @@ function NoteDialogBody({
                 value="skipped"
                 checked={status === "skipped"}
                 onChange={() => setStatus("skipped")}
-                className="accent-amber-600"
+                className="accent-[var(--hf-accent)]"
               />
               <span>Skipped</span>
             </label>
@@ -116,7 +117,7 @@ function NoteDialogBody({
             Note
           </label>
           <span
-            className={`text-[11px] font-medium ${
+            className={`text-xs font-medium tabular-nums ${
               remaining < 0 ? "text-danger" : "text-ink-subtle"
             }`}
           >
@@ -151,14 +152,14 @@ function NoteDialogBody({
         <button
           type="button"
           onClick={onCancel}
-          className="w-1/2 min-h-[44px] py-2.5 px-4 bg-surface-muted hover:bg-surface-muted/80 text-ink font-bold text-xs rounded-xl transition-colors cursor-pointer"
+          className="hf-control w-1/2 min-h-[44px] py-2.5 px-4 bg-surface-elevated border border-line hover:bg-surface-muted text-ink font-medium text-sm rounded-lg cursor-pointer"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-1/2 min-h-[44px] py-2.5 px-4 bg-accent hover:bg-accent-hover disabled:opacity-60 text-accent-ink font-bold text-xs rounded-xl transition-colors shadow-md shadow-teal-500/20 cursor-pointer"
+          className="hf-control w-1/2 min-h-[44px] py-2.5 px-4 bg-accent hover:bg-accent-hover disabled:opacity-60 text-accent-ink font-medium text-sm rounded-lg cursor-pointer"
         >
           {isSubmitting ? "Saving..." : "Save Note"}
         </button>
@@ -211,8 +212,11 @@ export default function NoteDialog({
           }
         }}
         onCloseAutoFocus={(e) => {
-          if (previousFocusRef.current && previousFocusRef.current.isConnected) {
+          const target = previousFocusRef.current;
+          if (target && target.isConnected) {
             e.preventDefault();
+            previousFocusRef.current = null;
+            target.focus();
           }
         }}
       >
@@ -222,22 +226,9 @@ export default function NoteDialog({
             <button
               type="button"
               aria-label="Close dialog"
-              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-ink-subtle hover:text-ink hover:bg-surface-muted transition-colors cursor-pointer"
+              className="hf-control min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface-muted cursor-pointer"
             >
-              <svg
-                className="w-5 h-5"
-                aria-hidden="true"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
+              <X className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
             </button>
           </DialogClose>
         </div>

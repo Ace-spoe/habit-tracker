@@ -82,13 +82,13 @@ describe("Dashboard optimistic check-in", () => {
     const user = userEvent.setup();
     renderDashboard();
 
-    const completeBtn = await screen.findByRole("button", { name: /complete today/i });
+    const completeBtn = await screen.findByRole("button", { name: /mark done: morning run/i });
     expect(screen.getByText(/streak:\s*2\s*days/i)).toBeInTheDocument();
 
     // Click to check in: UI should update immediately before PUT resolves
     await user.click(completeBtn);
 
-    expect(screen.getByRole("button", { name: /done today/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /done for morning run/i })).toBeInTheDocument();
     expect(screen.getByText(/streak:\s*3\s*days/i)).toBeInTheDocument();
 
     await waitFor(() => {
@@ -96,9 +96,9 @@ describe("Dashboard optimistic check-in", () => {
     });
 
     // Click to uncheck: UI should update immediately before DELETE resolves
-    await user.click(screen.getByRole("button", { name: /done today/i }));
+    await user.click(screen.getByRole("button", { name: /done for morning run/i }));
 
-    expect(screen.getByRole("button", { name: /complete today/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /mark done: morning run/i })).toBeInTheDocument();
     expect(screen.getByText(/streak:\s*2\s*days/i)).toBeInTheDocument();
 
     await waitFor(() => {
@@ -129,15 +129,15 @@ describe("Dashboard optimistic check-in", () => {
     const user = userEvent.setup();
     renderDashboard();
 
-    const completeBtn = await screen.findByRole("button", { name: /complete today/i });
+    const completeBtn = await screen.findByRole("button", { name: /mark done: morning run/i });
     await user.click(completeBtn);
 
     // Immediately optimistic
-    expect(screen.getByRole("button", { name: /done today/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /done for morning run/i })).toBeInTheDocument();
 
     // Rolls back and displays sonner toast
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /complete today/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /mark done: morning run/i })).toBeInTheDocument();
       expect(screen.getByText(/streak:\s*2\s*days/i)).toBeInTheDocument();
       expect(screen.getByText("Database write failed")).toBeInTheDocument();
     });

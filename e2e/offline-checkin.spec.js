@@ -151,13 +151,13 @@ test.describe("T-14 Offline check-in & Accessibility", () => {
     await expect(page.getByRole("status").filter({ hasText: /offline/i })).toBeVisible();
 
     // Check in all 3 habits while offline
-    const completeButtons = page.getByRole("button", { name: /complete today/i });
+    const completeButtons = page.getByRole("button", { name: /mark done/i });
     await expect(completeButtons).toHaveCount(3);
     for (let i = 0; i < 3; i += 1) {
       await completeButtons.first().click();
     }
 
-    await expect(page.getByRole("button", { name: /done today/i })).toHaveCount(3);
+    await expect(page.getByRole("button", { name: /done for/i })).toHaveCount(3);
     await expect(
       page.getByRole("status").filter({ hasText: /offline.*3 pending/i })
     ).toBeVisible();
@@ -190,7 +190,7 @@ test.describe("T-14 Offline check-in & Accessibility", () => {
     await expect(page.getByRole("status").filter({ hasText: /^synced$/i })).toBeVisible({
       timeout: 15_000,
     });
-    await expect(page.getByRole("button", { name: /done today/i })).toHaveCount(3);
+    await expect(page.getByRole("button", { name: /done for/i })).toHaveCount(3);
 
     // Assert each check-in arrived on the server exactly once
     expect(putCounts).toEqual({

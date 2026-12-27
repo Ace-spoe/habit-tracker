@@ -1,66 +1,66 @@
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faBolt,
-  faBookOpen,
-  faBrain,
-  faCheckDouble,
-  faDroplet,
-  faDumbbell,
-  faFire,
-  faHeart,
-  faLaptopCode,
-  faLeaf,
-  faMoon,
-  faMusic,
-  faPalette,
-  faSun,
-  faTag,
-  faUsers,
-} from "@fortawesome/free-solid-svg-icons";
+  BookOpen,
+  Brain,
+  CheckCheck,
+  Droplet,
+  Dumbbell,
+  Flame,
+  Heart,
+  Laptop,
+  Leaf,
+  Moon,
+  Music,
+  Palette,
+  Sun,
+  Tag,
+  Users,
+  Zap,
+} from "lucide-react";
 import { CATEGORY_DEFAULT_ICON } from "./categoryConstants";
 
-const ICON_DEFINITIONS = {
-  heart: faHeart,
-  bolt: faBolt,
-  "book-open": faBookOpen,
-  sun: faSun,
-  "check-double": faCheckDouble,
-  palette: faPalette,
-  users: faUsers,
-  dumbbell: faDumbbell,
-  droplet: faDroplet,
-  brain: faBrain,
-  moon: faMoon,
-  "laptop-code": faLaptopCode,
-  music: faMusic,
-  leaf: faLeaf,
-  fire: faFire,
-  tag: faTag,
+const ICON_COMPONENTS = {
+  heart: Heart,
+  bolt: Zap,
+  "book-open": BookOpen,
+  sun: Sun,
+  "check-double": CheckCheck,
+  palette: Palette,
+  users: Users,
+  dumbbell: Dumbbell,
+  droplet: Droplet,
+  brain: Brain,
+  moon: Moon,
+  "laptop-code": Laptop,
+  music: Music,
+  leaf: Leaf,
+  fire: Flame,
+  tag: Tag,
 };
 
-function resolveHabitIcon(icon, category) {
-  if (icon && ICON_DEFINITIONS[icon]) {
-    return ICON_DEFINITIONS[icon];
+function resolveIconEntry(icon, category) {
+  if (icon && ICON_COMPONENTS[icon]) {
+    return { id: icon, Component: ICON_COMPONENTS[icon] };
   }
   const categoryKey = category && CATEGORY_DEFAULT_ICON[category];
-  if (categoryKey && ICON_DEFINITIONS[categoryKey]) {
-    return ICON_DEFINITIONS[categoryKey];
+  if (categoryKey && ICON_COMPONENTS[categoryKey]) {
+    return { id: categoryKey, Component: ICON_COMPONENTS[categoryKey] };
   }
-  return faTag;
+  return { id: "tag", Component: Tag };
 }
 
 export default function CategoryIcon({
   category,
   icon,
-  className = "w-3.5 h-3.5",
+  className = "w-4 h-4",
+  strokeWidth = 1.5,
 }) {
-  const faIcon = resolveHabitIcon(icon, category);
+  const { id, Component } = resolveIconEntry(icon, category);
   return (
-    <FontAwesomeIcon
-      icon={faIcon}
+    <Component
       aria-hidden="true"
+      strokeWidth={strokeWidth}
       className={className}
-      data-icon-id={icon && ICON_DEFINITIONS[icon] ? icon : CATEGORY_DEFAULT_ICON[category] || "tag"}
+      data-icon-id={id}
     />
   );
 }

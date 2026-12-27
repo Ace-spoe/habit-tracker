@@ -86,8 +86,8 @@ describe("AppShell, PageHero, NotificationsPopover, AiCoachFab & CommandPalette"
 
     const sidebar = screen.getByLabelText("Sidebar navigation");
     expect(sidebar.className).toContain("lg:fixed");
-    expect(sidebar.className).toContain("lg:top-3");
-    expect(sidebar.className).toContain("lg:bottom-3");
+    expect(sidebar.className).toContain("lg:inset-y-0");
+    expect(sidebar.className).toContain("w-60");
 
     // Decluttered sidebar: no New Habit, Command/Search, or Personal nav group
     expect(within(sidebar).queryByRole("button", { name: /new habit/i })).not.toBeInTheDocument();
@@ -98,10 +98,10 @@ describe("AppShell, PageHero, NotificationsPopover, AiCoachFab & CommandPalette"
     const primaryLinks = within(primaryNav).getAllByRole("link");
     expect(primaryLinks).toHaveLength(4);
     primaryLinks.forEach((link) => {
-      expect(link.className).toContain("text-base");
+      expect(link.className).toContain("text-sm");
       const svg = link.querySelector("svg");
-      expect(svg?.getAttribute("class")).toContain("w-8");
-      expect(svg?.getAttribute("class")).toContain("h-8");
+      expect(svg?.getAttribute("class")).toContain("w-4");
+      expect(svg?.getAttribute("class")).toContain("h-4");
     });
 
     expect(within(primaryNav).getByRole("link", { name: /today/i })).toHaveAttribute(
@@ -157,13 +157,15 @@ describe("AppShell, PageHero, NotificationsPopover, AiCoachFab & CommandPalette"
       "/settings"
     );
     mobileLinks.forEach((link) => {
-      expect(link.className).toContain("min-h-[44px]");
+      expect(link.className).toContain("min-h-[48px]");
     });
 
-    // AiCoachFab clears 5-tab mobile bottom nav
-    const aiBtn = screen.getByRole("button", { name: /open ai coach/i });
-    expect(aiBtn.className).toContain("bottom-24");
-    expect(aiBtn.className).toContain("lg:bottom-6");
+    // AiCoachFab is docked in sidebar footer and compact in mobile header (no floating FAB overlay)
+    const sidebarAiBtn = within(sidebar).getByRole("button", { name: /open ai coach/i });
+    expect(sidebarAiBtn).toBeInTheDocument();
+    expect(sidebarAiBtn.className).not.toContain("fixed");
+    const mobileAiBtn = within(mobileHeader).getByRole("button", { name: /open ai coach/i });
+    expect(mobileAiBtn).toBeInTheDocument();
   });
 
   it("toggles Gemini-style sidebar collapse/expand via panel button, hover/focus logo swap, and Ctrl+B", async () => {
@@ -178,23 +180,23 @@ describe("AppShell, PageHero, NotificationsPopover, AiCoachFab & CommandPalette"
     await screen.findByText("alice");
     const sidebar = screen.getByLabelText("Sidebar navigation");
     expect(sidebar).toHaveAttribute("data-collapsed", "false");
-    expect(sidebar.className).toContain("w-64");
+    expect(sidebar.className).toContain("w-60");
 
     const collapseBtn = within(sidebar).getByRole("button", { name: /collapse sidebar/i });
     await user.click(collapseBtn);
     expect(sidebar).toHaveAttribute("data-collapsed", "true");
-    expect(sidebar.className).toContain("w-24");
+    expect(sidebar.className).toContain("w-16");
     expect(localStorage.getItem("habitflow-sidebar-collapsed")).toBe("true");
 
-    // Collapsed logo button swaps to open-sidebar icon (faBars) on hover/focus and expands on click
+    // Collapsed logo button swaps to open-sidebar icon (menu) on hover/focus and expands on click
     const openBtn = within(sidebar).getByRole("button", { name: "Open sidebar" });
-    expect(openBtn).toHaveAttribute("title", "Open sidebar");
-    expect(openBtn.querySelector("svg")).toHaveAttribute("data-icon", "layer-group");
+    expect(openBtn).toHaveAttribute("title", "Open sidebar (Ctrl+B)");
+    expect(openBtn.querySelector("svg")).not.toHaveAttribute("data-icon", "menu");
 
     await user.hover(openBtn);
-    expect(openBtn.querySelector("svg")).toHaveAttribute("data-icon", "bars");
+    expect(openBtn.querySelector("svg")).toHaveAttribute("data-icon", "menu");
     await user.unhover(openBtn);
-    expect(openBtn.querySelector("svg")).toHaveAttribute("data-icon", "layer-group");
+    expect(openBtn.querySelector("svg")).not.toHaveAttribute("data-icon", "menu");
 
     await user.click(openBtn);
     expect(sidebar).toHaveAttribute("data-collapsed", "false");
@@ -225,7 +227,8 @@ describe("AppShell, PageHero, NotificationsPopover, AiCoachFab & CommandPalette"
     );
 
     await screen.findByText("alice");
-    const aiBtn = screen.getByRole("button", { name: /open ai coach/i });
+    const sidebar = screen.getByLabelText("Sidebar navigation");
+    const aiBtn = within(sidebar).getByRole("button", { name: /open ai coach/i });
     await user.click(aiBtn);
 
     expect(events).toEqual([{ mode: "ai" }]);
@@ -260,20 +263,20 @@ describe("AppShell, PageHero, NotificationsPopover, AiCoachFab & CommandPalette"
     expect(screen.getByText(/crisp morning walk/i)).toBeInTheDocument();
   });
 
-  it("CommandPalette includes all redesigned navigation routes including Go to Overview", async () => {
+  it("CommandPalette includes deduplicated navigation routes", async () => {
     const user = userEvent.setup();
 
     renderWithProviders(<CommandPalette open onOpenChange={vi.fn()} />);
 
     await screen.findByRole("dialog");
     expect(screen.getByText("Go to Today")).toBeInTheDocument();
-    expect(screen.getByText("Go to Dashboard")).toBeInTheDocument();
     expect(screen.getByText("Go to Calendar")).toBeInTheDocument();
     expect(screen.getByText("Go to My Habits")).toBeInTheDocument();
     expect(screen.getByText("Go to Insights")).toBeInTheDocument();
-    expect(screen.getByText("Go to Overview")).toBeInTheDocument();
     expect(screen.getByText("Go to Settings")).toBeInTheDocument();
     expect(screen.getByText("Go to Profile")).toBeInTheDocument();
+    expect(screen.queryByText("Go to Dashboard")).not.toBeInTheDocument();
+    expect(screen.queryByText("Go to Overview")).not.toBeInTheDocument();
 
     await user.keyboard("{Escape}");
   });
