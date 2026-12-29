@@ -2,6 +2,10 @@ import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check } from "lucide-react";
 import { HF_EASE } from "../components/ui/MotionPrimitives";
+import SpotlightCard from "../components/ui/SpotlightCard";
+import TiltedCard from "../components/ui/TiltedCard";
+import SpecularButton from "../components/ui/SpecularButton";
+import { useTheme } from "../context/ThemeContext";
 
 const PREVIEW_DAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
@@ -49,6 +53,7 @@ const FEATURES = [
 
 const Home = () => {
   const shouldReduceMotion = useReducedMotion();
+  const { resolvedTheme } = useTheme();
 
   const enter = (delay = 0) => ({
     initial: shouldReduceMotion ? false : { opacity: 0, y: 8 },
@@ -73,13 +78,14 @@ const Home = () => {
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Link
+            <SpecularButton
+              as={Link}
               to="/register"
               className="hf-control min-h-[44px] px-5 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-medium text-sm rounded-lg inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
             >
               <span>Create account</span>
               <ArrowRight className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-            </Link>
+            </SpecularButton>
 
             <Link
               to="/login"
@@ -92,11 +98,32 @@ const Home = () => {
 
         {/* Right: Coded Product Preview (Today Card + 7-day strip) */}
         <motion.div {...enter(0.08)} className="lg:col-span-7">
-          <div
-            role="img"
-            aria-label="Sample weekly habit consistency chart showing Today check-ins, neutral skip markers, and local streaks"
-            className="rounded-2xl bg-surface border border-line p-5 sm:p-6 space-y-5"
+          <TiltedCard
+            autoSize
+            intro={false}
+            showTooltip={false}
+            rotateAmplitude={4}
+            scaleOnHover={1.01}
+            glare={0.07}
+            shadow={0.14}
+            parallax={0}
+            radius={16}
+            perspective={900}
+            gyroscope={false}
+            style={{
+              "--tc-rim-color": "var(--hf-line)",
+              "--tc-rim-light": "transparent",
+              "--tc-shadow-color":
+                resolvedTheme === "dark"
+                  ? "rgba(0, 0, 0, 0.55)"
+                  : "rgba(31, 27, 22, 0.22)",
+            }}
           >
+            <div
+              role="img"
+              aria-label="Sample weekly habit consistency chart showing Today check-ins, neutral skip markers, and local streaks"
+              className="w-full rounded-2xl bg-surface p-5 sm:p-6 space-y-5"
+            >
             <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-line">
               <div>
                 <h2 className="text-base font-semibold text-ink">Today</h2>
@@ -212,6 +239,7 @@ const Home = () => {
               </span>
             </div>
           </div>
+          </TiltedCard>
         </motion.div>
       </main>
 
@@ -219,9 +247,15 @@ const Home = () => {
       <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 pb-16">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {FEATURES.map((feat) => (
-            <div
+            <SpotlightCard
               key={feat.index}
-              className="rounded-2xl bg-surface border border-line p-6 space-y-2"
+              theme={resolvedTheme}
+              spotlightColor="var(--hf-accent)"
+              intensity={0.12}
+              borderGlow={0.48}
+              proximity={72}
+              flare={false}
+              className="rounded-2xl p-6 space-y-2"
             >
               <span className="text-xs font-medium text-accent-text tabular-nums block">
                 {feat.index}
@@ -232,7 +266,7 @@ const Home = () => {
               <p className="text-sm text-ink-muted leading-relaxed">
                 {feat.body}
               </p>
-            </div>
+            </SpotlightCard>
           ))}
         </div>
       </section>

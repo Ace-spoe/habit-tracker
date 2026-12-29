@@ -4,6 +4,8 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Check, Loader2 } from "lucide-react";
 import { apiClient } from "../lib/apiClient";
 import { HF_EASE } from "../components/ui/MotionPrimitives";
+import SpotlightCard from "../components/ui/SpotlightCard";
+import { useTheme } from "../context/ThemeContext";
 
 const SAMPLE_ITEMS = [
   { name: "Drink water", min: "1 glass", status: "done" },
@@ -13,6 +15,7 @@ const SAMPLE_ITEMS = [
 
 const Register = () => {
   const shouldReduceMotion = useReducedMotion();
+  const { resolvedTheme } = useTheme();
   const [formData, setFormData] = useState({
     username: "",
     email: "",
@@ -54,7 +57,15 @@ const Register = () => {
       <main className="w-full max-w-5xl min-h-[calc(100dvh-4rem)] md:min-h-[620px] bg-surface md:border md:border-line md:rounded-2xl overflow-hidden flex flex-col md:flex-row">
         {/* Left Calm Product Preview Panel */}
         <div className="hidden md:flex md:w-1/2 bg-surface-elevated p-8 lg:p-10 flex-col items-center justify-center border-r border-line">
-          <div className="w-full max-w-sm bg-surface border border-line rounded-2xl p-6 space-y-4">
+          <SpotlightCard
+            theme={resolvedTheme}
+            spotlightColor="var(--hf-accent)"
+            intensity={0.12}
+            borderGlow={0.48}
+            proximity={72}
+            flare={false}
+            className="w-full max-w-sm rounded-2xl p-6 space-y-4"
+          >
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <h2 className="text-sm font-semibold text-ink">First day ledger</h2>
               <span className="text-xs text-ink-muted">Sample preview</span>
@@ -91,7 +102,7 @@ const Register = () => {
                 </div>
               ))}
             </div>
-          </div>
+          </SpotlightCard>
 
           <div className="text-center mt-6 max-w-xs space-y-1.5">
             <p className="text-sm font-medium text-ink">

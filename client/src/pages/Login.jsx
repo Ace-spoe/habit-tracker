@@ -5,6 +5,8 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import { apiClient } from "../lib/apiClient";
 import { HF_EASE } from "../components/ui/MotionPrimitives";
+import SpotlightCard from "../components/ui/SpotlightCard";
+import { useTheme } from "../context/ThemeContext";
 
 const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -50,6 +52,7 @@ function buildLiveMonthPreview() {
 
 const Login = () => {
   const shouldReduceMotion = useReducedMotion();
+  const { resolvedTheme } = useTheme();
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -223,7 +226,15 @@ const Login = () => {
 
         {/* Right Live Calendar Preview Panel */}
         <div className="hidden md:flex md:w-1/2 bg-surface-elevated p-8 lg:p-10 flex-col items-center justify-center border-l border-line">
-          <div className="w-full max-w-sm bg-surface border border-line rounded-2xl p-6 space-y-5">
+          <SpotlightCard
+            theme={resolvedTheme}
+            spotlightColor="var(--hf-accent)"
+            intensity={0.12}
+            borderGlow={0.48}
+            proximity={72}
+            flare={false}
+            className="w-full max-w-sm rounded-2xl p-6 space-y-5"
+          >
             <div className="flex justify-between items-baseline gap-2">
               <h2 className="font-semibold text-ink text-lg tracking-tight tabular-nums">
                 {monthLabel}
@@ -273,7 +284,7 @@ const Login = () => {
                 </div>
               ))}
             </div>
-          </div>
+          </SpotlightCard>
 
           <div className="text-center mt-6 max-w-xs space-y-1.5">
             <p className="text-sm font-medium text-ink">
