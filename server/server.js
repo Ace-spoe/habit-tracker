@@ -1,10 +1,10 @@
+if (process.env.NODE_ENV !== 'test') {
+  require('dotenv').config()
+}
+
 if (process.env.USE_CUSTOM_DNS === 'true') {
   const dns = require('node:dns')
   dns.setServers(['1.1.1.1', '8.8.8.8'])
-}
-
-if (process.env.NODE_ENV !== 'test') {
-  require('dotenv').config()
 }
 
 const express = require('express')
