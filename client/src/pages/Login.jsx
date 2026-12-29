@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 import { apiClient } from "../lib/apiClient";
 import { HF_EASE } from "../components/ui/MotionPrimitives";
 import SpotlightCard from "../components/ui/SpotlightCard";
+import SpecularButton from "../components/ui/SpecularButton";
 import { useTheme } from "../context/ThemeContext";
 
 const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -188,16 +189,17 @@ const Login = () => {
                 />
               </div>
 
-              <button
+              <SpecularButton
                 type="submit"
+                subtle
                 disabled={isSubmitting}
-                className="hf-control w-full min-h-[44px] py-2.5 px-4 bg-accent hover:bg-accent-hover disabled:opacity-65 disabled:cursor-not-allowed text-accent-ink font-medium text-sm rounded-lg mt-2 cursor-pointer inline-flex items-center justify-center gap-2"
+                className="hf-control w-full min-h-[44px] py-2.5 px-4 bg-accent disabled:opacity-65 disabled:cursor-not-allowed text-accent-ink font-medium text-sm rounded-lg mt-2 cursor-pointer inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
               >
                 {isSubmitting && (
                   <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" strokeWidth={1.5} aria-hidden="true" />
                 )}
                 <span>{isSubmitting ? "Signing in…" : "Sign in"}</span>
-              </button>
+              </SpecularButton>
             </form>
 
             <p className="text-center text-xs text-ink-muted mt-6">

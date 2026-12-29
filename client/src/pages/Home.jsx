@@ -81,18 +81,24 @@ const Home = () => {
             <SpecularButton
               as={Link}
               to="/register"
-              className="hf-control min-h-[44px] px-5 py-2.5 bg-accent hover:bg-accent-hover text-accent-ink font-medium text-sm rounded-lg inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
+              className="hf-control min-h-[44px] px-5 py-2.5 bg-accent text-accent-ink font-medium text-sm rounded-lg inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
             >
               <span>Create account</span>
-              <ArrowRight className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+              <ArrowRight
+                className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
             </SpecularButton>
 
-            <Link
+            <SpecularButton
+              as={Link}
               to="/login"
-              className="hf-control min-h-[44px] px-5 py-2.5 bg-surface border border-line hover:bg-surface-elevated text-ink font-medium text-sm rounded-lg inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
+              variant="secondary"
+              className="hf-control min-h-[44px] px-5 py-2.5 bg-surface text-ink font-medium text-sm rounded-lg inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
             >
               Sign in
-            </Link>
+            </SpecularButton>
           </div>
         </motion.div>
 
