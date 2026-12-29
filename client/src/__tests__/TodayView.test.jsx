@@ -9,6 +9,7 @@ import { AuthProvider } from "../context/AuthContext";
 import { server } from "../test/mocks/server";
 import { createQueryClient } from "../lib/queryClient";
 import Dashboard from "../pages/Dashboard";
+import { formatPeriodProgressText } from "../features/habits/scheduleUtils";
 
 function renderDashboard() {
   const queryClient = createQueryClient();
@@ -479,5 +480,97 @@ describe("T-08 Schedules and Today view", () => {
         icon: "droplet",
       });
     });
+  });
+
+  test("formats period progress cleanly without improper fractions when exceeding target", () => {
+    expect(
+      formatPeriodProgressText({
+        schedule: { type: "daily" },
+        periodProgress: null,
+      })
+    ).toBeNull();
+
+    expect(
+      formatPeriodProgressText({
+        schedule: { type: "timesPerWeek", target: 4 },
+        periodProgress: { completed: 2, target: 4 },
+      })
+    ).toBe("2 / 4 this week");
+
+    expect(
+      formatPeriodProgressText({
+        schedule: { type: "timesPerWeek", target: 4 },
+        periodProgress: { completed: 4, target: 4 },
+      })
+    ).toBe("✓ 4 / 4 this week");
+
+    expect(
+      formatPeriodProgressText({
+        schedule: { type: "timesPerWeek", target: 4 },
+        periodProgress: { completed: 5, target: 4 },
+      })
+    ).toBe("✓ 4 / 4 (+1) this week");
+
+    expect(
+      formatPeriodProgressText({
+        schedule: { type: "timesPerMonth", target: 4 },
+        periodProgress: { completed: 6, target: 4 },
+      })
+    ).toBe("✓ 4 / 4 (+2) this month");
+  });
+
+  test("list mode aligns flexible weekly rows with daily rows using a skip slot spacer and renders over-target progress", async () => {
+    const habits = [
+      {
+        _id: "h-daily-align",
+        name: "Read 20 pages",
+        schedule: { type: "daily" },
+        currentStreak: 2,
+        bestStreak: 5,
+        doneToday: false,
+        skippedToday: false,
+        dueToday: true,
+        periodProgress: null,
+      },
+      {
+        _id: "h-weekly-align",
+        name: "Eat",
+        schedule: { type: "timesPerWeek", target: 4 },
+        currentStreak: 3,
+        bestStreak: 3,
+        doneToday: false,
+        skippedToday: false,
+        dueToday: true,
+        periodProgress: { completed: 5, target: 4 },
+      },
+    ];
+
+    server.use(
+      http.get("*/api/v1/auth/me", () =>
+        HttpResponse.json({ success: true, userData: mockUser })
+      ),
+      http.get("*/api/v1/habits", () =>
+        HttpResponse.json({
+          data: habits,
+          pagination: { currentPage: 1, totalPages: 1, totalItems: habits.length, limit: 10 },
+        })
+      )
+    );
+
+    renderDashboard();
+
+    await screen.findByText("Eat");
+    expect(screen.getByText(/4 \/ 4 \(\+1\) this week/i)).toBeInTheDocument();
+    expect(screen.queryByText(/5 \/ 4/)).not.toBeInTheDocument();
+
+    // Flexible habit must still omit any interactive Skip button
+    expect(screen.queryByRole("button", { name: /skip eat/i })).not.toBeInTheDocument();
+    // Skip button exists for the daily habit
+    expect(screen.getByRole("button", { name: /skip read 20 pages/i })).toBeInTheDocument();
+    // Non-interactive aria-hidden spacer reserves the Skip column so rows align on desktop
+    const eatRow = screen.getByText("Eat").closest("article");
+    const spacer = eatRow.querySelector('[data-slot="skip-spacer"]');
+    expect(spacer).toBeInTheDocument();
+    expect(spacer).toHaveAttribute("aria-hidden", "true");
   });
 });

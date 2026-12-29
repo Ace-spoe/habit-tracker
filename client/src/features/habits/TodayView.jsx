@@ -24,13 +24,31 @@ import {
 } from "../../lib/dateKey";
 import {
   canSkipHabit,
-  formatPeriodProgressText,
   formatScheduleLabel,
   formatStreakText,
+  getPeriodProgressInfo,
   groupHabitsForToday,
 } from "./scheduleUtils";
 
 const DUE_PAGE_SIZE = 5;
+
+// Shared xl+ ledger column tracks so the W-T-F-S-S-M-T header and all rows align identically
+const WEEK_STRIP_COL = "xl:w-[220px] shrink-0";
+const PRIMARY_ACTION_COL = "xl:w-[112px] shrink-0";
+const SKIP_ACTION_COL = "xl:w-[70px] shrink-0";
+const NOTE_ACTION_COL = "xl:w-[72px] shrink-0";
+const UTILITY_ICONS_COL = "xl:w-[107px] shrink-0";
+
+function PeriodProgressLabel({ progress }) {
+  if (!progress) return null;
+  return (
+    <span className="inline-flex items-center gap-1 text-xs font-medium text-accent-text tabular-nums whitespace-nowrap shrink-0">
+      {progress.symbol && <span aria-hidden="true">{progress.symbol}</span>}
+      <span>{progress.label}</span>
+      {progress.srSuffix && <span className="sr-only">{progress.srSuffix}</span>}
+    </span>
+  );
+}
 
 function buildRollingSevenDays(todayDateKey) {
   if (!todayDateKey || !parseDateKeyParts(todayDateKey)) return [];
@@ -212,7 +230,7 @@ function HabitRow({
   const showSkip = canSkipHabit(item) && !isCompletedToday && !isSkippedToday;
   const scheduleLabel = formatScheduleLabel(item.schedule);
   const streakText = formatStreakText(item);
-  const progressText = formatPeriodProgressText(item);
+  const periodProgress = getPeriodProgressInfo(item);
   const colorLabel = getColorLabel(item.color);
   const hasExplicitIcon = Boolean(item.icon || (item.category && item.category !== "Other"));
   const streakCount = item.currentStreak ?? item.streak ?? 0;
@@ -334,11 +352,7 @@ function HabitRow({
                 shouldReduceMotion={shouldReduceMotion}
               />
             </span>
-            {progressText && (
-              <span className="text-xs font-medium text-accent-text tabular-nums">
-                {progressText}
-              </span>
-            )}
+            <PeriodProgressLabel progress={periodProgress} />
           </div>
 
           {isSkippedToday && (
@@ -449,12 +463,12 @@ function HabitRow({
   return (
     <article
       onClick={handleContainerClick}
-      className={`py-3.5 px-2 -mx-2 rounded-xl transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-3 cursor-pointer ${
+      className={`py-3.5 px-2 -mx-2 rounded-xl transition-colors flex flex-col xl:flex-row xl:items-center justify-between gap-3 cursor-pointer ${
         isSelected ? "bg-accent-soft/60" : "hover:bg-surface-elevated/60"
       }`}
     >
       {/* Left: Check dot + Habit Name + Quiet Meta */}
-      <div className="flex items-start lg:items-center gap-3 min-w-0 flex-1">
+      <div className="flex items-start xl:items-center gap-3 min-w-0 flex-1">
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
             {item.color && (
@@ -477,11 +491,7 @@ function HabitRow({
                 <span>Skipped today</span>
               </span>
             )}
-            {progressText && (
-              <span className="text-xs font-medium text-accent-text tabular-nums">
-                {progressText}
-              </span>
-            )}
+            <PeriodProgressLabel progress={periodProgress} />
           </div>
 
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted tabular-nums">
@@ -505,100 +515,114 @@ function HabitRow({
         </div>
       </div>
 
-      {/* Right: 7-day strip + compact right-aligned actions */}
-      <div className="flex flex-wrap lg:flex-nowrap items-center gap-3 shrink-0">
-        <WeekStrip
-          item={item}
-          rollingDays={rollingDays}
-          todayDateKey={todayDateKey}
-          completionsByHabitDate={completionsByHabitDate}
-          isCompletedToday={isCompletedToday}
-          isSkippedToday={isSkippedToday}
-          shouldReduceMotion={shouldReduceMotion}
-          actionTick={actionTick}
-          onToggleToday={() => onToggleComplete(item)}
-        />
+      {/* Right: 7-day strip + fixed-track right-aligned actions */}
+      <div className="flex flex-wrap xl:flex-nowrap items-center gap-3 shrink-0">
+        <div className={WEEK_STRIP_COL}>
+          <WeekStrip
+            item={item}
+            rollingDays={rollingDays}
+            todayDateKey={todayDateKey}
+            completionsByHabitDate={completionsByHabitDate}
+            isCompletedToday={isCompletedToday}
+            isSkippedToday={isSkippedToday}
+            shouldReduceMotion={shouldReduceMotion}
+            actionTick={actionTick}
+            onToggleToday={() => onToggleComplete(item)}
+          />
+        </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <motion.button
-            type="button"
-            onClick={() => onToggleComplete(item)}
-            aria-label={checkButtonAria}
-            data-reduced-motion={shouldReduceMotion ? "true" : "false"}
-            whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
-            animate={
-              shouldReduceMotion
-                ? { scale: 1 }
-                : isCompletedToday
-                  ? { scale: [0.97, 1.04, 1] }
-                  : isSkippedToday
-                    ? { x: [-3, 0] }
-                    : { scale: 1 }
-            }
-            transition={
-              shouldReduceMotion
-                ? { duration: 0 }
-                : isCompletedToday
-                  ? { duration: 0.3, times: [0, 0.45, 1], ease: HF_EASE }
-                  : { duration: 0.2, ease: HF_EASE }
-            }
-            className={`hf-control min-h-[44px] min-w-[92px] px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
-              isCompletedToday
-                ? "bg-accent-soft text-accent-text border border-accent-line hover:bg-danger-soft hover:text-danger hover:border-danger-line"
-                : isSkippedToday
-                  ? "bg-surface-elevated text-ink-muted border border-line hover:border-line-strong"
-                  : "bg-accent hover:bg-accent-hover text-accent-ink border border-transparent"
-            }`}
-          >
-            {isCompletedToday ? (
-              <>
-                <AnimatedCheckGlyph
-                  status="done"
-                  triggerKey={actionTick}
-                  shouldReduceMotion={shouldReduceMotion}
-                />
-                <span>Done</span>
-              </>
-            ) : isSkippedToday ? (
-              <>
-                <AnimatedCheckGlyph
-                  status="skipped"
-                  triggerKey={actionTick}
-                  shouldReduceMotion={shouldReduceMotion}
-                />
-                <span>Undo skip</span>
-              </>
-            ) : (
-              <span>Mark done</span>
-            )}
-          </motion.button>
-
-          {showSkip && (
-            <button
+          <div className={PRIMARY_ACTION_COL}>
+            <motion.button
               type="button"
-              onClick={() => onSkip(item)}
-              aria-label={`Skip ${item.name} today`}
-              className="hf-control min-h-[36px] px-2.5 rounded-lg border border-line bg-surface hover:bg-surface-elevated text-ink-muted hover:text-ink text-xs font-medium inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              onClick={() => onToggleComplete(item)}
+              aria-label={checkButtonAria}
+              data-reduced-motion={shouldReduceMotion ? "true" : "false"}
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
+              animate={
+                shouldReduceMotion
+                  ? { scale: 1 }
+                  : isCompletedToday
+                    ? { scale: [0.97, 1.04, 1] }
+                    : isSkippedToday
+                      ? { x: [-3, 0] }
+                      : { scale: 1 }
+              }
+              transition={
+                shouldReduceMotion
+                  ? { duration: 0 }
+                  : isCompletedToday
+                    ? { duration: 0.3, times: [0, 0.45, 1], ease: HF_EASE }
+                    : { duration: 0.2, ease: HF_EASE }
+              }
+              className={`hf-control w-full min-h-[44px] min-w-[96px] px-2.5 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                isCompletedToday
+                  ? "bg-accent-soft text-accent-text border border-accent-line hover:bg-danger-soft hover:text-danger hover:border-danger-line"
+                  : isSkippedToday
+                    ? "bg-surface-elevated text-ink-muted border border-line hover:border-line-strong"
+                    : "bg-accent hover:bg-accent-hover text-accent-ink border border-transparent"
+              }`}
             >
-              <span aria-hidden="true">»</span>
-              <span>Skip</span>
-            </button>
+              {isCompletedToday ? (
+                <>
+                  <AnimatedCheckGlyph
+                    status="done"
+                    triggerKey={actionTick}
+                    shouldReduceMotion={shouldReduceMotion}
+                  />
+                  <span>Done</span>
+                </>
+              ) : isSkippedToday ? (
+                <>
+                  <AnimatedCheckGlyph
+                    status="skipped"
+                    triggerKey={actionTick}
+                    shouldReduceMotion={shouldReduceMotion}
+                  />
+                  <span>Undo skip</span>
+                </>
+              ) : (
+                <span>Mark done</span>
+              )}
+            </motion.button>
+          </div>
+
+          {showSkip ? (
+            <div className={SKIP_ACTION_COL}>
+              <button
+                type="button"
+                onClick={() => onSkip(item)}
+                aria-label={`Skip ${item.name} today`}
+                className="hf-control w-full min-h-[36px] px-2.5 rounded-lg border border-line bg-surface hover:bg-surface-elevated text-ink-muted hover:text-ink text-xs font-medium inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+              >
+                <span aria-hidden="true">»</span>
+                <span>Skip</span>
+              </button>
+            </div>
+          ) : (
+            <span
+              data-slot="skip-spacer"
+              aria-hidden="true"
+              className={`hidden xl:block ${SKIP_ACTION_COL}`}
+            />
           )}
 
           {onOpenNote && (
-            <button
-              type="button"
-              onClick={() => onOpenNote(item)}
-              aria-label={`Add or edit note for ${item.name}`}
-              title={`Note for ${item.name}`}
-              className="hf-control min-w-[36px] min-h-[36px] rounded-lg border border-line bg-surface hover:bg-surface-elevated text-ink-muted hover:text-ink text-xs font-medium inline-flex items-center justify-center gap-1 px-2 cursor-pointer"
-            >
-              <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
-              <span className="sr-only sm:not-sr-only">Note</span>
-            </button>
+            <div className={NOTE_ACTION_COL}>
+              <button
+                type="button"
+                onClick={() => onOpenNote(item)}
+                aria-label={`Add or edit note for ${item.name}`}
+                title={`Note for ${item.name}`}
+                className="hf-control w-full min-w-[36px] min-h-[36px] rounded-lg border border-line bg-surface hover:bg-surface-elevated text-ink-muted hover:text-ink text-xs font-medium inline-flex items-center justify-center gap-1 px-2 cursor-pointer whitespace-nowrap"
+              >
+                <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">Note</span>
+              </button>
+            </div>
           )}
 
-          <div className="flex items-center gap-0.5 pl-1 border-l border-line">
+          <div className={`flex items-center justify-end gap-0.5 pl-1.5 border-l border-line ${UTILITY_ICONS_COL}`}>
             <button
               type="button"
               onClick={() => onEdit(item)}
@@ -757,18 +781,26 @@ export default function TodayView({
           {viewMode === "list" && rollingDays.length > 0 && (
             <div
               aria-hidden="true"
-              className="hidden lg:flex items-center gap-1 pr-[340px] text-xs text-ink-subtle tabular-nums"
+              className="hidden xl:flex items-center gap-3 shrink-0"
             >
-              {rollingDays.map((day) => (
-                <div
-                  key={day.dateKey}
-                  className={`w-7 text-center leading-tight ${
-                    day.isToday ? "text-accent-text font-medium" : ""
-                  }`}
-                >
-                  <div>{day.shortWeekday.slice(0, 1)}</div>
-                </div>
-              ))}
+              <div className={`flex items-center gap-1 text-xs text-ink-subtle tabular-nums ${WEEK_STRIP_COL}`}>
+                {rollingDays.map((day) => (
+                  <div
+                    key={day.dateKey}
+                    className={`w-7 text-center leading-tight ${
+                      day.isToday ? "text-accent-text font-medium" : ""
+                    }`}
+                  >
+                    <div>{day.shortWeekday.slice(0, 1)}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className={PRIMARY_ACTION_COL} />
+                <span className={SKIP_ACTION_COL} />
+                {onOpenNote && <span className={NOTE_ACTION_COL} />}
+                <span className={`pl-1.5 border-l border-transparent ${UTILITY_ICONS_COL}`} />
+              </div>
             </div>
           )}
         </div>

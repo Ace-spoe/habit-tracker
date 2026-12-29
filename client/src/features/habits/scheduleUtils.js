@@ -63,7 +63,7 @@ export function formatStreakText(habit) {
   return `Streak: ${count} ${count === 1 ? "day" : "days"}`;
 }
 
-export function formatPeriodProgressText(habit) {
+export function getPeriodProgressInfo(habit) {
   const schedule = getEffectiveSchedule(habit);
   if (schedule.type !== "timesPerWeek" && schedule.type !== "timesPerMonth") {
     return null;
@@ -71,7 +71,54 @@ export function formatPeriodProgressText(habit) {
   const completed = habit?.periodProgress?.completed ?? 0;
   const target = habit?.periodProgress?.target ?? schedule.target ?? 1;
   const unit = schedule.type === "timesPerWeek" ? "this week" : "this month";
-  return `${completed} / ${target} ${unit}`;
+
+  if (completed > target) {
+    const extra = completed - target;
+    const label = `${target} / ${target} (+${extra}) ${unit}`;
+    return {
+      status: "exceeded",
+      completed,
+      target,
+      extra,
+      unit,
+      symbol: "✓",
+      label,
+      text: `✓ ${label}`,
+      srSuffix: ` (target met, ${extra} extra)`,
+    };
+  }
+
+  if (completed === target) {
+    const label = `${target} / ${target} ${unit}`;
+    return {
+      status: "met",
+      completed,
+      target,
+      extra: 0,
+      unit,
+      symbol: "✓",
+      label,
+      text: `✓ ${label}`,
+      srSuffix: " (target met)",
+    };
+  }
+
+  const label = `${completed} / ${target} ${unit}`;
+  return {
+    status: "under",
+    completed,
+    target,
+    extra: 0,
+    unit,
+    symbol: null,
+    label,
+    text: label,
+    srSuffix: "",
+  };
+}
+
+export function formatPeriodProgressText(habit) {
+  return getPeriodProgressInfo(habit)?.text ?? null;
 }
 
 export function isHabitDueToday(habit, dateKey) {
