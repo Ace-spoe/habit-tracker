@@ -1,11 +1,37 @@
+import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 
 const SwUpdatePrompt = () => {
+  const registrationRef = useRef(null);
+
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
-  } = useRegisterSW();
+  } = useRegisterSW({
+    onRegisteredSW(_swUrl, registration) {
+      registrationRef.current = registration || null;
+      if (registration && navigator.onLine) {
+        registration.update().catch(() => {});
+      }
+    },
+  });
+
+  useEffect(() => {
+    const checkForUpdate = () => {
+      if (document.visibilityState !== "visible" || !navigator.onLine) {
+        return;
+      }
+      registrationRef.current?.update?.().catch(() => {});
+    };
+
+    document.addEventListener("visibilitychange", checkForUpdate);
+    window.addEventListener("online", checkForUpdate);
+    return () => {
+      document.removeEventListener("visibilitychange", checkForUpdate);
+      window.removeEventListener("online", checkForUpdate);
+    };
+  }, []);
 
   if (!needRefresh) {
     return null;

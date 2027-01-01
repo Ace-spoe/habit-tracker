@@ -67,6 +67,37 @@ describe("T-13 PWA Prompts", () => {
       await user.click(dismissBtn);
       expect(setNeedRefresh).toHaveBeenCalledWith(false);
     });
+
+    test("checks for service worker updates when registered and on tab visibility/online", () => {
+      const update = vi.fn().mockResolvedValue(undefined);
+      let registeredCb = null;
+      mockUseRegisterSW.mockImplementation((options) => {
+        registeredCb = options?.onRegisteredSW;
+        return {
+          needRefresh: [false, vi.fn()],
+          offlineReady: [false, vi.fn()],
+          updateServiceWorker: vi.fn(),
+        };
+      });
+
+      const { unmount } = render(<SwUpdatePrompt />);
+      expect(typeof registeredCb).toBe("function");
+
+      registeredCb("/sw.js", { update });
+      expect(update).toHaveBeenCalledTimes(1);
+
+      fireEvent(window, new Event("online"));
+      expect(update).toHaveBeenCalledTimes(2);
+
+      Object.defineProperty(document, "visibilityState", {
+        value: "visible",
+        configurable: true,
+      });
+      fireEvent(document, new Event("visibilitychange"));
+      expect(update).toHaveBeenCalledTimes(3);
+
+      unmount();
+    });
   });
 
   describe("InstallPrompt", () => {
