@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 
 export const THEME_STORAGE_KEY = "habitflow-theme";
 export const PALETTE_STORAGE_KEY = "habitflow-palette";
-export const DEFAULT_PALETTE = "teal";
+export const DEFAULT_PALETTE = "cobalt";
 
 export const PALETTES = [
   {

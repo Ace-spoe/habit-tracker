@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en" data-palette="teal">
+<html lang="en" data-palette="cobalt">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#0f766e" />
+    <meta name="theme-color" content="#2563eb" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="HabitFlow" />
@@ -16,7 +16,7 @@
         try {
           var validPalettes = ["teal", "cobalt", "mono", "amber", "forest", "berry"];
           var storedPalette = localStorage.getItem("habitflow-palette");
-          var palette = validPalettes.indexOf(storedPalette) !== -1 ? storedPalette : "teal";
+          var palette = validPalettes.indexOf(storedPalette) !== -1 ? storedPalette : "cobalt";
           document.documentElement.setAttribute("data-palette", palette);
 
           var stored = localStorage.getItem("habitflow-theme");

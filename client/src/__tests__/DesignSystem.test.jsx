@@ -98,9 +98,9 @@ describe("T-17 Design System", () => {
 
       expect(screen.getByTestId("theme")).toHaveTextContent("system");
       expect(screen.getByTestId("resolved")).toHaveTextContent("dark");
-      expect(screen.getByTestId("palette")).toHaveTextContent("teal");
+      expect(screen.getByTestId("palette")).toHaveTextContent("cobalt");
       expect(document.documentElement.classList.contains("dark")).toBe(true);
-      expect(document.documentElement.getAttribute("data-palette")).toBe("teal");
+      expect(document.documentElement.getAttribute("data-palette")).toBe("cobalt");
     });
 
     it("toggles .dark on <html> and persists selection to localStorage", async () => {
@@ -170,8 +170,8 @@ describe("T-17 Design System", () => {
         </ThemeProvider>
       );
 
-      expect(screen.getByTestId("active-palette")).toHaveTextContent("teal");
-      expect(document.documentElement.getAttribute("data-palette")).toBe("teal");
+      expect(screen.getByTestId("active-palette")).toHaveTextContent("cobalt");
+      expect(document.documentElement.getAttribute("data-palette")).toBe("cobalt");
 
       await user.click(screen.getByRole("button", { name: "Quiet Berry" }));
       expect(screen.getByTestId("active-palette")).toHaveTextContent("berry");
